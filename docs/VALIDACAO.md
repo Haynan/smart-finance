@@ -124,3 +124,11 @@ RED no navegador: botão de desfazer ausente após salvar. GREEN: o servidor res
 E2E de sucesso comprovou nome anterior restaurado, evento original e uma reversão persistidos. E2E de conflito comprovou edição posterior preservada. `pnpm verify` repetido após essas mudanças: **6 bootstrap, 25 Vitest, 56 pgTAP, três probes e 9 E2E Chromium**, build/lint/tipos/formato/16 bundles aprovados, mesma cobertura e moderada de desenvolvimento. Tabela/estados, onboarding completo e PWA continuam pendentes; o item desfazer do checkpoint anterior foi concluído.
 
 CI pós-merge da Sprint 01 também aprovado: run `42236113296`, head `698ecd1`. Nenhum push da Sprint 02 até este checkpoint.
+
+## US-02-03 — consultas e estados
+
+Base: `2bb097a`; implementação no commit US-02-03 desta entrada. RED: Vitest falhou pela ausência de tabela/estados/query; Chromium falhou pela ausência do histórico. Um segundo RED provou que o shell perdia o nome da seção no detalhe; corrigido no reconhecimento de rotas filhas.
+
+GREEN: TanStack 9.3.1 com tabela semântica e cards mobile equivalentes, seleção explícita de conferência limitada à página, paginação por URL, ordenação estável por instante/UUID e histórico real protegido por JWT/RLS. Retorno do detalhe normaliza o destino e preserva filtros/página. Erro de consulta ou contagem ausente não vira total zero. Estados de carregamento/vazio/falha/ausência/atraso testados; valor desconhecido continua “Não disponível”, sem fabricar zero. Nenhuma ação apaga auditoria.
+
+`pnpm verify`: exit 0, **6 bootstrap, 28 Vitest, 56 pgTAP, três probes de artefatos, 10 E2E Chromium**, lint/formato/tipos/build e inspeção de 19 bundles aprovados. Cobertura: 98,92% linhas, 93,85% branches; dinheiro/datas mantêm 100%. Audit mantém uma moderada de ferramenta já analisada. Após ajustes defensivos de contagem/rotas: typecheck, três Vitest focados e cinco E2E de histórico/shell/formulários passaram. CT-42: axe e viewport 360 px sem overflow; seleção, filtros e detalhe exercitados no browser real. CT-48: esta base não atribui renda nem confirma projeções; a regra financeira completa continua na US-03-03. Onboarding/PWA e aceite final da Sprint 02 ainda pendentes. Nenhuma PR desta sprint aberta neste checkpoint.

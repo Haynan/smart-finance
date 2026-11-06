@@ -40,7 +40,7 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo atual:** implementação da Sprint 00 autorizada em 06/11/2026 no repositório existente `Haynan/smart-finance`. A revisão anterior limitada ao PRD foi encerrada. Scaffold, instruções, ambiente local, testes e CI integram esta entrega; não iniciar outras sprints, conectar contas pessoais ou publicar por inferência. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+**Escopo atual:** o proprietário autorizou a execução sequencial de todas as sprints no repositório `Haynan/smart-finance`, com TDD/Ponytail full e PR/merge por sprint. Antes de cada PR, congelar o candidato e aguardar aprovação de subagente read-only GPT-6 Astra em esforço extra alto (`xhigh`); corrigir os achados antes de integrar e avançar. Se uma intervenção manual impedir continuar, pausar o objetivo e orientar o proprietário. A revisão anterior limitada ao PRD foi encerrada. Essa autorização não inclui contas pessoais nem publicação em produção. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -1373,10 +1373,10 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Depende de:** US-02-01. **Skills:** B0 + K06.
 
-- [ ] **RED:** Testar paginação acessível, lista vazia, falha, dado desatualizado e filtros preservados.
-- [ ] Implementar tabela TanStack com cabeçalho, valores tabulares e cards mobile equivalentes.
-- [ ] Criar estados de carregamento, vazio, erro, ausência de dado e sincronização atrasada.
-- [ ] Implementar seleção em lote com escopo explícito e ordenação determinística.
+- [x] **RED:** Testar paginação acessível, lista vazia, falha, dado desatualizado e filtros preservados.
+- [x] Implementar tabela TanStack com cabeçalho, valores tabulares e cards mobile equivalentes.
+- [x] Criar estados de carregamento, vazio, erro, ausência de dado e sincronização atrasada.
+- [x] Implementar seleção em lote com escopo explícito e ordenação determinística.
 - [ ] **GREEN/REFACTOR:** executar CT-42, CT-48; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Zero não substitui dado ausente; voltar do detalhe mantém filtros e página; totais identificam seu escopo.

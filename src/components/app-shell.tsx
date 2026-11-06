@@ -42,7 +42,9 @@ export function AppShell({
   } catch {
     invalidPeriod = true;
   }
-  const current = navigation.find((n) => n.href === path);
+  const current = navigation.find(
+    (n) => n.href === path || (n.href !== '/app' && path.startsWith(`${n.href}/`)),
+  );
   function update(key: string, value: string) {
     const params = new URLSearchParams(query);
     params.set(key, value);
@@ -53,7 +55,7 @@ export function AppShell({
     <Link
       key={item.href}
       href={href(item.href)}
-      aria-current={path === item.href ? 'page' : undefined}
+      aria-current={current?.href === item.href ? 'page' : undefined}
     >
       {mobile ? item.mobile : item.label}
     </Link>

@@ -281,6 +281,87 @@ img {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.records-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.records-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 16px 0;
+}
+.records-table th,
+.records-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.records-table th:first-child,
+.records-table td:first-child {
+  width: 56px;
+}
+.records-table td:has(.money) {
+  text-align: right;
+}
+.row-selection,
+.page-selection {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+}
+.row-selection {
+  min-width: 44px;
+  justify-content: center;
+}
+.records-cards {
+  display: none;
+}
+.history-filters,
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.history-filters label {
+  display: grid;
+  gap: 4px;
+}
+.pagination {
+  justify-content: space-between;
+  padding-top: 16px;
+}
+.pagination [aria-disabled] {
+  color: var(--muted-foreground);
+}
+@media (max-width: 767px) {
+  .records-table {
+    display: none;
+  }
+  .records-cards {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+    list-style: none;
+  }
+  .records-cards li {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    overflow-wrap: anywhere;
+  }
+  .records-cards h3 {
+    font-weight: 600;
+  }
+  .history-filters label,
+  .history-filters button {
+    width: 100%;
+  }
+}
 .allocation-summary dl > div {
   display: flex;
   flex-wrap: wrap;

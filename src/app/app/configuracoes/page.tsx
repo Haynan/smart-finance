@@ -1,0 +1,78 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { privatePage } from '@/server/auth/access';
+import { auditHref, auditQuery } from '@/domain/audit';
+import { AuditHistory } from '@/components/audit-history';
+import { CollectionState } from '@/components/collection-state';
+
+export default async function Settings({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { client, membership } = await privatePage();
+  const query = auditQuery(await searchParams);
+  let request = client
+    .from('audit_events')
+    .select('id,action,reason,created_at,reverses', { count: 'exact' })
+    .eq('household_id', membership.household_id);
+  if (query.action) request = request.eq('action', query.action);
+  const { data, error, count } = await request
+    .order('created_at', { ascending: query.ascending })
+    .order('id', { ascending: query.ascending })
+    .range((query.page - 1) * 5, query.page * 5 - 1);
+  if (!error && count !== null && query.page > Math.max(1, Math.ceil(count / 5)))
+    redirect(auditHref(query, Math.max(1, Math.ceil(count / 5))));
+  const shell = [...new URLSearchParams(query.shell)];
+  return (
+    <section>
+      <h2>Histórico de alterações</h2>
+      <Link className="action-link" href="/settings/security">
+        Segurança da conta
+      </Link>
+      <p>
+        Eventos de toda a família, em todos os períodos. Período e perspectiva financeira não
+        limitam este histórico.
+      </p>
+      <form method="get" className="history-filters">
+        {shell.map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+        <input type="hidden" name="pagina" value="1" />
+        <label>
+          Tipo de alteração
+          <select name="tipo" defaultValue={query.action}>
+            <option value="">Todas</option>
+            <option value="household.rename">Nome da família</option>
+            <option value="sharing.accept">Aceite de compartilhamento</option>
+          </select>
+        </label>
+        <label>
+          Ordenação
+          <select name="ordem" defaultValue={query.ascending ? 'asc' : 'desc'}>
+            <option value="desc">Mais recentes primeiro</option>
+            <option value="asc">Mais antigas primeiro</option>
+          </select>
+        </label>
+        <button type="submit">Filtrar histórico</button>
+      </form>
+      {error || count === null || data === null ? (
+        <>
+          <CollectionState state="error" />
+          <Link className="action-link" href={auditHref(query, query.page)}>
+            Tentar novamente
+          </Link>
+        </>
+      ) : (
+        <AuditHistory
+          rows={data}
+          page={query.page}
+          total={count}
+          previousHref={query.page > 1 ? auditHref(query, query.page - 1) : null}
+          nextHref={query.page * 5 < count ? auditHref(query, query.page + 1) : null}
+          returnHref={auditHref(query, query.page)}
+        />
+      )}
+    </section>
+  );
+}
