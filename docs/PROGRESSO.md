@@ -15,6 +15,8 @@ Sprint 00 integrada em [PR #1](https://github.com/Haynan/smart-finance/pull/1), 
 
 Política atual de navegador: somente Chromium no CI/local, por decisão do proprietário em 06/11/2026. Os contadores com 6 E2E da tabela registram a entrega inicial; a redução foi validada com 2 E2E/axe e 6 contratos bootstrap.
 
-Sprint 01 concluída localmente na branch `codex/sprint-01-identidade`: US-01-01–05 validadas. Astra read-only xhigh retornou **APPROVED** para `b171594`, após duas rodadas de correções. PR/CI e merge em acompanhamento; iniciar Sprint 02 somente depois da integração.
+Sprint 01 integrada pela [PR #2](https://github.com/Haynan/smart-finance/pull/2), squash `698ecd1`. US-01-01–05 validadas; Astra read-only xhigh **APPROVED** para `b171594`. CI do head `e83df9b`: runs `42235401961` (PR) e `42235370466` (push) success; árvore integrada idêntica ao head testado.
+
+Sprint 02 aprovada pelo **Astra read-only xhigh — APPROVED `ea4012e`**, aguardando PR/CI e integração. Correções em `cf81563`: erro de campo desmontado, portal offline e menu em janela baixa/zoom nativo a 200%. Verify: 6 bootstrap, 31 Vitest, 71 pgTAP, três probes e 12 E2E Chromium, build/segurança aprovados. Em 06/11/2026, o proprietário confirmou teste com Narrador sem problemas de leitura/foco e autorizou retomar a revisão, PR e CI até merge. Handoff encerrado; evidência em VALIDACAO.md. US-02-01–05 concluídas; CT-48 financeiro completo continua na US-03-03 conforme §11.1. Iniciar Sprint 03 somente após CI aprovado e integração. Nas próximas sprints, executar QA local com Computador; pedir intervenção apenas para dependências reais de acesso/chaves/configuração.
 
 Google real: NOT_RUN, depende de PRE-11–13; o PRD permite testes locais sem esse provedor. GS/Pluggy: ainda sem credenciais externas, não bloqueia Sprint 01. G1/G2 continuam dependendo das preparações próprias e não autorizam automaticamente produção.

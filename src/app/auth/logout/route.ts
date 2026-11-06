@@ -10,6 +10,6 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: 'SIGN_OUT_FAILED' }, { status: 503 });
   const response = NextResponse.redirect(new URL('/login', env.APP_BASE_URL), 303);
   response.headers.set('Cache-Control', 'private, no-store');
-  response.headers.set('Clear-Site-Data', '"cache"');
+  response.headers.set('Clear-Site-Data', '"cache", "storage"');
   return response;
 }

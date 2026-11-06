@@ -1,0 +1,181 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { HiddenValues } from './privacy';
+import { Button } from './ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from './ui/dialog';
+import { navigation } from './navigation';
+import { PeriodField } from './financial-fields';
+import { formatPeriod, parsePeriod } from '@/domain/dates/civil';
+
+export function AppShell({
+  children,
+  displayName,
+  period,
+  synthetic,
+}: {
+  children: React.ReactNode;
+  displayName: string;
+  period: string;
+  synthetic: boolean;
+}) {
+  const path = usePathname();
+  const router = useRouter();
+  const query = useSearchParams();
+  const [hidden, setHidden] = useState(query.get('ocultar') === '1');
+  const [pending, startTransition] = useTransition();
+  const [periodError, setPeriodError] = useState('');
+  const rawPeriod = query.get('periodo') ?? period;
+  let shownPeriod = rawPeriod;
+  let invalidPeriod = false;
+  try {
+    shownPeriod = formatPeriod(rawPeriod);
+  } catch {
+    invalidPeriod = true;
+  }
+  const current = navigation.find(
+    (n) => n.href === path || (n.href !== '/app' && path.startsWith(`${n.href}/`)),
+  );
+  function update(key: string, value: string) {
+    const params = new URLSearchParams(query);
+    params.set(key, value);
+    startTransition(() => router.replace(`${path}?${params.toString()}`, { scroll: false }));
+  }
+  const href = (url: string) => `${url}${query.size ? `?${query.toString()}` : ''}`;
+  const navLink = (item: (typeof navigation)[number], mobile = false) => (
+    <Link
+      key={item.href}
+      href={href(item.href)}
+      aria-current={current?.href === item.href ? 'page' : undefined}
+    >
+      {mobile ? item.mobile : item.label}
+    </Link>
+  );
+  return (
+    <HiddenValues value={hidden}>
+      <div className="workspace">
+        <a href="#conteudo" className="skip-link">
+          Pular para o conteúdo
+        </a>
+        <aside className="desktop-sidebar">
+          <p className="brand">
+            Finanças
+            <br />
+            do Casal
+          </p>
+          <nav aria-label="Navegação principal">
+            {navigation.filter((n) => n.slug !== 'configuracoes').map((n) => navLink(n))}
+          </nav>
+          <div className="desktop-footer">
+            {navLink(navigation[navigation.length - 1])}
+            <form action="/auth/logout" method="post">
+              <Button variant="outline">Sair</Button>
+            </form>
+          </div>
+        </aside>
+        <main id="conteudo" tabIndex={-1} className="workspace-main">
+          <header className="page-header">
+            <nav aria-label="Localização">
+              <Link href={href('/app')}>Início</Link>
+              {path !== '/app' && <span> / {current?.label ?? 'Página'}</span>}
+            </nav>
+            <div className="page-heading">
+              <div>
+                <p className="eyebrow">Olá, {displayName}</p>
+                <h1>{current?.label ?? 'Seu espaço'}</h1>
+              </div>
+              <Button
+                variant="outline"
+                aria-pressed={hidden}
+                onClick={() => {
+                  setHidden(!hidden);
+                  update('ocultar', !hidden ? '1' : '0');
+                }}
+              >
+                {hidden ? 'Mostrar valores' : 'Ocultar valores'}
+              </Button>
+            </div>
+            <div className="page-filters">
+              <PeriodField
+                key={rawPeriod}
+                id="page-period"
+                label="Período"
+                defaultValue={shownPeriod}
+                error={periodError || (invalidPeriod ? 'Use MM/aaaa.' : undefined)}
+                required
+                onBlur={(e) => {
+                  try {
+                    const value = parsePeriod(e.target.value);
+                    setPeriodError('');
+                    update('periodo', value);
+                  } catch {
+                    setPeriodError('Use MM/aaaa com um mês válido.');
+                  }
+                }}
+              />
+              <label>
+                Perspectiva
+                <select
+                  aria-label="Perspectiva"
+                  value={query.get('perspectiva') ?? 'casal'}
+                  onChange={(e) => update('perspectiva', e.target.value)}
+                >
+                  <option value="casal">Casal</option>
+                  <option value="a">Integrante A</option>
+                  <option value="b">Integrante B</option>
+                </select>
+              </label>
+            </div>
+            {pending && <p role="status">Atualizando visualização…</p>}
+            {synthetic && (
+              <p className="environment-note">
+                Ambiente de desenvolvimento · dados sintéticos · nenhuma conta pessoal conectada
+              </p>
+            )}
+          </header>
+          {children}
+        </main>
+        <nav aria-label="Navegação mobile" className="mobile-bar">
+          {navigation.filter((n) => n.mobile).map((n) => navLink(n, true))}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                variant="ghost"
+                aria-current={current && !current.mobile ? 'page' : undefined}
+              >
+                Mais
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-card">
+              <DialogHeader>
+                <DialogTitle>Mais opções</DialogTitle>
+                <DialogDescription>Outras funções do seu espaço compartilhado.</DialogDescription>
+              </DialogHeader>
+              <nav aria-label="Outras funções" className="more-links">
+                {navigation
+                  .filter((n) => !n.mobile)
+                  .map((n) => (
+                    <DialogClose key={n.href} asChild>
+                      <Link href={href(n.href)}>{n.label}</Link>
+                    </DialogClose>
+                  ))}
+              </nav>
+              <form action="/auth/logout" method="post">
+                <Button variant="outline">Sair</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </nav>
+      </div>
+    </HiddenValues>
+  );
+}

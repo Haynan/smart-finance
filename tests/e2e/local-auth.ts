@@ -58,6 +58,29 @@ export function browserSession(context: BrowserContext) {
   );
 }
 
+export async function privateSession(context: BrowserContext) {
+  await clearFixtureMfa();
+  await localSession(context);
+  const client = browserSession(context);
+  const enrolled = await client.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: 'Fixture de navegação',
+  });
+  if (enrolled.error) throw new Error('Não foi possível preparar o segundo fator da fixture.');
+  const verified = await client.auth.mfa.challengeAndVerify({
+    factorId: enrolled.data.id,
+    code: totp(enrolled.data.totp.secret),
+  });
+  if (verified.error) throw new Error('Não foi possível confirmar o segundo fator da fixture.');
+  const member = await client.from('my_membership').select('*').single();
+  if (member.error) throw new Error('Membership da fixture indisponível.');
+  if (!member.data.shared_policy_accepted_at) {
+    const accepted = await client.rpc('accept_shared_policy', { p_version: member.data.version });
+    if (accepted.error) throw new Error('Aceite da fixture indisponível.');
+  }
+  return client;
+}
+
 // Apenas o runner pode usar a senha da fixture; o produto oferece somente Google.
 export async function localSession(context: BrowserContext, email = 'b@example.test') {
   const stored = new Map<string, string>();

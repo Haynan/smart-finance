@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createAuthBrowser } from '@/lib/auth/browser';
@@ -199,7 +200,7 @@ export function Mfa() {
       )}
       {aal2 && (
         <p>
-          <a href="/app">Continuar</a>
+          <Link href="/app">Continuar</Link>
         </p>
       )}
     </section>

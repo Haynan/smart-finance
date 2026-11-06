@@ -2,12 +2,12 @@
 import { z } from 'zod';
 import { requireAccess } from '@/server/auth/access';
 import { parseResult, commandLog, type CommandResult } from '@/server/commands/result';
+import { householdNameFields } from '@/domain/household';
 
-const input = z.object({
-  name: z.string().trim().min(1).max(100),
-  reason: z.string().trim().min(3).max(500),
+const input = householdNameFields.extend({
   expectedVersion: z.coerce.number().int().positive(),
   idempotencyKey: z.uuid(),
+  reverseCorrelationId: z.uuid().optional(),
 });
 export async function renameHousehold(
   _previous: CommandResult | null,
@@ -24,13 +24,32 @@ export async function renameHousehold(
     };
   else {
     try {
-      const { client } = await requireAccess();
+      const { client, membership } = await requireAccess();
       const data = parsed.data;
+      let targetName = data.name;
+      let reverses: string | undefined;
+      if (data.reverseCorrelationId) {
+        const event = await client
+          .from('audit_events')
+          .select('id,changes')
+          .eq('household_id', membership.household_id!)
+          .eq('actor_id', membership.member_id!)
+          .eq('correlation_id', data.reverseCorrelationId)
+          .eq('action', 'household.rename')
+          .single();
+        const previous = z
+          .object({ before: z.object({ name: z.string() }) })
+          .safeParse(event.data?.changes);
+        if (event.error || !event.data || !previous.success) throw new Error('FORBIDDEN');
+        targetName = previous.data.before.name;
+        reverses = event.data.id;
+      }
       const response = await client.rpc('update_household_name', {
-        p_name: data.name,
+        p_name: targetName,
         p_reason: data.reason,
         p_version: data.expectedVersion,
         p_key: data.idempotencyKey,
+        p_reverses: reverses,
       });
       result = parseResult(response.error ? null : response.data);
     } catch (error) {

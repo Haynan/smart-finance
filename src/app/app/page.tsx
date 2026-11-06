@@ -1,28 +1,22 @@
-import { accessPage } from '@/server/auth/access';
-import { redirect } from 'next/navigation';
-
+import Link from 'next/link';
+import { privatePage } from '@/server/auth/access';
 export default async function PrivateHome() {
-  const { membership } = await accessPage();
-  if (
-    !membership.shared_policy_accepted_at ||
-    membership.accepted_policy_version !== membership.shared_policy_version
-  )
-    redirect('/onboarding');
+  await privatePage();
   return (
-    <main>
-      <p className="eyebrow">Finanças do Casal</p>
-      <h1>Olá, {membership.display_name}.</h1>
+    <div>
       <section>
         <h2>Seu espaço está protegido</h2>
         <p>
-          Os recursos financeiros serão disponibilizados nas próximas sprints. Os dados deste
-          ambiente são sintéticos.
+          Prepare seu espaço e confirme seus registros para acompanhar o orçamento. Valores ausentes
+          continuam identificados, sem estimativas apresentadas como fatos.
         </p>
-        <a href="/settings/security">Gerenciar autenticador</a>
-        <form action="/auth/logout" method="post">
-          <button>Sair</button>
-        </form>
+        <Link className="action-link" href="/onboarding">
+          Continuar configuração
+        </Link>
+        <p>
+          <Link href="/settings/security">Gerenciar autenticador</Link>
+        </p>
       </section>
-    </main>
+    </div>
   );
 }

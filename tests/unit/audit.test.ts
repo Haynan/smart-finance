@@ -1,0 +1,37 @@
+import { expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+
+it('US-02-03: query é limitada; links preservam filtros e rejeitam retorno externo', async () => {
+  expect(existsSync('src/domain/audit.ts')).toBe(true);
+  const { auditQuery, auditHref, auditReturn } = await import('@/domain/audit');
+  const query = auditQuery({
+    pagina: '2',
+    tipo: 'household.rename',
+    ordem: 'asc',
+    periodo: '2026-11',
+    perspectiva: 'b',
+    ocultar: '1',
+    segredo: 'ignorar',
+  });
+  expect(query.page).toBe(2);
+  expect(query.action).toBe('household.rename');
+  expect(query.ascending).toBe(true);
+  expect(auditHref(query, 3)).toBe(
+    '/app/configuracoes?periodo=2026-11&perspectiva=b&ocultar=1&tipo=household.rename&ordem=asc&pagina=3',
+  );
+  expect(auditReturn(auditHref(query, 2))).toBe(auditHref(query, 2));
+  for (const value of ['https://evil.test', '//evil.test', '/login', '/app/configuracoes/../login'])
+    expect(auditReturn(value)).toBe('/app/configuracoes');
+  expect(
+    auditQuery({
+      pagina: '-1',
+      tipo: ['household.rename'],
+      ordem: 'DROP',
+      periodo: '2026-99',
+      perspectiva: 'x',
+      ocultar: '0',
+    }),
+  ).toMatchObject({ page: 1, action: '', ascending: false, shell: '' });
+  expect(auditQuery({ pagina: '1000001' }).page).toBe(1);
+  expect(auditQuery({}).page).toBe(1);
+});

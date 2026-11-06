@@ -24,6 +24,7 @@
 - Trabalhar por história; branch `codex/…`; commits convencionais em português brasileiro com o ID da história. Não fazer push, merge ou deploy por inferência.
 - O proprietário autorizou seguir todas as sprints, com PR e merge após validação. Antes de cada PR, congelar o candidato e aguardar parecer de subagente **read-only GPT-6 Astra, xhigh**; corrigir achados e obter aprovação antes de integrar e avançar. Essa autorização não inclui produção nem contas bancárias pessoais.
 - Marcar `[x]` no PRD/progresso somente após validação real; testes ausentes, bloqueados ou não executados permanecem pendentes.
+- Executar validações locais de interface/acessibilidade com o plugin Computador e os recursos instalados, incluindo teclado, zoom e leitor de tela. Não criar handoff obrigatório de QA para o proprietário; pedir intervenção somente quando houver dependência real de acesso, chaves, consentimento ou configuração externa. Preservar evidência honesta de cada verificação.
 - Ao encerrar: informar história, mudanças, comandos/resultados, limitações e próxima história liberada. Não estimar prazos ou duração de sprints.
 
 ## Retomada

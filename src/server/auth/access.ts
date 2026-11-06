@@ -23,3 +23,14 @@ export async function accessPage(requireMfa = true) {
     redirect('/login?error=access');
   }
 }
+
+export async function privatePage() {
+  const session = await accessPage();
+  const member = session.membership;
+  if (
+    !member.shared_policy_accepted_at ||
+    member.accepted_policy_version !== member.shared_policy_version
+  )
+    redirect('/onboarding');
+  return session;
+}

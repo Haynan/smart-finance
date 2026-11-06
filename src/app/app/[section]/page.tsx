@@ -1,0 +1,28 @@
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import { navigation } from '@/components/navigation';
+import { privatePage } from '@/server/auth/access';
+
+export default async function Section({ params }: { params: Promise<{ section: string }> }) {
+  await privatePage();
+  const { section } = await params;
+  if (!navigation.some((n) => n.slug === section)) notFound();
+  return (
+    <section>
+      <h2>
+        {section === 'configuracoes' ? 'Prepare seu espaço' : 'Ainda não há dados confirmados'}
+      </h2>
+      <p>
+        {section === 'configuracoes'
+          ? 'Conclua a configuração inicial e confira a segurança da sua conta.'
+          : 'Nenhum dado financeiro foi confirmado. Você pode continuar a configuração inicial.'}
+      </p>
+      <Link
+        className="action-link"
+        href={section === 'configuracoes' ? '/settings/security' : '/onboarding'}
+      >
+        {section === 'configuracoes' ? 'Segurança da conta' : 'Configurar espaço'}
+      </Link>
+    </section>
+  );
+}
