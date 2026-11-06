@@ -30,6 +30,12 @@ isOneToOne: false
       referencedRelation: "my_membership"
       referencedColumns: ["household_id","member_id"]
     },{
+      foreignKeyName: "audit_events_household_id_actor_id_fkey"
+      columns: ["household_id","actor_id"]
+isOneToOne: false
+      referencedRelation: "settlement_balances_read"
+      referencedColumns: ["household_id","member_id"]
+    },{
       foreignKeyName: "audit_events_household_id_fkey"
       columns: ["household_id"]
 isOneToOne: false
@@ -106,6 +112,12 @@ isOneToOne: false
       columns: ["household_id","member_id"]
 isOneToOne: false
       referencedRelation: "my_membership"
+      referencedColumns: ["household_id","member_id"]
+    },{
+      foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
+      columns: ["household_id","member_id"]
+isOneToOne: false
+      referencedRelation: "settlement_balances_read"
       referencedColumns: ["household_id","member_id"]
     }
                   ]
@@ -232,6 +244,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "my_membership"
       referencedColumns: ["household_id","member_id"]
+    },{
+      foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
+      columns: ["household_id","member_id"]
+isOneToOne: false
+      referencedRelation: "settlement_balances_read"
+      referencedColumns: ["household_id","member_id"]
     }
                   ]
                 },"obligations_read": {
@@ -240,6 +258,82 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Relationships: [
+
+                  ]
+                },"payment_allocations_read": {
+                  Row: {
+                    "basis": string,"cents": string | null,"financed_a": string | null,"financed_b": string | null,"household_id": string,"id": string,"obligation_id": string,"payment_id": string,"payment_version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "basis"?: string | null,"cents"?: never,"financed_a"?: never,"financed_b"?: never,"household_id"?: string | null,"id"?: string | null,"obligation_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                         }
+                        Update: {
+                           "basis"?: string | null,"cents"?: never,"financed_a"?: never,"financed_b"?: never,"household_id"?: string | null,"id"?: string | null,"obligation_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"payment_contributions_read": {
+                  Row: {
+                    "cents": string | null,"household_id": string,"member_id": string,"payment_id": string,"payment_version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "cents"?: never,"household_id"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                         }
+                        Update: {
+                           "cents"?: never,"household_id"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"payments_read": {
+                  Row: {
+                    "amount": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"household_id": string,"id": string,"member_a": string,"member_b": string,"paid_on": string,"posting_date": string,"reported_by": string,"source": string,"status": string,"transaction_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "amount"?: never,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"paid_on"?: string | null,"posting_date"?: string | null,"reported_by"?: string | null,"source"?: string | null,"status"?: string | null,"transaction_id"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "amount"?: never,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"paid_on"?: string | null,"posting_date"?: string | null,"reported_by"?: string | null,"source"?: string | null,"status"?: string | null,"transaction_id"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"settlement_balances_read": {
+                  Row: {
+                    "confirmed": string | null,"household_id": string,"member_id": string,"provisional": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "confirmed"?: never,"household_id"?: string | null,"member_id"?: string | null,"provisional"?: never
+                         }
+                        Update: {
+                           "confirmed"?: never,"household_id"?: string | null,"member_id"?: string | null,"provisional"?: never
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "household_members_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"settlement_postings_read": {
+                  Row: {
+                    "cents": string | null,"household_id": string,"id": string,"kind": string,"member_id": string,"payment_id": string,"payment_version": number,"posting_date": string,"reverses": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
+                         }
+                        Update: {
+                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
+                         }
+                        Relationships: [
 
                   ]
                 },"transaction_obligation_links_read": {
@@ -288,11 +382,20 @@ isOneToOne: false
 "preview_commitment":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"preview_payment":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
                            },
 "record_manual_entry":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"record_payment":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"reverse_payment":
+{ Args: { "p_date": string,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "save_onboarding":
 { Args: { "p_cutoff"?: string,"p_income"?: string,"p_key"?: string,"p_name": string,"p_period"?: string,"p_step"?: string,"p_version"?: number }; Returns: Json

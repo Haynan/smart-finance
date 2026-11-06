@@ -2,6 +2,17 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { existsSync } from 'node:fs';
 
+it('US-03-05: excesso de alocação mantém código e mensagem estáveis', async () => {
+  const { parseResult } = await import('@/server/commands/result');
+  const failure = {
+    ok: false,
+    code: 'ALLOCATION_EXCEEDS_BALANCE',
+    message: 'O pagamento excede o saldo ainda aberto.',
+    correlationId: crypto.randomUUID(),
+  };
+  expect(parseResult(failure)).toEqual(failure);
+});
+
 it('US-03-02: contrato comum valida dados financeiros sem impor nome de família', async () => {
   const { parseResult } = await import('@/server/commands/result');
   const value = {

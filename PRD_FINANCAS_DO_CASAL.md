@@ -1486,7 +1486,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 **Depende de:** US-03-03, US-01-05. **Skills:** B0 + K03, K07.
 
 - [x] **RED:** Escrever E01/E06 e propriedades de soma zero, pagamento parcial cumulativo e reversão.
-- [ ] Implementar payments, contributions, allocations e settlement_postings com comandos atômicos.
+- [x] Implementar payments, contributions, allocations e settlement_postings com comandos atômicos.
 - [ ] Implementar bases únicas de acerto para dinheiro, cartão e financiamento; deduplicar por origem.
 - [ ] Separar confirmado/provisório e saldo inicial explícito; permitir reversão auditável.
 - [ ] **GREEN/REFACTOR:** executar CT-09, CT-27, CT-32, CT-37, CT-53, CT-54; aplicar a Definition of Done e registrar evidências.

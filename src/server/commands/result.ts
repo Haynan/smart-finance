@@ -8,6 +8,7 @@ const codes = z.enum([
   'VERSION_CONFLICT',
   'IDEMPOTENCY_CONFLICT',
   'PERIOD_CLOSED',
+  'ALLOCATION_EXCEEDS_BALANCE',
   'PROVIDER_UNAVAILABLE',
 ]);
 const failureSchema = z.object({

@@ -20,18 +20,21 @@ export async function copyEnrollment(page: Page, context: BrowserContext) {
   return secret;
 }
 
-export async function clearFixtureMfa() {
+export async function clearFixtureMfa(member: 'A' | 'B' = 'B') {
   const admin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SECRET_KEY!,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
-  const userId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const userId =
+    member === 'A'
+      ? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+      : 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
-  if (error) throw new Error('Não foi possível preparar MFA da fixture B.');
+  if (error) throw new Error('Não foi possível preparar MFA da fixture sintética.');
   for (const factor of data.factors) {
     const { error } = await admin.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
-    if (error) throw new Error('Não foi possível limpar MFA da fixture B.');
+    if (error) throw new Error('Não foi possível limpar MFA da fixture sintética.');
   }
 }
 
@@ -58,9 +61,9 @@ export function browserSession(context: BrowserContext) {
   );
 }
 
-export async function privateSession(context: BrowserContext) {
-  await clearFixtureMfa();
-  await localSession(context);
+export async function privateSession(context: BrowserContext, fixture: 'A' | 'B' = 'B') {
+  await clearFixtureMfa(fixture);
+  await localSession(context, fixture === 'A' ? 'a@example.test' : 'b@example.test');
   const client = browserSession(context);
   const enrolled = await client.auth.mfa.enroll({
     factorType: 'totp',

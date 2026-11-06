@@ -53,7 +53,9 @@ test('US-03-04: espécie conjunta, pagador explícito e categoria arquivada com 
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Detalhe do movimento' })).toBeVisible();
   await expect(page).toHaveURL(/perspectiva=b/);
-  await expect(page.getByTestId('manual-summary')).toContainText('Pendente de confirmação');
+  const summary = page.getByRole('heading', { name: description, exact: true }).locator('..');
+  await expect(summary).toHaveCount(1);
+  await expect(summary).toContainText('Pendente de confirmação');
   const movementId = new URL(page.url()).pathname.split('/').pop()!;
   const record = (
     await client
@@ -74,9 +76,15 @@ test('US-03-04: espécie conjunta, pagador explícito e categoria arquivada com 
     page.getByRole('button', { name: `Reativar ${categoryName}`, exact: true }),
   ).toBeVisible();
   await page.goto(`/app/lancamentos/${movementId}?periodo=2039-03`);
-  await expect(page.getByTestId('manual-summary')).toContainText(`${categoryName} (arquivada)`);
+  await expect(summary).toContainText(`${categoryName} (arquivada)`);
   await page.getByRole('button', { name: 'Ocultar valores' }).click();
-  await expect(page.getByTestId('manual-summary')).not.toContainText('800,00');
+  await expect(summary).toHaveCount(1);
+  await expect(summary).not.toContainText('800,00');
+  await expect(page).toHaveURL(/ocultar=1/);
+  await page.goto('/app/contas?periodo=2039-03&ocultar=1');
+  await page.goBack();
+  await expect(summary).toHaveCount(1);
+  await expect(summary).not.toContainText('800,00');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(
     (
