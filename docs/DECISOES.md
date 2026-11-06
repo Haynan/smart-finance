@@ -17,3 +17,11 @@ Fontes consultadas nesta sprint: [Next.js instalação](https://nextjs.org/docs/
 - ESLint 9.39.5 é o maior major aceito pelos plugins import/react/jsx-a11y trazidos por eslint-config-next 16.4.5. ESLint 10.14.0 foi conferido, mas gera conflitos de peers. Limitação: ESLint 9 está depreciado; atualizar assim que o conjunto Next/plugins suportar o major mantido. Não suprimir regras nem peers para forçar a atualização.
 - O scaffold atual ativa cacheComponents/partialPrefetching e loader Tailwind Turbopack por padrão. Foram removidos porque não são necessários à fundação e o produto não permite cache compartilhado de finanças; Tailwind usa PostCSS existente.
 - Dependências de funcionalidades futuras serão adicionadas na história correspondente. shadcn new-york está configurado, sem gerar componentes ociosos. PRD não é reformatado em massa; Prettier valida os demais arquivos.
+
+## US-00-03 — escopo da fundação
+
+- Supabase CLI 3.0.0 fixa. Nessa versão, reset e geração de tipos são locais por padrão e remoto exige --remote; o wrapper não aceita argumentos extras/referência de projeto e rejeita URLs fora de localhost:54321/54322. `--local` foi removido do comando gen types; usar a interface efetivamente verificada por --help.
+- Schema público inicialmente vazio: não antecipar modelo financeiro/RLS da Sprint 01. Seed cria apenas três identidades fictícias; fixtures JSON contêm famílias e E01–E06 para as histórias futuras. Isso não comprova CT-38 completo.
+- Somente o helper financeiro mínimo necessário a CT-01/04 foi implementado; políticas, parcelamento, acerto e banco financeiro ficam nas histórias próprias.
+- Vitest 5.1.0, MSW 3.0.4, Playwright 1.65.0 e demais dependências de teste fixadas no manifest/lockfile. Usar onUnhandledFrame:error no MSW 3; prova de zero contato evita confundir erro de DNS com bloqueio de rede.
+- Supabase não recebe chave OpenAI nem usa Analytics/Edge/Realtime/vector nesta fundação. Sem credenciais cloud, IA, OAuth Google ou Pluggy.

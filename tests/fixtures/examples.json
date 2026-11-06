@@ -1,0 +1,75 @@
+{
+  "synthetic": true,
+  "currency": "BRL",
+  "examples": [
+    {
+      "id": "E01",
+      "expenses": [
+        { "name": "Supermercado", "totalCents": "100000", "paidBy": "A", "weights": ["70", "30"] },
+        { "name": "Jantar", "totalCents": "20000", "paidBy": "B", "weights": ["1", "1"] },
+        {
+          "name": "Compra pessoal de B",
+          "totalCents": "30000",
+          "paidBy": "A",
+          "weights": ["0", "1"]
+        },
+        { "name": "Internet", "totalCents": "10000", "paidBy": "B", "weights": ["70", "30"] }
+      ],
+      "expectedSettlementToACents": "43000"
+    },
+    {
+      "id": "E02",
+      "originalCents": "250000",
+      "revisedCents": "262500",
+      "paidCents": "268000",
+      "chargesCents": "5500",
+      "expectedSharesCents": ["187600", "80400"],
+      "chargesOnlyAExpectedSharesCents": ["189250", "78750"]
+    },
+    {
+      "id": "E03",
+      "bills": [
+        { "name": "Financiamento", "expectedCents": "262500", "paidCents": "268000" },
+        { "name": "Condomínio", "expectedCents": "60000", "paidCents": "60000" },
+        {
+          "name": "Internet",
+          "expectedCents": "12000",
+          "paidCents": "11500",
+          "discountCents": "500"
+        },
+        { "name": "Seguro", "expectedCents": "18000", "paidCents": null }
+      ],
+      "totalExpectedCents": "352500",
+      "totalPaidCents": "339500",
+      "unlocatedCents": "18000"
+    },
+    {
+      "id": "E04",
+      "amountCents": "240000",
+      "installments": 6,
+      "installmentCents": "40000",
+      "firstDueDate": "2026-12-10",
+      "lastDueDate": "2027-05-10",
+      "paidInstallments": 2,
+      "remainingCents": "160000",
+      "settlementToACents": "24000"
+    },
+    {
+      "id": "E05",
+      "amountCents": "240000",
+      "acquisitionInstallments": 6,
+      "acquisitionInstallmentCents": "40000",
+      "reimbursementInstallments": 3,
+      "reimbursementInstallmentCents": "80000"
+    },
+    {
+      "id": "E06",
+      "loanCents": "120000",
+      "fundedPurchaseCents": "120000",
+      "repaidByA": true,
+      "weights": ["70", "30"],
+      "expectedSettlementToACents": "36000",
+      "expectedDebtCents": "0"
+    }
+  ]
+}

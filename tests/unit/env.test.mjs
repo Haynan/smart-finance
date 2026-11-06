@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import test from 'node:test';
+import { test } from 'vitest';
 
 test('US-00-02 / CT-40,57,58: ambiente falha fechado e não publica segredos', async () => {
   assert.ok(existsSync('src/lib/env/schema.ts'), 'Schema de ambiente ainda ausente');

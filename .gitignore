@@ -15,3 +15,4 @@ test-results/
 *.age
 supabase/.temp/
 supabase/.branches/
+.playwright-mcp/

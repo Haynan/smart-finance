@@ -16,7 +16,16 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
-    "env:check": "node --env-file-if-exists=.env.local scripts/check-env.mjs"
+    "env:check": "node --env-file-if-exists=.env.local scripts/check-env.mjs",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:coverage": "vitest run --coverage",
+    "test:db": "node --env-file-if-exists=.env.local scripts/local-database.mjs test",
+    "db:start": "node --env-file-if-exists=.env.local scripts/local-database.mjs start",
+    "db:reset:local": "node --env-file-if-exists=.env.local scripts/local-database.mjs reset",
+    "db:types": "node --env-file-if-exists=.env.local scripts/local-database.mjs types",
+    "test:e2e": "playwright test",
+    "test:a11y": "playwright test --grep @a11y"
   },
   "dependencies": {
     "next": "16.4.5",
@@ -26,14 +35,25 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.0",
     "@tailwindcss/postcss": "4.3.4",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.5",
+    "fast-check": "4.10.2",
+    "jsdom": "31.0.0",
+    "msw": "3.0.4",
     "prettier": "3.9.10",
+    "supabase": "3.0.0",
     "tailwindcss": "4.3.4",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
   }
 }
