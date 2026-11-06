@@ -30,6 +30,7 @@ export function FinancialConfirmation({
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const sending = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   async function confirm() {
     if (sending.current) return;
     sending.current = true;
@@ -66,9 +67,17 @@ export function FinancialConfirmation({
             {triggerLabel}
           </Button>
         </DialogTrigger>
-        <DialogContent className="bg-card">
+        <DialogContent
+          className="bg-card"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            heading.current?.focus();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
+            <DialogTitle ref={heading} tabIndex={-1}>
+              {title}
+            </DialogTitle>
             <DialogDescription>Confira o efeito da alteração antes de confirmar.</DialogDescription>
           </DialogHeader>
           {children}

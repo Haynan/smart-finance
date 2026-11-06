@@ -206,11 +206,25 @@ isOneToOne: false
       referencedColumns: ["household_id","member_id"]
     }
                   ]
+                },"obligations_read": {
+                  Row: {
+                    "commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 }
           }
           Functions: {
             "accept_shared_policy":
 { Args: { "p_version": number }; Returns: undefined
+                           },
+"create_commitment":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"preview_commitment":
+{ Args: { "p_payload": Json }; Returns: Json
                            },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json

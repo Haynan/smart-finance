@@ -293,6 +293,52 @@ img {
   display: grid;
   gap: 24px;
 }
+.purchase-editor {
+  max-width: 760px;
+  margin-top: 24px;
+}
+.purchase-component {
+  border: 1px solid var(--border);
+  padding: 16px;
+  border-radius: 8px;
+  min-width: 0;
+}
+.purchase-component legend {
+  font-weight: 600;
+  padding: 0 8px;
+}
+.purchase-summary {
+  min-width: 0;
+}
+.purchase-summary h3,
+.purchase-summary h4,
+.purchase-list h3 {
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+.purchase-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin: 16px 0;
+}
+.purchase-totals dd {
+  margin: 4px 0;
+  font-weight: 600;
+}
+.purchase-components,
+.purchase-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.purchase-components li,
+.purchase-list li {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
 .income-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));

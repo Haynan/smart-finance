@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em implementação, US-03-01/02 validadas. QA simplificado para uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em implementação, US-03-01–03 validadas. QA simplificado para uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -1451,15 +1451,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-03-03 — Componentes e responsabilidade
 
-- [ ] **Entregar a história:** Como integrante, quero dividir uma compra em partes pessoais e compartilhadas.
+- [x] **Entregar a história:** Como integrante, quero dividir uma compra em partes pessoais e compartilhadas.
 
 **Depende de:** US-03-01, US-03-02. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar todos os modos de divisão e soma exata de componentes/shares.
-- [ ] Criar commitments/obligations/componentes/shares mínimos com FKs e invariantes.
-- [ ] Implementar PERSONAL_A/B, INCOME_RATIO, HALF, CUSTOM_PERCENT e CUSTOM_AMOUNT.
-- [ ] Criar editor com prévia, validação e snapshot; valor de consumo separado da quitação.
-- [ ] **GREEN/REFACTOR:** executar CT-01, CT-04, CT-47; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar todos os modos de divisão e soma exata de componentes/shares.
+- [x] Criar commitments/obligations/componentes/shares mínimos com FKs e invariantes.
+- [x] Implementar PERSONAL_A/B, INCOME_RATIO, HALF, CUSTOM_PERCENT e CUSTOM_AMOUNT.
+- [x] Criar editor com prévia, validação e snapshot; valor de consumo separado da quitação.
+- [x] **GREEN/REFACTOR:** executar CT-01, CT-04, CT-47; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Uma compra pode combinar responsabilidades; qualquer diferença de um centavo impede confirmação.
 

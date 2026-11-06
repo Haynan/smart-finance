@@ -1,0 +1,62 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { z } from 'zod';
+import { privatePage } from '@/server/auth/access';
+import { approvalSchema } from '@/domain/money/responsibility';
+import { CollectionState } from '@/components/collection-state';
+import { PurchaseSummary } from '@/components/purchase-summary';
+import { shellQuery } from '@/domain/navigation';
+
+export default async function PurchaseDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ obligationId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { client, membership } = await privatePage();
+  const { obligationId } = await params;
+  if (!z.uuid().safeParse(obligationId).success) notFound();
+  const [record, people] = await Promise.all([
+    client
+      .from('obligations_read')
+      .select('snapshot')
+      .eq('household_id', membership.household_id)
+      .eq('id', obligationId)
+      .maybeSingle(),
+    client
+      .from('household_members')
+      .select('id,profiles!household_members_user_id_fkey(display_name)')
+      .eq('household_id', membership.household_id),
+  ]);
+  if (!record.error && !record.data) notFound();
+  const approved = approvalSchema.safeParse(record.data?.snapshot);
+  const search = await searchParams;
+  const shell = shellQuery({
+    ...search,
+    periodo: approved.success ? approved.data.period.slice(0, 7) : search.periodo,
+  });
+  const names = approved.success
+    ? (approved.data.members.map(
+        (id) =>
+          people.data?.find((person) => person.id === id)?.profiles.display_name ??
+          'Integrante não disponível',
+      ) as [string, string])
+    : null;
+  return (
+    <section>
+      <h2>Detalhe da compra</h2>
+      {record.error || people.error || !approved.success || !names ? (
+        <CollectionState state="error" />
+      ) : (
+        <PurchaseSummary approval={approved.data} names={names} />
+      )}
+      <Link className="action-link" href={`/app/compromissos${shell ? `?${shell}` : ''}`}>
+        Voltar às compras
+      </Link>
+      <Link className="action-link" href={`/app/configuracoes?tipo=commitment.create&${shell}`}>
+        Histórico de compras
+      </Link>
+    </section>
+  );
+}

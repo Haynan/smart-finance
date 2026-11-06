@@ -7,6 +7,8 @@ import type { Json } from '@/server/db/database.types';
 import { incomeDataSchema, incomeSchema } from '@/domain/money/income';
 import { formatPeriod } from '@/domain/dates/civil';
 import { MoneyValue } from '@/components/financial-fields';
+import { approvalSchema } from '@/domain/money/responsibility';
+import { PurchaseSummary } from '@/components/purchase-summary';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -39,15 +41,17 @@ export default async function AuditDetail({
   const incomeBefore = z
     .object({ cents: incomeSchema.shape.cents.nullable() })
     .safeParse(changes.before);
-  const person =
-    data.action === 'income.confirm' && incomeAfter.success
+  const purchase = approvalSchema.safeParse(changes.after);
+  const people =
+    data.action === 'income.confirm' || data.action === 'commitment.create'
       ? await client
           .from('household_members')
-          .select('profiles!household_members_user_id_fkey(display_name)')
+          .select('id,profiles!household_members_user_id_fkey(display_name)')
           .eq('household_id', membership.household_id)
-          .eq('id', incomeAfter.data.memberId)
-          .maybeSingle()
       : null;
+  const person = incomeAfter.success
+    ? people?.data?.find((item) => item.id === incomeAfter.data.memberId)
+    : null;
   return (
     <section>
       <h2>Detalhe da alteração</h2>
@@ -77,7 +81,7 @@ export default async function AuditDetail({
         incomeAfter.success && incomeBefore.success ? (
           <dl>
             <dt>Integrante</dt>
-            <dd>{person?.data?.profiles.display_name ?? 'Não disponível'}</dd>
+            <dd>{person?.profiles.display_name ?? 'Não disponível'}</dd>
             <dt>Competência</dt>
             <dd>{formatPeriod(incomeAfter.data.period.slice(0, 7))}</dd>
             <dt>Renda anterior</dt>
@@ -91,6 +95,21 @@ export default async function AuditDetail({
           </dl>
         ) : (
           <p role="alert">Não foi possível ler os valores desta alteração.</p>
+        )
+      ) : data.action === 'commitment.create' ? (
+        purchase.success ? (
+          <PurchaseSummary
+            approval={purchase.data}
+            names={
+              purchase.data.members.map(
+                (id) =>
+                  people?.data?.find((item) => item.id === id)?.profiles.display_name ??
+                  'Integrante não disponível',
+              ) as [string, string]
+            }
+          />
+        ) : (
+          <p role="alert">Não foi possível ler os valores desta compra.</p>
         )
       ) : (
         <p>Alteração registrada no histórico da família.</p>

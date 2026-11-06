@@ -52,6 +52,7 @@ export default async function Settings({
             <option value="household.rename">Nome da família</option>
             <option value="sharing.accept">Aceite de compartilhamento</option>
             <option value="income.confirm">Renda confirmada</option>
+            <option value="commitment.create">Compra registrada</option>
           </select>
         </label>
         <label>

@@ -35,3 +35,18 @@ it('US-02-03: query é limitada; links preservam filtros e rejeitam retorno exte
   expect(auditQuery({ pagina: '1000001' }).page).toBe(1);
   expect(auditQuery({}).page).toBe(1);
 });
+
+it('US-03-03: compras e histórico compartilham somente filtros globais permitidos', async () => {
+  const { shellQuery } = await import('@/domain/navigation');
+  const { auditQuery } = await import('@/domain/audit');
+  expect(
+    shellQuery({
+      periodo: '2039-01',
+      perspectiva: 'b',
+      ocultar: '1',
+      pagina: '99',
+      segredo: 'ignorar',
+    }),
+  ).toBe('periodo=2039-01&perspectiva=b&ocultar=1');
+  expect(auditQuery({ tipo: 'commitment.create' }).action).toBe('commitment.create');
+});

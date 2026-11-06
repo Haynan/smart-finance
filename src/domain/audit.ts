@@ -1,3 +1,4 @@
+import { shellQuery } from './navigation';
 type Search = Record<string, string | string[] | undefined>;
 export function auditQuery(input: Search) {
   const page =
@@ -7,16 +8,11 @@ export function auditQuery(input: Search) {
   const action =
     input.tipo === 'household.rename' ||
     input.tipo === 'sharing.accept' ||
-    input.tipo === 'income.confirm'
+    input.tipo === 'income.confirm' ||
+    input.tipo === 'commitment.create'
       ? input.tipo
       : '';
-  const shell = new URLSearchParams();
-  if (typeof input.periodo === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(input.periodo))
-    shell.set('periodo', input.periodo);
-  if (input.perspectiva === 'casal' || input.perspectiva === 'a' || input.perspectiva === 'b')
-    shell.set('perspectiva', input.perspectiva);
-  if (input.ocultar === '1') shell.set('ocultar', '1');
-  return { page, action, ascending: input.ordem === 'asc', shell: shell.toString() };
+  return { page, action, ascending: input.ordem === 'asc', shell: shellQuery(input) };
 }
 export function auditHref(query: ReturnType<typeof auditQuery>, page: number) {
   const search = new URLSearchParams(query.shell);

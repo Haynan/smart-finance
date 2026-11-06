@@ -11,7 +11,9 @@ export function auditLabel(action: string) {
       ? 'Aceite de compartilhamento'
       : action === 'income.confirm'
         ? 'Renda confirmada'
-        : 'Alteração registrada';
+        : action === 'commitment.create'
+          ? 'Compra registrada'
+          : 'Alteração registrada';
 }
 function when(date: string) {
   return new Intl.DateTimeFormat('pt-BR', {
