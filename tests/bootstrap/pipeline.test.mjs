@@ -55,3 +55,13 @@ test('US-00-04 / CT-40: verificador rejeita segredo em bundle', async () => {
   assert.throws(() => assertClientSafe('const token = "sb_secret_SYNTHETIC_ONLY_EXAMPLE";'));
   assert.throws(() => assertClientSafe('NEXT_PUBLIC_PLUGGY_CLIENT_SECRET'));
 });
+
+test('US-00-04: CI e configuração executam somente Chromium', async () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  assert.match(workflow, /^\s+- run: pnpm exec playwright install --with-deps chromium$/m);
+  const { default: config } = await import('../../playwright.config.ts');
+  assert.deepEqual(
+    config.projects.map((project) => project.name),
+    ['chromium'],
+  );
+});

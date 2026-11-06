@@ -48,3 +48,14 @@ Sprint 00 é fundação, não aceite dos fluxos financeiros futuros. Cobertura m
 ### Conferência final de retomada
 
 `pnpm install --frozen-lockfile` aprovado após todos os ajustes de dependências. Declarações next-env.d.ts regeneradas por `pnpm typecheck` depois de remover somente a saída gerada; passaram a ser ignoradas, conforme documentação TypeScript do Next. Bloco oficial Next do AGENTS preservado. Verificações da aplicação permanecem as do verify integral; alteração final é de documentação/rastreamento de arquivos gerados.
+
+## US-00-04 — redução da matriz para Chromium
+
+Os resultados com seis testes/três engines acima são históricos da primeira entrega. Política vigente: Chromium apenas, conforme solicitação do proprietário.
+
+- RED: o novo contrato falhou porque o workflow ainda instalava chromium/firefox/webkit.
+- GREEN: `pnpm test:bootstrap`, 6/6; o contrato verifica tanto a instalação exata no CI quanto a lista de projetos carregada da configuração real.
+- `pnpm exec playwright test --list`: somente 2 testes, ambos Chromium (jornada inicial e axe).
+- `pnpm test:e2e`: 2/2 aprovados; `pnpm typecheck` aprovado. Nenhuma mudança na aplicação, nos cenários financeiros ou nas regras de segurança.
+- Revisão da redução: os mesmos testes e viewports continuam executados, eliminando apenas a multiplicação por engines. Histórico anterior preservado; Firefox/WebKit não são obrigatórios nem instalados no CI atual.
+- Acompanhamento da PR #1 até integração autorizado pelo proprietário; execução remota será conferida no commit que contiver esta alteração.

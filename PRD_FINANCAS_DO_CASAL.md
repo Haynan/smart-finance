@@ -480,7 +480,7 @@ Nunca pré-selecionar “juros por atraso” só porque o pagamento ocorreu depo
 
 ### 6.7 Verificação visual
 
-Testar 360×800, 390×844, 768×1024 e 1440×900; incluir reflow equivalente a 320 CSS px e zoom de 200%. Testar Chrome/Android, Firefox desktop e WebKit com Playwright. A ausência de rolagem horizontal da página é mandatória. Tabelas extensas podem ter área própria acessível de rolagem, mas o layout mobile deve priorizar cards.
+Testar 360×800, 390×844, 768×1024 e 1440×900; incluir reflow equivalente a 320 CSS px e zoom de 200%. Executar Playwright e axe somente em **Chromium** na matriz padrão local e no CI, conforme decisão do proprietário em 06/11/2026. Firefox e WebKit não são requisitos desta fase; avaliar testes adicionais apenas diante de demanda concreta de compatibilidade. A ausência de rolagem horizontal da página é mandatória. Tabelas extensas podem ter área própria acessível de rolagem, mas o layout mobile deve priorizar cards.
 
 Testes automáticos não comprovam toda a acessibilidade; executar também teclado e leitura com leitor de tela nos fluxos críticos. [S29]
 
