@@ -1,6 +1,6 @@
 # Finanças do Casal
 
-Aplicação privada de orçamento doméstico, conforme [PRD_FINANCAS_DO_CASAL.md](PRD_FINANCAS_DO_CASAL.md). Sprint 00 prepara a fundação; recursos financeiros, autenticação e RLS de produto pertencem às próximas sprints.
+Aplicação privada de orçamento doméstico, conforme [PRD_FINANCAS_DO_CASAL.md](PRD_FINANCAS_DO_CASAL.md). Fundação local e identidade em desenvolvimento, com dados exclusivamente sintéticos.
 
 ## Iniciar localmente
 
@@ -22,11 +22,11 @@ pnpm exec playwright install chromium
 pnpm verify
 ```
 
-`verify` interrompe na primeira falha e executa ambiente, lint, formato, tipos, bootstrap, cobertura de unidade/integração, pgTAP, E2E/axe em Chromium, build e inspeção dos bundles/auditoria de dependências. Requer Docker/stack local ativos. Não faz deploy, migração remota nem consulta à Pluggy. No CI Linux, instalar Chromium com `--with-deps`. Firefox e WebKit ficam fora da matriz obrigatória; reavaliar somente diante de necessidade concreta de compatibilidade.
+`verify` interrompe na primeira falha e executa ambiente, lint, formato, tipos, bootstrap, cobertura de unidade/integração, pgTAP, prova de privacidade dos artefatos de autenticação, E2E/axe em Chromium, build e inspeção dos bundles/auditoria de dependências. A prova `test:artifacts` provoca uma falha controlada esperada com canário sintético e só aprova se nenhum segredo/JWT/mídia for retido. Requer Docker/stack local ativos. Não faz deploy, migração remota nem consulta à Pluggy. No CI Linux, instalar Chromium com `--with-deps`. Firefox e WebKit ficam fora da matriz obrigatória; reavaliar somente diante de necessidade concreta de compatibilidade.
 
 Também disponíveis: `test:unit`, `test:integration`, `test:coverage`, `test:db`, `test:e2e`, `test:a11y`, `test:security`, `test:bootstrap`, `env:check`, `lint`, `format:check`, `typecheck`, `build`, `db:types` e `db:reset:local`. O reset apaga exclusivamente dados sintéticos da stack local e os recria; os guards rejeitam argumentos/referências/hosts remotos. Não usar diretamente a CLI para contornar os guards.
 
-Fixtures E01–E06 e famílias de teste estão em `tests/fixtures`. O seed contém apenas três identidades fictícias; modelo financeiro e autorização serão implementados na Sprint 01. Backup, login Google e chamadas externas ao sandbox ficam para suas histórias; não há scripts de backup fictícios retornando sucesso.
+Fixtures E01–E06 e famílias de teste estão em `tests/fixtures`. O seed contém três identidades fictícias, duas famílias e uma allowlist privada. O aplicativo oferece Google OAuth e TOTP; o runner autentica fixtures locais sem depender do Google real. Preparação administrativa, limites e recuperação estão em [operação](docs/OPERACAO.md). Não há formulário público de senha nem bypass de MFA na aplicação. Pluggy continua em mock.
 
 ## Continuidade
 

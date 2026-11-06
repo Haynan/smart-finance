@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const schema = z.object({
   APP_ENV: z.enum(['local', 'test', 'preview', 'production']).default('local'),
-  APP_BASE_URL: z.url().default('http://localhost:3000'),
+  APP_BASE_URL: z.url().default('http://127.0.0.1:3000'),
   PLUGGY_MODE: z.enum(['mock', 'sandbox', 'personal']).default('mock'),
   NEXT_PUBLIC_SUPABASE_URL: z.url().default('http://127.0.0.1:54321'),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),

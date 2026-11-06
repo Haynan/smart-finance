@@ -2,16 +2,133 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  
+
   "public": {
           Tables: {
-            [_ in never]: never
+            "audit_events": {
+                  Row: {
+                    "action": string,"actor_id": string,"changes": NonNullable<Json>,"correlation_id": string,"created_at": string,"entity_id": string,"household_id": string,"id": string,"reason": string,"reverses": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id": string,"changes": NonNullable<Json>,"correlation_id": string,"created_at"?: string,"entity_id": string,"household_id": string,"id"?: string,"reason": string,"reverses"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string,"changes"?: NonNullable<Json>,"correlation_id"?: string,"created_at"?: string,"entity_id"?: string,"household_id"?: string,"id"?: string,"reason"?: string,"reverses"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_events_household_id_actor_id_fkey"
+      columns: ["household_id","actor_id"]
+isOneToOne: false
+      referencedRelation: "household_members"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "audit_events_household_id_actor_id_fkey"
+      columns: ["household_id","actor_id"]
+isOneToOne: false
+      referencedRelation: "my_membership"
+      referencedColumns: ["household_id","member_id"]
+    },{
+      foreignKeyName: "audit_events_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_events_household_id_reverses_fkey"
+      columns: ["household_id","reverses"]
+isOneToOne: false
+      referencedRelation: "audit_events"
+      referencedColumns: ["household_id","id"]
+    }
+                  ]
+                },"household_members": {
+                  Row: {
+                    "accepted_policy_version": string | null,"active": boolean,"created_at": string,"household_id": string,"id": string,"member_order": number,"role": string,"shared_policy_accepted_at": string | null,"updated_at": string,"user_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_policy_version"?: string | null,"active"?: boolean,"created_at"?: string,"household_id": string,"id"?: string,"member_order": number,"role": string,"shared_policy_accepted_at"?: string | null,"updated_at"?: string,"user_id": string,"version"?: number
+                  }
+                  Update: {
+                    "accepted_policy_version"?: string | null,"active"?: boolean,"created_at"?: string,"household_id"?: string,"id"?: string,"member_order"?: number,"role"?: string,"shared_policy_accepted_at"?: string | null,"updated_at"?: string,"user_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "household_members_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "household_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["auth_user_id"]
+    }
+                  ]
+                },"households": {
+                  Row: {
+                    "created_at": string,"currency": string,"id": string,"name": string,"shared_policy_version": string,"timezone": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"currency"?: string,"id"?: string,"name": string,"shared_policy_version"?: string,"timezone"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"shared_policy_version"?: string,"timezone"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+
+                  ]
+                },"profiles": {
+                  Row: {
+                    "auth_user_id": string,"created_at": string,"display_name": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth_user_id": string,"created_at"?: string,"display_name": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "auth_user_id"?: string,"created_at"?: string,"display_name"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+
+                  ]
+                }
           }
           Views: {
-            [_ in never]: never
+            "my_membership": {
+                  Row: {
+                    "accepted_policy_version": string | null,"active": boolean,"display_name": string,"household_id": string,"member_id": string,"member_order": number,"role": string,"shared_policy_accepted_at": string | null,"shared_policy_version": string,"user_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "household_members_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "household_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["auth_user_id"]
+    }
+                  ]
+                }
           }
           Functions: {
-            [_ in never]: never
+            "accept_shared_policy":
+{ Args: { "p_version": number }; Returns: undefined
+                           },
+"update_household_name":
+{ Args: { "p_key": string,"p_name": string,"p_reason": string,"p_reverses"?: string,"p_version": number }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never
@@ -130,7 +247,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            
+
           }
         }
 } as const

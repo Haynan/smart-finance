@@ -9,7 +9,13 @@ export default defineConfig({
     setupFiles: ['tests/setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/domain/**/*.ts', 'src/lib/env/schema.ts'],
+      include: [
+        'src/domain/**/*.ts',
+        'src/lib/env/schema.ts',
+        'src/lib/auth/cookies.ts',
+        'src/server/auth/policy.ts',
+        'src/server/commands/result.ts',
+      ],
       reporter: ['text', 'json-summary', 'html'],
       thresholds: {
         lines: 90,

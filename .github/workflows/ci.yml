@@ -38,7 +38,7 @@ jobs:
         with:
           name: testes-sinteticos
           path: |
-            playwright-report/
-            test-results/
+            coverage/coverage-summary.json
+            coverage/auth-artifacts-check.json
           retention-days: 3
           if-no-files-found: ignore
