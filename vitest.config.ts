@@ -23,6 +23,7 @@ export default defineConfig({
         functions: 90,
         statements: 90,
         'src/domain/money/**': { lines: 100, branches: 100, functions: 100, statements: 100 },
+        'src/domain/dates/**': { lines: 100, branches: 100, functions: 100, statements: 100 },
       },
     },
   },

@@ -1,0 +1,85 @@
+'use client';
+import { useRef, useState } from 'react';
+import { Button } from './ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from './ui/dialog';
+type Result = { ok: true } | { ok: false; message: string };
+export function FinancialConfirmation({
+  triggerLabel,
+  title,
+  children,
+  onConfirm,
+}: {
+  triggerLabel: string;
+  title: string;
+  children: React.ReactNode;
+  onConfirm: () => Promise<Result>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+  const sending = useRef(false);
+  async function confirm() {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setError('');
+    setSuccess(false);
+    try {
+      const result = await onConfirm();
+      if (result.ok) {
+        setSuccess(true);
+        setOpen(false);
+      } else setError(result.message);
+    } catch {
+      setError('Não foi possível concluir. Tente novamente.');
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button type="button" disabled={busy}>
+            {triggerLabel}
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="bg-card">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>Confira o efeito da alteração antes de confirmar.</DialogDescription>
+          </DialogHeader>
+          {children}
+          {error && <p role="alert">{error}</p>}
+          {busy && (
+            <p role="status">Enviando a alteração. Fechar esta janela não cancela o envio.</p>
+          )}
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={busy}>
+                Cancelar
+              </Button>
+            </DialogClose>
+            <Button type="button" onClick={confirm} disabled={busy}>
+              {busy ? 'Confirmando…' : 'Confirmar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {error && !open && <p role="alert">{error}</p>}
+      {success && <p role="status">Alteração registrada.</p>}
+      {busy && !open && <p role="status">Enviando a alteração…</p>}
+    </>
+  );
+}

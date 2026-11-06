@@ -1,0 +1,121 @@
+import { test, expect } from '@playwright/test';
+import { privateSession, clearFixtureMfa } from './local-auth';
+import AxeBuilder from '@axe-core/playwright';
+
+test('US-02-01: navegação desktop/mobile, teclado e retorno de foco', async ({ page, context }) => {
+  await page.goto('/app/lancamentos');
+  await expect(page).toHaveURL(/\/login\?error=access/);
+  await privateSession(context);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/app');
+  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#conteudo')).toBeFocused();
+  await expect(page.getByLabel('Período')).toBeVisible();
+  await expect(page.getByLabel('Período')).toHaveValue(/^\d{2}\/\d{4}$/);
+  await page.getByLabel('Período').fill('13/2026');
+  await page.getByLabel('Período').press('Tab');
+  await expect(page.getByRole('alert').filter({ hasText: 'MM/aaaa' })).toBeVisible();
+  await expect(page.getByLabel('Período')).toHaveValue('13/2026');
+  await page.getByLabel('Período').fill('12/2026');
+  await page.getByLabel('Período').press('Tab');
+  await expect(page).toHaveURL(/periodo=2026-12/);
+  await expect(page.getByLabel('Perspectiva')).toBeVisible();
+  await page.getByLabel('Perspectiva').selectOption('b');
+  await expect(page).toHaveURL(/perspectiva=b/);
+  await page
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('link', { name: 'Contas e cartões' })
+    .click();
+  await expect(page).toHaveURL(/\/app\/contas\?.*periodo=2026-12/);
+  await page.getByRole('button', { name: 'Ocultar valores' }).click();
+  await expect(page.getByRole('button', { name: 'Mostrar valores' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('navigation', { name: 'Navegação mobile' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Navegação mobile' }).locator('a,button'),
+  ).toHaveCount(5);
+  const more = page.getByRole('button', { name: 'Mais', exact: true });
+  await more.click();
+  await expect(page.getByRole('dialog', { name: 'Mais opções' })).toBeVisible();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  const colors = await page.getByRole('button', { name: 'Mostrar valores' }).evaluate((el) => ({
+    background: getComputedStyle(el).backgroundColor,
+    color: getComputedStyle(el).color,
+  }));
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(
+    await page.getByRole('button', { name: 'Mostrar valores' }).evaluate((el) => ({
+      background: getComputedStyle(el).backgroundColor,
+      color: getComputedStyle(el).color,
+    })),
+  ).toEqual(colors);
+  for (const width of [320, 360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    if (width === 390 || width === 1440)
+      await page.screenshot({ path: `test-results/sprint02-shell-${width}.png`, fullPage: true });
+  }
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await clearFixtureMfa();
+});
+
+test('US-02-02: conflito do servidor preserva nome e motivo preenchidos', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  const household = (await client.from('households').select('version').single()).data!;
+  await page.goto('/settings/security');
+  await page.getByLabel('Nome', { exact: true }).fill('');
+  await page.getByLabel('Motivo da alteração').fill('ab');
+  await page.getByRole('button', { name: 'Salvar nome' }).click();
+  await expect(page.locator('#household-name-error')).toHaveText('Informe o nome da família.');
+  await expect(page.locator('#rename-reason-error')).toContainText('três caracteres');
+  await page.getByLabel('Nome', { exact: true }).fill('Nome preservado após erro');
+  await page.getByLabel('Motivo da alteração').fill('Motivo preservado após erro');
+  const concurrent = await client.rpc('update_household_name', {
+    p_name: 'Alteração concorrente sintética',
+    p_reason: 'Prova de preservação de campos',
+    p_version: household.version,
+    p_key: crypto.randomUUID(),
+  });
+  expect(concurrent.data).toMatchObject({ ok: true });
+  await page.getByRole('button', { name: 'Salvar nome' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Recarregue' })).toBeVisible();
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome preservado após erro');
+  await expect(page.getByLabel('Motivo da alteração')).toHaveValue('Motivo preservado após erro');
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' && response.url().endsWith('/settings/security'),
+    ),
+    page.getByRole('button', { name: 'Salvar nome' }).click(),
+  ]);
+  await expect(page.getByRole('alert').filter({ hasText: 'Recarregue' })).toBeVisible();
+  expect((await client.from('households').select('name').single()).data?.name).toBe(
+    'Alteração concorrente sintética',
+  );
+  await clearFixtureMfa();
+});

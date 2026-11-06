@@ -105,7 +105,7 @@ test('US-01-01/03: AAL1 → aceite → TOTP → AAL2 → logout @a11y', async ({
   await page.getByLabel('Código de seis dígitos').fill(totp(secret));
   await page.getByRole('button', { name: 'Confirmar segundo fator' }).click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Integrante B');
+  await expect(page.getByText('Olá, Integrante B', { exact: true })).toBeVisible();
   const verified = browserSession(context);
   const household = (await verified.from('households').select('version').single()).data!;
   const key = crypto.randomUUID();

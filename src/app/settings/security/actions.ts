@@ -2,10 +2,9 @@
 import { z } from 'zod';
 import { requireAccess } from '@/server/auth/access';
 import { parseResult, commandLog, type CommandResult } from '@/server/commands/result';
+import { householdNameFields } from '@/domain/household';
 
-const input = z.object({
-  name: z.string().trim().min(1).max(100),
-  reason: z.string().trim().min(3).max(500),
+const input = householdNameFields.extend({
   expectedVersion: z.coerce.number().int().positive(),
   idempotencyKey: z.uuid(),
 });
