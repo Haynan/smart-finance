@@ -15,6 +15,6 @@ Sprint 00 integrada em [PR #1](https://github.com/Haynan/smart-finance/pull/1), 
 
 Política atual de navegador: somente Chromium no CI/local, por decisão do proprietário em 06/11/2026. Os contadores com 6 E2E da tabela registram a entrega inicial; a redução foi validada com 2 E2E/axe e 6 contratos bootstrap.
 
-Sprint 01 em validação na branch `codex/sprint-01-identidade`: US-01-01–05 implementadas; checkboxes principais aguardam verify integral e parecer Astra read-only xhigh. Não abrir PR nem iniciar Sprint 02 antes desse parecer e das correções necessárias.
+Sprint 01 concluída localmente na branch `codex/sprint-01-identidade`: US-01-01–05 validadas. Astra read-only xhigh retornou **APPROVED** para `b171594`, após duas rodadas de correções. PR/CI e merge em acompanhamento; iniciar Sprint 02 somente depois da integração.
 
 Google real: NOT_RUN, depende de PRE-11–13; o PRD permite testes locais sem esse provedor. GS/Pluggy: ainda sem credenciais externas, não bloqueia Sprint 01. G1/G2 continuam dependendo das preparações próprias e não autorizam automaticamente produção.

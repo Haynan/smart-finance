@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.1 · **Estado:** Sprint 00 integrada (PR #1); Sprint 01 em validação local e revisão independente antes da PR. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.1 · **Estado:** Sprint 00 integrada (PR #1); Sprint 01 validada localmente e aprovada pelo Astra; CI/PR em acompanhamento. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -1261,71 +1261,71 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-01-01 — Família, perfis e allowlist
 
-- [ ] **Entregar a história:** Como integrante, quero um espaço compartilhado restrito a nós dois.
+- [x] **Entregar a história:** Como integrante, quero um espaço compartilhado restrito a nós dois.
 
 **Depende de:** US-00-03. **Skills:** B0 + K03.
 
-- [ ] **RED:** Escrever pgTAP para terceiro integrante, identidade não autorizada e FK cruzando famílias.
-- [ ] Criar migrations de households, profiles, members e allowlist privada; trigger de vinculação controlada.
-- [ ] Implementar inicialização administrativa idempotente com dois e-mails exatos; sem formulário público de cadastro.
-- [ ] Registrar aceite de compartilhamento e política de despesa pessoal não confidencial.
-- [ ] **GREEN/REFACTOR:** executar CT-38, CT-39; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Escrever pgTAP para terceiro integrante, identidade não autorizada e FK cruzando famílias.
+- [x] Criar migrations de households, profiles, members e allowlist privada; trigger de vinculação controlada.
+- [x] Implementar inicialização administrativa idempotente com dois e-mails exatos; sem formulário público de cadastro.
+- [x] Registrar aceite de compartilhamento e política de despesa pessoal não confidencial.
+- [x] **GREEN/REFACTOR:** executar CT-38, CT-39; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Um terceiro e-mail não cria membership; nenhum usuário escolhe household_id para se conceder acesso.
 
 #### US-01-02 — Login Google e sessão SSR
 
-- [ ] **Entregar a história:** Como integrante, quero entrar com minha própria identidade sem compartilhar senha.
+- [x] **Entregar a história:** Como integrante, quero entrar com minha própria identidade sem compartilhar senha.
 
 **Depende de:** US-01-01. **Skills:** B0 + K02, K05, K06.
 
-- [ ] **RED:** Testar callback com redirect externo, sessão forjada e ausência de membership.
-- [ ] Implementar Supabase Google OAuth/PKCE, callback, logout e hook before-user-created restrito.
-- [ ] Criar cliente SSR e proxy.ts para renovação; validar claims no servidor e autorização nas ações.
-- [ ] Configurar estados de cancelamento, erro e sessão expirada; testes locais não dependem de login Google real.
-- [ ] **GREEN/REFACTOR:** executar CT-39, CT-50; validação do provedor Google depende de PRE-11–13 e pode ocorrer com dados financeiros sintéticos, sem aguardar contas bancárias pessoais; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar callback com redirect externo, sessão forjada e ausência de membership.
+- [x] Implementar Supabase Google OAuth/PKCE, callback, logout e hook before-user-created restrito.
+- [x] Criar cliente SSR e proxy.ts para renovação; validar claims no servidor e autorização nas ações.
+- [x] Configurar estados de cancelamento, erro e sessão expirada; testes locais não dependem de login Google real.
+- [x] **GREEN/REFACTOR:** executar CT-39, CT-50; validação do provedor Google depende de PRE-11–13 e pode ocorrer com dados financeiros sintéticos, sem aguardar contas bancárias pessoais; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Login válido permite continuar onboarding; redirect externo e terceiro usuário são rejeitados sem revelar a allowlist.
 
 #### US-01-03 — MFA e recuperação
 
-- [ ] **Entregar a história:** Como integrante, quero proteção adicional antes de abrir nossos dados financeiros.
+- [x] **Entregar a história:** Como integrante, quero proteção adicional antes de abrir nossos dados financeiros.
 
 **Depende de:** US-01-02. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar que AAL1 alcança apenas configuração de MFA e não acessa finanças por endpoint direto.
-- [ ] Implementar enrolamento TOTP, challenge, erro, cancelamento e troca autenticada.
-- [ ] Exigir AAL2 no servidor e RLS financeira; manter possibilidade de onboarding seguro.
-- [ ] Documentar recuperação administrativa com validação de identidade e auditoria; não criar bypass por e-mail recebido.
-- [ ] **GREEN/REFACTOR:** executar CT-39, CT-50; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar que AAL1 alcança apenas configuração de MFA e não acessa finanças por endpoint direto.
+- [x] Implementar enrolamento TOTP, challenge, erro, cancelamento e troca autenticada.
+- [x] Exigir AAL2 no servidor e RLS financeira; manter possibilidade de onboarding seguro.
+- [x] Documentar recuperação administrativa com validação de identidade e auditoria; não criar bypass por e-mail recebido.
+- [x] **GREEN/REFACTOR:** executar CT-39, CT-50; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Usuário sem segundo fator não consegue ler finanças; challenge válido libera a sessão e logout encerra acesso.
 
 #### US-01-04 — Políticas RLS e integridade de relações
 
-- [ ] **Entregar a história:** Como proprietário, quero proteção mesmo diante de uma chamada direta ao banco.
+- [x] **Entregar a história:** Como proprietário, quero proteção mesmo diante de uma chamada direta ao banco.
 
 **Depende de:** US-01-01, US-01-03. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Criar matriz pgTAP anônimo/AAL1/membroA/membroB/família estrangeira para tabelas e RPCs.
-- [ ] Implementar helpers privados mínimos, RLS, FKs compostas e views security_invoker.
-- [ ] Revogar DML direto sobre operações compostas; GRANT mínimo nas funções e policies de Storage.
-- [ ] Criar teste de regressão que falha quando nova tabela financeira é adicionada sem política.
-- [ ] **GREEN/REFACTOR:** executar CT-38, CT-39; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Criar matriz pgTAP anônimo/AAL1/membroA/membroB/família estrangeira para tabelas e RPCs.
+- [x] Implementar helpers privados mínimos, RLS, FKs compostas e views security_invoker.
+- [x] Revogar DML direto sobre operações compostas; GRANT mínimo nas funções e policies de Storage.
+- [x] Criar teste de regressão que falha quando nova tabela financeira é adicionada sem política.
+- [x] **GREEN/REFACTOR:** executar CT-38, CT-39; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Permissão de UI não é a única defesa; acesso direto e referências cruzadas são negados.
 
 #### US-01-05 — Auditoria, versão e idempotência
 
-- [ ] **Entregar a história:** Como integrante, quero corrigir ações sem perder histórico e sem duplicar pagamentos.
+- [x] **Entregar a história:** Como integrante, quero corrigir ações sem perder histórico e sem duplicar pagamentos.
 
 **Depende de:** US-01-04. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Testar requisições repetidas, payload conflitante e duas gravações simultâneas.
-- [ ] Criar audit_events, operation_keys, version e infraestrutura mínima de comando transacional.
-- [ ] Implementar correlação e logs redigidos; impedir edição do audit por usuário comum.
-- [ ] Criar padrão de reversão, hash do payload e resultado estável para repetição idêntica.
-- [ ] **GREEN/REFACTOR:** executar CT-37, CT-40, CT-44, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar requisições repetidas, payload conflitante e duas gravações simultâneas.
+- [x] Criar audit_events, operation_keys, version e infraestrutura mínima de comando transacional.
+- [x] Implementar correlação e logs redigidos; impedir edição do audit por usuário comum.
+- [x] Criar padrão de reversão, hash do payload e resultado estável para repetição idêntica.
+- [x] **GREEN/REFACTOR:** executar CT-37, CT-40, CT-44, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Duas requisições iguais produzem um efeito; versão antiga retorna conflito; audit registra ator e motivo.
 

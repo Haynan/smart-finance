@@ -97,3 +97,7 @@ Astra retornou **CHANGES_REQUESTED** para `b42c9e9`: cookies, seleção e CSP re
 RED: ampliada a prova para boolean, locator e URL contra a build anterior, o verificador detectou segredo retido. GREEN: removida a chave textual do DOM; segredo fica somente em memória, copiado por botão com confirmação acessível. O runner verifica a cópia sem imprimir seu conteúdo. A prova dos três tipos de falha passou sem segredo/JWT/mídia em arquivos e logs; o probe usa canário sintético e QR vazio, não dados de pessoas. A flag de fallback continua como defesa adicional; não é apresentada como proteção de todos os snapshots. CI mantém apenas coverage-summary.json/auth-artifacts-check.json.
 
 Build local refeita e reiniciada. `pnpm test:artifacts` e **5/5 E2E Chromium/axe** aprovados também em produção local com o fluxo de cópia, seguido de typecheck/lint/formato aprovados. Nenhum deploy. Candidato será reapresentado ao Astra antes de qualquer PR.
+
+### Aprovação independente
+
+Terceiro parecer **APPROVED**, GPT-6 Astra xhigh read-only, candidato `b171594174edd5462f8ac0815d689a881b8d4bb6`: quatro achados resolvidos, sem novos bloqueadores conectados. Revisor conferiu diff, resumo dos três probes, restrições de artefatos, árvore limpa e diff-check; não executou testes mutáveis. Alteração seguinte é somente documental para marcar o aceite local. CI remoto do head final e merge ainda em acompanhamento; Google real e produção continuam fora deste aceite.
