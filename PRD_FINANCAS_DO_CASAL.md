@@ -1387,10 +1387,10 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Depende de:** US-02-02, US-01-03. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar retomada de onboarding incompleto, aceite de visibilidade e bloqueio por falta de MFA.
-- [ ] Criar etapas de perfil, compartilhamento, MFA, rendas, corte inicial e preparação das integrações.
-- [ ] Mostrar checklist de configuração e dados ausentes sem expor credenciais.
-- [ ] Permitir começar com registros manuais; identificar integração real ainda não liberada.
+- [x] **RED:** Testar retomada de onboarding incompleto, aceite de visibilidade e bloqueio por falta de MFA.
+- [x] Criar etapas de perfil, compartilhamento, MFA, rendas, corte inicial e preparação das integrações.
+- [x] Mostrar checklist de configuração e dados ausentes sem expor credenciais.
+- [x] Permitir começar com registros manuais; identificar integração real ainda não liberada.
 - [ ] **GREEN/REFACTOR:** executar CT-02, CT-39; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Cada usuário retoma sua etapa; nenhuma integração é mostrada como pronta sem verificação; renda exemplo não vira renda real.

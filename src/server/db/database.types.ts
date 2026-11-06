@@ -83,6 +83,32 @@ isOneToOne: true
                   Relationships: [
 
                   ]
+                },"onboarding_progress": {
+                  Row: {
+                    "created_at": string,"cutoff": string | null,"household_id": string,"income_cents": number | null,"income_period": string | null,"member_id": string,"step": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"cutoff"?: string | null,"household_id": string,"income_cents"?: number | null,"income_period"?: string | null,"member_id": string,"step": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"cutoff"?: string | null,"household_id"?: string,"income_cents"?: number | null,"income_period"?: string | null,"member_id"?: string,"step"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
+      columns: ["household_id","member_id"]
+isOneToOne: false
+      referencedRelation: "household_members"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
+      columns: ["household_id","member_id"]
+isOneToOne: false
+      referencedRelation: "my_membership"
+      referencedColumns: ["household_id","member_id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "auth_user_id": string,"created_at": string,"display_name": string,"updated_at": string,"version": number
@@ -120,11 +146,40 @@ isOneToOne: true
       referencedColumns: ["auth_user_id"]
     }
                   ]
+                },"my_onboarding": {
+                  Row: {
+                    "cutoff": string | null,"household_id": string,"income_cents": string | null,"income_period": string | null,"member_id": string,"step": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "cutoff"?: string | null,"household_id"?: string | null,"income_cents"?: never,"income_period"?: string | null,"member_id"?: string | null,"step"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "cutoff"?: string | null,"household_id"?: string | null,"income_cents"?: never,"income_period"?: string | null,"member_id"?: string | null,"step"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
+      columns: ["household_id","member_id"]
+isOneToOne: false
+      referencedRelation: "household_members"
+      referencedColumns: ["household_id","id"]
+    },{
+      foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
+      columns: ["household_id","member_id"]
+isOneToOne: false
+      referencedRelation: "my_membership"
+      referencedColumns: ["household_id","member_id"]
+    }
+                  ]
                 }
           }
           Functions: {
             "accept_shared_policy":
 { Args: { "p_version": number }; Returns: undefined
+                           },
+"save_onboarding":
+{ Args: { "p_cutoff"?: string,"p_income"?: string,"p_key"?: string,"p_name": string,"p_period"?: string,"p_step"?: string,"p_version"?: number }; Returns: Json
                            },
 "update_household_name":
 { Args: { "p_key": string,"p_name": string,"p_reason": string,"p_reverses"?: string,"p_version": number }; Returns: Json
