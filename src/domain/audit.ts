@@ -1,17 +1,22 @@
 import { shellQuery } from './navigation';
 type Search = Record<string, string | string[] | undefined>;
+export const auditActions: Readonly<Record<string, string>> = {
+  'household.rename': 'Nome da família',
+  'sharing.accept': 'Aceite de compartilhamento',
+  'income.confirm': 'Renda confirmada',
+  'commitment.create': 'Compra registrada',
+  'account.create': 'Conta manual criada',
+  'category.create': 'Categoria criada',
+  'category.archive': 'Categoria arquivada / reativada',
+  'transaction.manual': 'Movimento manual registrado',
+};
 export function auditQuery(input: Search) {
   const page =
     typeof input.pagina === 'string' && /^[1-9]\d{0,4}$/.test(input.pagina)
       ? Number(input.pagina)
       : 1;
   const action =
-    input.tipo === 'household.rename' ||
-    input.tipo === 'sharing.accept' ||
-    input.tipo === 'income.confirm' ||
-    input.tipo === 'commitment.create'
-      ? input.tipo
-      : '';
+    typeof input.tipo === 'string' && Object.hasOwn(auditActions, input.tipo) ? input.tipo : '';
   return { page, action, ascending: input.ordem === 'asc', shell: shellQuery(input) };
 }
 export function auditHref(query: ReturnType<typeof auditQuery>, page: number) {

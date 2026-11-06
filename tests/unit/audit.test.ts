@@ -1,6 +1,18 @@
 import { expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 
+it('US-03-04: histórico reconhece cadastros, arquivamento e lançamento manual', async () => {
+  const { auditQuery } = await import('@/domain/audit');
+  for (const action of [
+    'account.create',
+    'category.create',
+    'category.archive',
+    'transaction.manual',
+  ])
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+  expect(auditQuery({ tipo: '__proto__' }).action).toBe('');
+});
+
 it('US-02-03: query é limitada; links preservam filtros e rejeitam retorno externo', async () => {
   expect(existsSync('src/domain/audit.ts')).toBe(true);
   const { auditQuery, auditHref, auditReturn } = await import('@/domain/audit');

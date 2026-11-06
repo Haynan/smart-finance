@@ -1469,13 +1469,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Depende de:** US-03-03, US-02-03. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar criação manual, conta conjunta sem pagador e categoria arquivada.
-- [ ] Criar contas BANK/CASH/CREDIT_CARD, categorias e lançamento manual com tipo econômico.
-- [ ] Distinguir titular, pagador, responsável financeiro e responsável operacional.
+- [x] **RED:** Testar criação manual, conta conjunta sem pagador e categoria arquivada.
+- [x] Criar contas BANK/CASH/CREDIT_CARD, categorias e lançamento manual com tipo econômico.
+- [x] Distinguir titular, pagador, responsável financeiro e responsável operacional.
 - [ ] Preservar histórico de categorias; suportar confirmação manual de pagamento em espécie.
 - [ ] **GREEN/REFACTOR:** executar CT-45 e FIN-14–19; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Registrar despesa e sua quitação não duplica consumo; conta conjunta exige pagador explícito.
+
+**Estado parcial:** cadastros e movimentos pendentes implementados e testados; categoria arquivada conserva o histórico. A confirmação manual de pagamento em espécie será integrada ao motor da US-03-05 antes de concluir esta história. Relatar movimento ainda não confirma caixa nem gera acerto.
 
 #### US-03-05 — Motor de contribuição e acerto
 

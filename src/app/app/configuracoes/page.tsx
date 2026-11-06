@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
-import { auditHref, auditQuery } from '@/domain/audit';
+import { auditActions, auditHref, auditQuery } from '@/domain/audit';
 import { AuditHistory } from '@/components/audit-history';
 import { CollectionState } from '@/components/collection-state';
 
@@ -49,10 +49,11 @@ export default async function Settings({
           Tipo de alteração
           <select name="tipo" defaultValue={query.action}>
             <option value="">Todas</option>
-            <option value="household.rename">Nome da família</option>
-            <option value="sharing.accept">Aceite de compartilhamento</option>
-            <option value="income.confirm">Renda confirmada</option>
-            <option value="commitment.create">Compra registrada</option>
+            {Object.entries(auditActions).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <label>

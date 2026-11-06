@@ -57,6 +57,14 @@ export default async function PurchaseDetail({
       <Link className="action-link" href={`/app/configuracoes?tipo=commitment.create&${shell}`}>
         Histórico de compras
       </Link>
+      {approved.success && (
+        <Link
+          className="action-link"
+          href={`/app/lancamentos/novo?${shell}&obrigacao=${obligationId}`}
+        >
+          Registrar movimento desta compra
+        </Link>
+      )}
     </section>
   );
 }
