@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.1 · **Estado:** adaptado ao Codex local; implementação não iniciada.
+> **Versão:** 1.1 · **Estado:** implementação da Sprint 00 em andamento, autorizada em 06/11/2026.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -1195,15 +1195,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-00-01 — Contrato do agente e skills
 
-- [ ] **Entregar a história:** Como proprietário, quero que o Codex siga requisitos, TDD e Ponytail para ter execução verificável.
+- [x] **Entregar a história:** Como proprietário, quero que o Codex siga requisitos, TDD e Ponytail para ter execução verificável.
 
 **Depende de:** PRE-01, PRE-03 e PRE-04. **Skills:** B0 + K01, K02, K17.
 
-- [ ] **RED:** Criar verificação de existência/coerência de AGENTS, scripts e referências de histórias; demonstrar falha na base vazia.
-- [ ] Criar AGENTS.md, README inicial e documentos de progresso, decisões, validação, operação e skills.
-- [ ] Reutilizar o inventário de §16 e confirmar caminhos ativos; registrar Ponytail/TDD existentes e as três skills Pluggy instaladas, sem reinstalação nem criação de skills duplicadas.
-- [ ] Registrar gates e bloqueios sem inventar acessos; impedir ferramentas de operar produção por padrão.
-- [ ] **GREEN/REFACTOR:** executar Checklist B0 e validação estrutural do repositório; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Criar verificação de existência/coerência de AGENTS, scripts e referências de histórias; demonstrar falha na base vazia.
+- [x] Criar AGENTS.md, README inicial e documentos de progresso, decisões, validação, operação e skills.
+- [x] Reutilizar o inventário de §16 e confirmar caminhos ativos; registrar Ponytail/TDD existentes e as três skills Pluggy instaladas, sem reinstalação nem criação de skills duplicadas.
+- [x] Registrar gates e bloqueios sem inventar acessos; impedir ferramentas de operar produção por padrão.
+- [x] **GREEN/REFACTOR:** executar Checklist B0 e validação estrutural do repositório; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Partindo somente deste PRD, o agente identifica a próxima história, as restrições e as skills disponíveis sem depender da conversa.
 

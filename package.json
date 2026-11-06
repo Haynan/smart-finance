@@ -1,0 +1,9 @@
+{
+  "name": "smart-finance",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.12.2",
+  "engines": { "node": "24.22.2", "pnpm": "10.12.2" },
+  "scripts": { "test:bootstrap": "node --test tests/bootstrap/*.test.mjs" }
+}
