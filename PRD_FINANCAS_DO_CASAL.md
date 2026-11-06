@@ -40,7 +40,7 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo atual:** o proprietário autorizou a execução sequencial de todas as sprints no repositório `Haynan/smart-finance`, com TDD/Ponytail full e PR/merge por sprint. Antes de cada PR, congelar o candidato e aguardar aprovação de subagente read-only GPT-6 Astra em esforço extra alto (`xhigh`); corrigir os achados antes de integrar e avançar. Se uma intervenção manual impedir continuar, pausar o objetivo e orientar o proprietário. A revisão anterior limitada ao PRD foi encerrada. Essa autorização não inclui contas pessoais nem publicação em produção. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+**Escopo atual:** o objetivo ativo atualizado pelo proprietário termina na conclusão e integração da **Sprint 03** no repositório `Haynan/smart-finance`, com TDD/Ponytail full e PR/merge após validação. Antes da PR, congelar o candidato e aguardar aprovação de subagente read-only GPT-6 Astra em esforço extra alto (`xhigh`); corrigir os achados antes de integrar. As demais sprints permanecem no backlog e aguardam novo pedido de execução. Se uma intervenção manual impedir continuar, pausar o objetivo e orientar o proprietário. A revisão anterior limitada ao PRD foi encerrada. Essa autorização não inclui contas pessoais nem publicação em produção. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -1485,7 +1485,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Depende de:** US-03-03, US-01-05. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Escrever E01/E06 e propriedades de soma zero, pagamento parcial cumulativo e reversão.
+- [x] **RED:** Escrever E01/E06 e propriedades de soma zero, pagamento parcial cumulativo e reversão.
 - [ ] Implementar payments, contributions, allocations e settlement_postings com comandos atômicos.
 - [ ] Implementar bases únicas de acerto para dinheiro, cartão e financiamento; deduplicar por origem.
 - [ ] Separar confirmado/provisório e saldo inicial explícito; permitir reversão auditável.

@@ -2,6 +2,8 @@
 
 Escopo autorizado: todas as sprints do PRD, com TDD/Ponytail full, revisão independente por sprint e acompanhamento da PR até merge. Node 24, ambiente local e dados sintéticos; nenhuma conexão bancária pessoal ou produção autorizada.
 
+**Objetivo ativo atualizado pelo proprietário:** concluir somente até a **Sprint 03**, incluindo revisão Astra, PR, CI e merge. Encerrar este objetivo após essa integração; a execução da Sprint 04 aguarda novo pedido.
+
 | História | Estado    | Evidência / próximo passo                                                           |
 | -------- | --------- | ----------------------------------------------------------------------------------- |
 | US-00-01 | Concluída | dbc2644: contrato e retomada; RED/GREEN                                             |
@@ -28,3 +30,7 @@ Sprint 03 em implementação na branch local `codex/sprint-03-nucleo-financeiro`
 Google real: NOT_RUN, depende de PRE-11–13; o PRD permite testes locais sem esse provedor. GS/Pluggy: ainda sem credenciais externas, não bloqueia Sprint 01. G1/G2 continuam dependendo das preparações próprias e não autorizam automaticamente produção.
 
 **US-03-04 parcial validada:** migração 006 reconstruída localmente; cadastros, categorias, movimento pendente, vínculo e auditoria conectados. `pnpm verify` exit 0: 6 bootstrap, **65 Vitest, 208 pgTAP, três probes e 19 E2E Chromium**, build/segurança aprovados; dinheiro/datas 100%. Desktop/mobile conferidos com sessão sintética e sem leitor de tela. Pendente a confirmação em espécie pelo motor de contribuição/acerto; não marcar a história como concluída antes dessa integração. Próxima implementação **US-03-05**, sem dependência manual de chaves/acesso.
+
+**US-03-05 em implementação:** núcleo matemático de contribuição, financiamento elegível, alocação após reversão e reembolso bilateral implementado em TS/SQL, com E01/E06 na camada matemática e paridade real PostgreSQL. Próximo incremento: payments, payment_contributions, payment_allocations e settlement_postings; comandos atômicos com versão/idempotência/RLS, estados confirmado/provisório, saldo inicial explícito, reversão e confirmação em espécie. US-03-04/05 seguem abertas; nenhuma PR da Sprint 03 antes da conclusão e revisão Astra aprovada.
+
+Última verificação deste incremento: `pnpm verify` **exit 0**, 6 bootstrap, **74 Vitest, 245 pgTAP, três probes e 19 E2E Chromium**, build/segurança aprovados; dinheiro/datas 100%. Migração 007 reconstruída na stack local; paridade TS/SQL com 1.000 casos reais. Regressão da ocultação corrigida em `c6f7efc`, com RED determinístico e quatro E2E focados aprovados. Próximo trabalho permanece na **US-03-05**, sem intervenção manual necessária.
