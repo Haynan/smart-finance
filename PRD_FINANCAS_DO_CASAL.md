@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.1 · **Estado:** adaptado ao Codex local; implementação não iniciada.
+> **Versão:** 1.1 · **Estado:** Sprint 00 concluída e validada localmente; Sprint 01 não iniciada. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -40,7 +40,7 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo desta revisão:** editar somente este PRD no repositório existente `C:\Users\haynan.penha\Documents\smart-finance`, ligado a `Haynan/smart-finance`. Não iniciar scaffold, aplicação, banco, configuração, CI nem os documentos previstos abaixo nesta tarefa. As instruções de criação são para a futura implementação, quando solicitada. As três skills oficiais Pluggy foram instaladas no perfil do Codex, fora do repositório (§16).
+**Escopo atual:** implementação da Sprint 00 autorizada em 06/11/2026 no repositório existente `Haynan/smart-finance`. A revisão anterior limitada ao PRD foi encerrada. Scaffold, instruções, ambiente local, testes e CI integram esta entrega; não iniciar outras sprints, conectar contas pessoais ou publicar por inferência. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -252,7 +252,7 @@ Não ativar: cobrança automática, extensões pagas, análise bancária premium
 
 ### 4.1 Portões de entrada
 
-**G0 — desenvolvimento local:** repositório, Codex e skills já conferidos; alinhamento do runtime e smoke do banco local permanecem pendentes em PRE-02. PRE-01–04 habilitam a base executável; a preparação documental de US-00-01 pode anteceder o ajuste de runtime. PRE-05–07 já têm decisões sintéticas abaixo. Não exigir renda real, identidade da esposa, consentimento bancário nem contas cloud para iniciar tarefas locais independentes.
+**G0 — desenvolvimento local:** aprovado na Sprint 00: Node 24 por projeto, pnpm fixado, Supabase local, fixtures, reset protegido e verificações executáveis. PRE-01–07 atendidos com dados sintéticos; evidências em docs/VALIDACAO.md. Não exige credenciais bancárias ou contas cloud.
 
 **GS — integração externa ao sandbox:** acesso habilitado por G0 + PRE-25–26; aprovação comprovada por PRE-27 durante as histórias de integração. Usa a API verdadeira da Pluggy com conectores de teste e dados sintéticos. Não exige PRE-14–22, elegibilidade familiar nem conexão bancária pessoal. Ausência de credenciais sandbox bloqueia somente esse smoke externo; implementar e testar o adaptador com MSW continua permitido.
 
@@ -263,7 +263,7 @@ Não ativar: cobrança automática, extensões pagas, análise bancária premium
 ### 4.2 Checklist antes do desenvolvimento e situação verificada
 
 - [x] **PRE-01 · G0:** repositório pessoal privado `Haynan/smart-finance`, remote `https://github.com/Haynan/smart-finance.git`, branch `main` e acesso `ADMIN` conferidos em 06/11/2026. Havia apenas este PRD rastreado e nenhuma alteração local inicial. Não criar outro repositório.
-- [ ] **PRE-02 · G0:** alinhar Node.js **24 LTS** e executar o smoke da stack local na futura US-00-02/03. Detectados: Node **26.13.0** (diverge do alvo), pnpm **10.12.2**, Git **2.56.0.windows.4**, Docker cliente/servidor **29.9.2** respondendo e WSL com Ubuntu. Não alterar o Node global nem containers de outros projetos automaticamente; selecionar runtime 24 para este projeto. Supabase CLI, execução de testes e banco local ainda não foram instalados/exercitados nesta revisão.
+- [x] **PRE-02 · G0:** Node **24.22.2** e pnpm **10.34.9** selecionados por projeto; build, testes e Supabase CLI **3.0.0**/PostgreSQL local validados nas US-00-02/03. Node global **26.13.0** preservado. Git/Docker/Ubuntu já disponíveis foram reutilizados; nenhum container de outro projeto foi alterado. Evidências em docs/VALIDACAO.md.
 - [x] **PRE-03 · G0:** Codex em uso no ambiente de desenvolvimento atual; leitura do workspace e execução de comandos confirmadas. Não é necessário contratar API de IA para o runtime do produto.
 - [x] **PRE-04 · G0:** catálogo local e arquivos de skills conferidos; Ponytail `5.3.3` e duas implementações de TDD já existem. Instaladas no perfil as skills oficiais `pluggy-integration`, `pluggy-open-finance` e `pluggy-doctor`, versão `1.0.0`, commit `1e3ac7f062151cc0a9f06a95de9c33083402d1c9`; reutilizar sem duplicar. Ver §16 para caminhos e restrições. Nenhum plugin/MCP, hook global ou skill de pagamentos foi instalado.
 - [x] **PRE-05 · G0:** nomes iniciais definidos como **Integrante A** e **Integrante B**, ambos fictícios. A política compartilhada está especificada em §2.3; aceite e nomes reais só serão coletados em G1, sem presumir consentimento nesta revisão.
@@ -383,7 +383,7 @@ Os IDs K01–K09 são preservados para manter o backlog rastreável. Os nomes Ve
 
 ### 5.4 Uso no Codex
 
-Na futura US-00-01, registrar em `AGENTS.md` e `docs/SKILLS.md` o mapeamento B0/K01–K17 e os caminhos realmente descobertos. Caminhos versionados do cache podem mudar após atualização dos plugins: redescobrir pelo catálogo, sem copiar skills para o repositório nem editar o cache. Em outro computador, instalar somente o que faltar, com fonte e revisão verificáveis. [S31, S32]
+A US-00-01 registrou em `AGENTS.md` e `docs/SKILLS.md` o mapeamento B0/K01–K17 e os caminhos descobertos; manter esse registro ao retomar. Caminhos versionados do cache podem mudar após atualização dos plugins: redescobrir pelo catálogo, sem copiar skills para o repositório nem editar o cache. Em outro computador, instalar somente o que faltar, com fonte e revisão verificáveis. [S31, S32]
 
 Não instalar mais skills só para aumentar o inventário. As necessárias à fase inicial estão disponíveis/instaladas; ferramenta, credencial ou MCP citado por uma skill não está automaticamente configurado. `agent-skills:browser-testing-with-devtools` requer Chrome DevTools MCP, ausente nesta sessão; usar Playwright disponível para verificação do navegador. A skill GOV365 é para o ecossistema público React/Vite e não altera a stack deste produto doméstico Next.js. Skills são apoio ao desenvolvimento, não dependências do runtime.
 
@@ -480,7 +480,7 @@ Nunca pré-selecionar “juros por atraso” só porque o pagamento ocorreu depo
 
 ### 6.7 Verificação visual
 
-Testar 360×800, 390×844, 768×1024 e 1440×900; incluir reflow equivalente a 320 CSS px e zoom de 200%. Testar Chrome/Android, Firefox desktop e WebKit com Playwright. A ausência de rolagem horizontal da página é mandatória. Tabelas extensas podem ter área própria acessível de rolagem, mas o layout mobile deve priorizar cards.
+Testar 360×800, 390×844, 768×1024 e 1440×900; incluir reflow equivalente a 320 CSS px e zoom de 200%. Executar Playwright e axe somente em **Chromium** na matriz padrão local e no CI, conforme decisão do proprietário em 06/11/2026. Firefox e WebKit não são requisitos desta fase; avaliar testes adicionais apenas diante de demanda concreta de compatibilidade. A ausência de rolagem horizontal da página é mandatória. Tabelas extensas podem ter área própria acessível de rolagem, mas o layout mobile deve priorizar cards.
 
 Testes automáticos não comprovam toda a acessibilidade; executar também teclado e leitura com leitor de tela nos fluxos críticos. [S29]
 
@@ -1195,57 +1195,57 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-00-01 — Contrato do agente e skills
 
-- [ ] **Entregar a história:** Como proprietário, quero que o Codex siga requisitos, TDD e Ponytail para ter execução verificável.
+- [x] **Entregar a história:** Como proprietário, quero que o Codex siga requisitos, TDD e Ponytail para ter execução verificável.
 
 **Depende de:** PRE-01, PRE-03 e PRE-04. **Skills:** B0 + K01, K02, K17.
 
-- [ ] **RED:** Criar verificação de existência/coerência de AGENTS, scripts e referências de histórias; demonstrar falha na base vazia.
-- [ ] Criar AGENTS.md, README inicial e documentos de progresso, decisões, validação, operação e skills.
-- [ ] Reutilizar o inventário de §16 e confirmar caminhos ativos; registrar Ponytail/TDD existentes e as três skills Pluggy instaladas, sem reinstalação nem criação de skills duplicadas.
-- [ ] Registrar gates e bloqueios sem inventar acessos; impedir ferramentas de operar produção por padrão.
-- [ ] **GREEN/REFACTOR:** executar Checklist B0 e validação estrutural do repositório; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Criar verificação de existência/coerência de AGENTS, scripts e referências de histórias; demonstrar falha na base vazia.
+- [x] Criar AGENTS.md, README inicial e documentos de progresso, decisões, validação, operação e skills.
+- [x] Reutilizar o inventário de §16 e confirmar caminhos ativos; registrar Ponytail/TDD existentes e as três skills Pluggy instaladas, sem reinstalação nem criação de skills duplicadas.
+- [x] Registrar gates e bloqueios sem inventar acessos; impedir ferramentas de operar produção por padrão.
+- [x] **GREEN/REFACTOR:** executar Checklist B0 e validação estrutural do repositório; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Partindo somente deste PRD, o agente identifica a próxima história, as restrições e as skills disponíveis sem depender da conversa.
 
 #### US-00-02 — Scaffold e versões fixadas
 
-- [ ] **Entregar a história:** Como desenvolvedor, quero uma base Next.js tipada que qualquer execução reproduza.
+- [x] **Entregar a história:** Como desenvolvedor, quero uma base Next.js tipada que qualquer execução reproduza.
 
 **Depende de:** US-00-01. **Skills:** B0 + K01, K02, K06.
 
-- [ ] **RED:** Testar schema de env e rejeição de segredo público/ambiente inválido antes de usá-lo no runtime.
-- [ ] Gerar scaffold em diretório temporário e copiar sem sobrescrever PRD nem .git; usar src/, App Router, aliases e tokens Tailwind.
-- [ ] Concluir PRE-02 selecionando Node 24 para o projeto; fixar Node, pnpm e dependências aprovadas; criar lockfile, .npmrc save-exact e .env.example sem valores reais; testar CT-57/58 para os modos de integração.
-- [ ] Criar scripts lint/typecheck/build, gitignore de segredos, traces, dumps e estados autenticados; importar server-only nos módulos privados.
-- [ ] **GREEN/REFACTOR:** executar CT-40; env:check; lint; typecheck; build; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar schema de env e rejeição de segredo público/ambiente inválido antes de usá-lo no runtime.
+- [x] Gerar scaffold em diretório temporário e copiar sem sobrescrever PRD nem .git; usar src/, App Router, aliases e tokens Tailwind.
+- [x] Concluir PRE-02 selecionando Node 24 para o projeto; fixar Node, pnpm e dependências aprovadas; criar lockfile, .npmrc save-exact e .env.example sem valores reais; testar CT-57/58 para os modos de integração.
+- [x] Criar scripts lint/typecheck/build, gitignore de segredos, traces, dumps e estados autenticados; importar server-only nos módulos privados.
+- [x] **GREEN/REFACTOR:** executar CT-40; env:check; lint; typecheck; build; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Uma instalação com lockfile seguida de build funciona sem fazer chamadas a dados bancários e sem chaves reais na build.
 
 #### US-00-03 — TDD, banco local e fixtures
 
-- [ ] **Entregar a história:** Como desenvolvedor, quero testes determinísticos sem acessar finanças reais.
+- [x] **Entregar a história:** Como desenvolvedor, quero testes determinísticos sem acessar finanças reais.
 
 **Depende de:** US-00-02. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Implementar teste monetário propositalmente RED e teste de isolamento do banco local; depois o mínimo necessário.
-- [ ] Configurar Vitest, Testing Library, MSW, fast-check, Playwright, axe e pgTAP; nenhum teste comum acessa Pluggy real.
-- [ ] Configurar Supabase CLI/Docker e scripts db:start, db:reset:local e db:types; recusar reset remoto.
-- [ ] Criar fixture de duas pessoas, uma família estrangeira para RLS e exemplos E01–E06; clock e seeds fixos.
-- [ ] **GREEN/REFACTOR:** executar CT-01, CT-04 e proteção de reset; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Implementar teste monetário propositalmente RED e teste de isolamento do banco local; depois o mínimo necessário.
+- [x] Configurar Vitest, Testing Library, MSW, fast-check, Playwright, axe e pgTAP; nenhum teste comum acessa Pluggy real.
+- [x] Configurar Supabase CLI/Docker e scripts db:start, db:reset:local e db:types; recusar reset remoto.
+- [x] Criar fixture de duas pessoas, uma família estrangeira para RLS e exemplos E01–E06; clock e seeds fixos.
+- [x] **GREEN/REFACTOR:** executar CT-01, CT-04 e proteção de reset; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** O ambiente pode ser destruído e recriado localmente; um teste falha quando tenta usar host de produção.
 
 #### US-00-04 — Pipeline de qualidade sem publicação automática
 
-- [ ] **Entregar a história:** Como proprietário, quero impedir publicação de código não verificado.
+- [x] **Entregar a história:** Como proprietário, quero impedir publicação de código não verificado.
 
 **Depende de:** US-00-03. **Skills:** B0 + K08, K02.
 
-- [ ] **RED:** Criar teste que detecta ausência de etapas obrigatórias e segredo de produção no job de teste.
-- [ ] Criar ci.yml com instalação congelada, banco local, verify e artefatos sintéticos com retenção curta.
-- [ ] Configurar permissões mínimas e actions fixadas por SHA revisado; CI de pull request não recebe secrets de produção.
-- [ ] Não conectar push direto à publicação de produção; preparar convenção de commits e relatório de falhas.
-- [ ] **GREEN/REFACTOR:** executar CT-40 e contrato de workflow; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Criar teste que detecta ausência de etapas obrigatórias e segredo de produção no job de teste.
+- [x] Criar ci.yml com instalação congelada, banco local, verify e artefatos sintéticos com retenção curta.
+- [x] Configurar permissões mínimas e actions fixadas por SHA revisado; CI de pull request não recebe secrets de produção.
+- [x] Não conectar push direto à publicação de produção; preparar convenção de commits e relatório de falhas.
+- [x] **GREEN/REFACTOR:** executar CT-40 e contrato de workflow; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Uma falha de teste impede sucesso da pipeline; push e PR não publicam produção nem consomem serviços pagos.
 
