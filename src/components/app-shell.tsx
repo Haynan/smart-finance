@@ -48,7 +48,9 @@ export function AppShell({
   function update(key: string, value: string) {
     const params = new URLSearchParams(query);
     params.set(key, value);
-    startTransition(() => router.replace(`${path}?${params.toString()}`, { scroll: false }));
+    const url = `${path}?${params.toString()}`;
+    if (key === 'ocultar') window.history.replaceState(null, '', url);
+    else startTransition(() => router.replace(url, { scroll: false }));
   }
   const href = (url: string) => `${url}${query.size ? `?${query.toString()}` : ''}`;
   const navLink = (item: (typeof navigation)[number], mobile = false) => (

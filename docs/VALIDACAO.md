@@ -224,3 +224,9 @@ Dois E2E novos: criação real de conta/categoria, conjunta sem pagador, prévia
 Conferência visual no build otimizado: contas/editor desktop 1440×900 e prévia mobile 360×800 legíveis, sem overflow horizontal (largura do documento 360); título inicialmente focado em top 41, sem erros JavaScript. Prévia cancelada sem gravação. Capturas sintéticas temporárias em test-results/manual-catalog-desktop.png, manual-editor-desktop.png e manual-preview-mobile.png, ignoradas no Git. Navegador, MFA da fixture e servidor próprios encerrados após a inspeção. Nenhum leitor de tela usado.
 
 Próximo passo: US-03-05 e confirmação em espécie para concluir também a US-03-04; depois congelar Sprint 03 e aguardar Astra read-only xhigh antes de PR/CI/merge. Sem intervenção manual necessária para este próximo passo. Pluggy/Google externos e produção continuam NOT_RUN.
+
+## Regressão US-02-01 — preferência de ocultação
+
+Durante o verify da US-03-05, o E2E de renda detectou document-title ausente na análise axe, apesar de o título estar presente na asserção imediatamente anterior. Inspeção identificou a navegação RSC disparada por ocultar valores, uma preferência local de apresentação. Novo RED determinístico no fluxo de navegação capturou uma requisição de servidor para ocultar=1, quando a preferência deve mudar sem buscar outra página.
+
+Corrigido no AppShell compartilhado: apenas ocultar usa a API History nativa integrada ao useSearchParams; período/perspectiva continuam com navegação de servidor. Referência lida: guia embarcado Next 16.4.5, seção Native History API de linking-and-navigating. Nenhuma supressão de regra axe, retry automático ou sleep acrescentado. Dois fluxos afetados repetidos duas vezes: **4 E2E Chromium aprovados**, incluindo ausência de navegação RSC na ocultação, URL preservada, título/axe, teclado e mobile. Nenhum leitor de tela iniciado.

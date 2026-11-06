@@ -30,7 +30,21 @@ test('US-02-01: navegação desktop/mobile, teclado e retorno de foco', async ({
     .getByRole('link', { name: 'Contas e cartões' })
     .click();
   await expect(page).toHaveURL(/\/app\/contas\?.*periodo=2026-12/);
+  await expect(page.getByRole('heading', { name: 'Contas e categorias' })).toBeVisible();
+  const privacyNavigations: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname === '/app/contas' &&
+      url.searchParams.get('ocultar') === '1' &&
+      request.headers().rsc === '1' &&
+      !request.headers()['next-router-prefetch']
+    )
+      privacyNavigations.push(url.pathname);
+  });
   await page.getByRole('button', { name: 'Ocultar valores' }).click();
+  await expect(page).toHaveURL(/ocultar=1/);
+  expect(privacyNavigations).toEqual([]);
   await expect(page.getByRole('button', { name: 'Mostrar valores' })).toHaveAttribute(
     'aria-pressed',
     'true',
