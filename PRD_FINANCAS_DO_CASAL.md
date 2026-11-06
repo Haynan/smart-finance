@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.1 · **Estado:** Sprints 00 e 01 integradas (PRs #1/#2); Sprint 02 implementada, com aceite de acessibilidade manual pendente após revisão independente. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.1 · **Estado:** Sprints 00 e 01 integradas (PRs #1/#2); Sprint 02 validada localmente, aguardando nova revisão Astra antes da PR. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -483,6 +483,8 @@ Nunca pré-selecionar “juros por atraso” só porque o pagamento ocorreu depo
 Testar 360×800, 390×844, 768×1024 e 1440×900; incluir reflow equivalente a 320 CSS px e zoom de 200%. Executar Playwright e axe somente em **Chromium** na matriz padrão local e no CI, conforme decisão do proprietário em 06/11/2026. Firefox e WebKit não são requisitos desta fase; avaliar testes adicionais apenas diante de demanda concreta de compatibilidade. A ausência de rolagem horizontal da página é mandatória. Tabelas extensas podem ter área própria acessível de rolagem, mas o layout mobile deve priorizar cards.
 
 Testes automáticos não comprovam toda a acessibilidade; executar também teclado e leitura com leitor de tela nos fluxos críticos. [S29]
+
+O Codex deve realizar essas verificações locais com o plugin Computador e os recursos de acessibilidade disponíveis. Conforme orientação do proprietário, QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Registrar o que foi observado e suas limitações, sem substituir leitura real por uma árvore ARIA. A confirmação do proprietário pode complementar a evidência.
 
 ---
 
@@ -1341,7 +1343,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-02-01 — Tokens e shell responsivo
 
-- [ ] **Entregar a história:** Como integrante, quero encontrar as funções sem uma tela carregada de informação.
+- [x] **Entregar a história:** Como integrante, quero encontrar as funções sem uma tela carregada de informação.
 
 **Depende de:** US-00-02, US-01-02. **Skills:** B0 + K06, K07.
 
@@ -1349,13 +1351,13 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Implementar tokens, tipografia de sistema, sidebar desktop e cinco itens da barra mobile.
 - [x] Criar título, breadcrumb contextual, período, seletor de perspectiva e botão de ocultar valores.
 - [x] Usar dados sintéticos rotulados; sem gráficos financeiros fictícios em produção.
-- [ ] **GREEN/REFACTOR:** executar CT-42; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-42; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Navegação respeita UX-01–05 e UX-17; nenhuma informação é cortada nos viewports definidos.
 
 #### US-02-02 — Formulários e confirmações financeiras
 
-- [ ] **Entregar a história:** Como integrante, quero preencher valores e entender o efeito antes de confirmar.
+- [x] **Entregar a história:** Como integrante, quero preencher valores e entender o efeito antes de confirmar.
 
 **Depende de:** US-02-01. **Skills:** B0 + K06, K07.
 
@@ -1363,13 +1365,13 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Criar componentes de dinheiro, data civil, período, responsabilidade e resumo de rateio.
 - [x] Criar dialog único, erros persistentes, loading e prevenção de duplo submit.
 - [x] Padronizar prévia/confirmar/cancelar/desfazer, sem modal dentro de modal.
-- [ ] **GREEN/REFACTOR:** executar CT-04, CT-42, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-04, CT-42, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Erro não apaga campos; valor em centavos é exato; foco volta ao gatilho; ações críticas têm prévia.
 
 #### US-02-03 — Tabelas, cards e estados de sistema
 
-- [ ] **Entregar a história:** Como integrante, quero consultar registros no celular sem rolagem horizontal da página.
+- [x] **Entregar a história:** Como integrante, quero consultar registros no celular sem rolagem horizontal da página.
 
 **Depende de:** US-02-01. **Skills:** B0 + K06.
 
@@ -1377,13 +1379,13 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Implementar tabela TanStack com cabeçalho, valores tabulares e cards mobile equivalentes.
 - [x] Criar estados de carregamento, vazio, erro, ausência de dado e sincronização atrasada.
 - [x] Implementar seleção em lote com escopo explícito e ordenação determinística.
-- [ ] **GREEN/REFACTOR:** executar CT-42, CT-48; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-42, CT-48; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Zero não substitui dado ausente; voltar do detalhe mantém filtros e página; totais identificam seu escopo.
 
 #### US-02-04 — Onboarding privado
 
-- [ ] **Entregar a história:** Como integrante, quero configurar a casa sem fornecer todas as informações de uma só vez.
+- [x] **Entregar a história:** Como integrante, quero configurar a casa sem fornecer todas as informações de uma só vez.
 
 **Depende de:** US-02-02, US-01-03. **Skills:** B0 + K06, K07.
 
@@ -1391,13 +1393,13 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Criar etapas de perfil, compartilhamento, MFA, rendas, corte inicial e preparação das integrações.
 - [x] Mostrar checklist de configuração e dados ausentes sem expor credenciais.
 - [x] Permitir começar com registros manuais; identificar integração real ainda não liberada.
-- [ ] **GREEN/REFACTOR:** executar CT-02, CT-39; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-02, CT-39; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Cada usuário retoma sua etapa; nenhuma integração é mostrada como pronta sem verificação; renda exemplo não vira renda real.
 
 #### US-02-05 — PWA sem cache financeiro
 
-- [ ] **Entregar a história:** Como integrante, quero abrir o sistema pela tela inicial com privacidade.
+- [x] **Entregar a história:** Como integrante, quero abrir o sistema pela tela inicial com privacidade.
 
 **Depende de:** US-02-01, US-01-02. **Skills:** B0 + K06, K07.
 
@@ -1405,7 +1407,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Criar manifest, ícones simples, nome interno e instrução de instalação compatível.
 - [x] Implementar cache somente de ativos públicos versionados e página offline genérica.
 - [x] Impedir cache de HTML autenticado, APIs, anexos e tokens; remover resíduos no logout.
-- [ ] **GREEN/REFACTOR:** executar CT-50; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-50; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** PWA instala; sem rede não oferece gravação falsa; logout não deixa extrato acessível por cache.
 
