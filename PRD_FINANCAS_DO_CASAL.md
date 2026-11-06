@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.1 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 liberada. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.1 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em implementação, US-03-01 validada. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -1423,15 +1423,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-03-01 — Dinheiro, moeda e datas civis
 
-- [ ] **Entregar a história:** Como integrante, quero cálculos exatos e vencimentos corretos.
+- [x] **Entregar a história:** Como integrante, quero cálculos exatos e vencimentos corretos.
 
 **Depende de:** US-00-03. **Skills:** B0 + K03.
 
-- [ ] **RED:** Escrever propriedades de conservação, reversão, overflow e calendário dia 31.
-- [ ] Implementar conversão decimal/centavos, DTO string e formatação pt-BR.
-- [ ] Implementar distribuição por maiores restos, parcelas e datas ancoradas.
-- [ ] Rejeitar soma multimoeda e parsing ambíguo; preservar data bruta e semântica.
-- [ ] **GREEN/REFACTOR:** executar CT-04, CT-05, CT-06, CT-07, CT-49, CT-53; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Escrever propriedades de conservação, reversão, overflow e calendário dia 31.
+- [x] Implementar conversão decimal/centavos, DTO string e formatação pt-BR.
+- [x] Implementar distribuição por maiores restos, parcelas e datas ancoradas.
+- [x] Rejeitar soma multimoeda e parsing ambíguo; preservar data bruta e semântica.
+- [x] **GREEN/REFACTOR:** executar CT-04, CT-05, CT-06, CT-07, CT-49, CT-53; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Valores e datas passam CT-04–07; nenhum cálculo usa ponto flutuante monetário.
 
