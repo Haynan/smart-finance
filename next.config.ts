@@ -1,5 +1,22 @@
 import type { NextConfig } from 'next';
 
-const nextConfig: NextConfig = { poweredByHeader: false, devIndicators: false };
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  devIndicators: false,
+  async headers() {
+    return [
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'none'; script-src 'self'; connect-src 'self'",
+          },
+        ],
+      },
+    ];
+  },
+};
 
 export default nextConfig;

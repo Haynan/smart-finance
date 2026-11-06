@@ -28,7 +28,7 @@ export default async function Onboarding({
   const step = onboardingSteps.find((value) => value === draft?.step) ?? 'profile';
   const { error } = await searchParams;
   return (
-    <main>
+    <main className="onboarding">
       <h1>Antes de compartilhar</h1>
       <section>
         <h2>Perfil do integrante</h2>

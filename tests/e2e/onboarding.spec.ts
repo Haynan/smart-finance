@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { privateSession, clearFixtureMfa, localSession } from './local-auth';
 
 test('US-02-04: cada integrante retoma rascunho e renda não vira confirmada', async ({
@@ -35,6 +36,23 @@ test('US-02-04: cada integrante retoma rascunho e renda não vira confirmada', a
   await page.getByLabel('Corte inicial para preparar').fill('06/11/2026');
   await page.getByRole('button', { name: 'Salvar e continuar' }).click();
   await expect(page.getByText('Integração bancária: não liberada')).toBeVisible();
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({
+      path: `test-results/sprint02-preparation-${width}.png`,
+      fullPage: true,
+    });
+  }
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
   await page.getByRole('button', { name: 'Revisar preparação' }).click();
   await expect(page.getByRole('dialog')).toContainText(
     'Rascunho; não confirma renda nem altera o corte da família.',

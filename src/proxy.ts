@@ -11,6 +11,7 @@ export async function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
+    "worker-src 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src 'self' ${authOrigin}${isDev ? ` ${new URL(env.APP_BASE_URL).origin.replace(/^http/, 'ws')}` : ''}`,
@@ -48,4 +49,8 @@ export async function proxy(request: NextRequest) {
   response.headers.set('X-Frame-Options', 'DENY');
   return response;
 }
-export const config = { matcher: ['/((?!_next/static|_next/image|icon.svg|favicon.ico).*)'] };
+export const config = {
+  matcher: [
+    '/((?!_next/static|_next/image|icon.svg|favicon.ico|manifest.webmanifest|sw.js|offline-v1.html|icons/).*)',
+  ],
+};

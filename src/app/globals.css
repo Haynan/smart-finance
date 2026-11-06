@@ -286,6 +286,29 @@ img {
   border-collapse: collapse;
   table-layout: fixed;
 }
+.onboarding > section + section {
+  margin-top: 24px;
+}
+.onboarding h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 16px 0;
+}
+.onboarding-steps {
+  display: grid;
+  gap: 8px;
+  list-style: decimal inside;
+  margin: 16px 0;
+}
+.onboarding-steps li {
+  padding: 8px 12px;
+  border-left: 3px solid transparent;
+}
+.onboarding-steps [aria-current='step'] {
+  border-color: var(--primary);
+  background: var(--background);
+  font-weight: 600;
+}
 .records-table caption {
   text-align: left;
   font-weight: 600;

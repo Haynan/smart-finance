@@ -45,4 +45,6 @@ Bucket financial-evidence é privado, leitura filtrada por família/AAL2 e limit
 
 ## Etapas futuras
 
+PWA: Chrome/Edge oferecem instalação pelo menu do navegador; Safari em iPhone/iPad usa Compartilhar → Adicionar à Tela de Início. No ambiente local, manter o servidor em 127.0.0.1:3000 disponível. A instalação não disponibiliza finanças sem rede. O worker guarda somente offline-v1.html e ícones finance-v1; trocar os nomes/versionamento ao alterar esses recursos e atualizar a allowlist. Nunca adicionar rotas /app, /auth, /api, RSC, anexos ou respostas autenticadas ao cache. Logout limpa storage/cache da origem, e o próximo acesso pode recriar somente o cache público. Se o navegador bloquear service worker, o acesso online continua disponível e a interface informa a indisponibilidade da instalação offline.
+
 GS depende de aplicação de desenvolvimento Pluggy e smoke externo; essa falta não bloqueia a fundação. G1/G2 e produção não foram autorizados. Backup cifrado, restauração, OAuth e webhooks externos serão implementados nas histórias próprias; não declarar operação de produção pronta.

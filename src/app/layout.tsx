@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import './globals.css';
+import { PwaRuntime } from '@/components/pwa-runtime';
 
 export const metadata: Metadata = {
   title: 'Finanças do Casal',
@@ -12,7 +13,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   await connection();
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <PwaRuntime>{children}</PwaRuntime>
+      </body>
     </html>
   );
 }

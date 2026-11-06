@@ -25,6 +25,17 @@ export default async function Login({
         </form>
         <p>Ambiente inicial com dados sintéticos. Nenhuma conta bancária pessoal conectada.</p>
       </section>
+      <section>
+        <h2>Abrir pela tela inicial</h2>
+        <p>
+          No Chrome ou Edge, use o menu do navegador e escolha instalar este aplicativo. No
+          iPhone/iPad, abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início.
+        </p>
+        <p>
+          A instalação não permite consultar dados financeiros nem salvar alterações sem rede. A
+          tela offline é genérica.
+        </p>
+      </section>
     </main>
   );
 }
