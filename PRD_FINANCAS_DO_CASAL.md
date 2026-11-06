@@ -1345,10 +1345,10 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Depende de:** US-00-02, US-01-02. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Escrever teste de navegação e foco em desktop/mobile antes de montar o shell.
-- [ ] Implementar tokens, tipografia de sistema, sidebar desktop e cinco itens da barra mobile.
-- [ ] Criar título, breadcrumb contextual, período, seletor de perspectiva e botão de ocultar valores.
-- [ ] Usar dados sintéticos rotulados; sem gráficos financeiros fictícios em produção.
+- [x] **RED:** Escrever teste de navegação e foco em desktop/mobile antes de montar o shell.
+- [x] Implementar tokens, tipografia de sistema, sidebar desktop e cinco itens da barra mobile.
+- [x] Criar título, breadcrumb contextual, período, seletor de perspectiva e botão de ocultar valores.
+- [x] Usar dados sintéticos rotulados; sem gráficos financeiros fictícios em produção.
 - [ ] **GREEN/REFACTOR:** executar CT-42; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Navegação respeita UX-01–05 e UX-17; nenhuma informação é cortada nos viewports definidos.
@@ -1359,10 +1359,10 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Depende de:** US-02-01. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar rótulos, teclado, formato BRL, mensagem por campo e preservação após erro.
-- [ ] Criar componentes de dinheiro, data civil, período, responsabilidade e resumo de rateio.
-- [ ] Criar dialog único, erros persistentes, loading e prevenção de duplo submit.
-- [ ] Padronizar prévia/confirmar/cancelar/desfazer, sem modal dentro de modal.
+- [x] **RED:** Testar rótulos, teclado, formato BRL, mensagem por campo e preservação após erro.
+- [x] Criar componentes de dinheiro, data civil, período, responsabilidade e resumo de rateio.
+- [x] Criar dialog único, erros persistentes, loading e prevenção de duplo submit.
+- [x] Padronizar prévia/confirmar/cancelar/desfazer, sem modal dentro de modal.
 - [ ] **GREEN/REFACTOR:** executar CT-04, CT-42, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Erro não apaga campos; valor em centavos é exato; foco volta ao gatilho; ações críticas têm prévia.

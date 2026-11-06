@@ -17,6 +17,9 @@ export function HouseholdForm({
 }) {
   const [state, setState] = useState<CommandResult | null>(null);
   const [pending, setPending] = useState(false);
+  const [undone, setUndone] = useState(false);
+  const [undoError, setUndoError] = useState('');
+  const undoKey = useRef<string | null>(null);
   const sending = useRef(false);
   // Uma resposta RSC não aprova uma versão nova em nome de quem está editando.
   const command = useRef({ version, idempotencyKey });
@@ -36,7 +39,9 @@ export function HouseholdForm({
     form.set('expectedVersion', String(command.current.version));
     form.set('idempotencyKey', command.current.idempotencyKey);
     try {
-      setState(await renameHousehold(null, form));
+      const result = await renameHousehold(null, form);
+      if (result.ok) undoKey.current = crypto.randomUUID();
+      setState(result);
     } catch {
       setState({
         ok: false,
@@ -49,11 +54,41 @@ export function HouseholdForm({
       setPending(false);
     }
   }
+  async function undo() {
+    if (!state?.ok || sending.current || !undoKey.current) return;
+    sending.current = true;
+    setPending(true);
+    setUndoError('');
+    const form = new FormData();
+    form.set('name', state.data.name);
+    form.set('reason', 'Desfazer alteração de nome');
+    form.set('expectedVersion', String(state.version));
+    form.set('idempotencyKey', undoKey.current);
+    form.set('reverseCorrelationId', state.correlationId);
+    try {
+      const result = await renameHousehold(null, form);
+      if (result.ok) {
+        setState(result);
+        setUndone(true);
+      } else setUndoError(`${result.message} Referência: ${result.correlationId}`);
+    } catch {
+      setUndoError('Não foi possível confirmar o resultado. Tente novamente.');
+    } finally {
+      sending.current = false;
+      setPending(false);
+    }
+  }
   if (state?.ok)
     return (
       <section>
-        <h2>Nome atualizado</h2>
+        <h2>{undone ? 'Alteração desfeita' : 'Nome atualizado'}</h2>
         <p>{state.data.name}</p>
+        {undoError && <p role="alert">{undoError}</p>}
+        {!undone && (
+          <button type="button" disabled={pending} onClick={undo}>
+            {pending ? 'Desfazendo…' : 'Desfazer alteração'}
+          </button>
+        )}
         <p>
           Alteração registrada no histórico.{' '}
           <a href="/settings/security">Recarregar configurações</a>

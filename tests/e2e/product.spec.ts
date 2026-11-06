@@ -81,6 +81,30 @@ test('US-02-01: navegação desktop/mobile, teclado e retorno de foco', async ({
   await clearFixtureMfa();
 });
 
+test('US-02-02: desfazer registra reversão e preserva o evento original', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  const previous = (await client.from('households').select('name').single()).data!.name;
+  const reason = `Prova de desfazer ${crypto.randomUUID()}`;
+  await page.goto('/settings/security');
+  await page.getByLabel('Nome', { exact: true }).fill('Nome temporário sintético');
+  await page.getByLabel('Motivo da alteração').fill(reason);
+  await page.getByRole('button', { name: 'Salvar nome' }).click();
+  await expect(page.getByRole('heading', { name: 'Nome atualizado' })).toBeVisible();
+  const original = (await client.from('audit_events').select('id').eq('reason', reason).single())
+    .data!.id;
+  await page.getByRole('button', { name: 'Desfazer alteração', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Alteração desfeita' })).toBeVisible();
+  expect((await client.from('households').select('name').single()).data?.name).toBe(previous);
+  expect((await client.from('audit_events').select('id').eq('id', original)).data).toHaveLength(1);
+  expect(
+    (await client.from('audit_events').select('id').eq('reverses', original)).data,
+  ).toHaveLength(1);
+  await clearFixtureMfa();
+});
+
 test('US-02-02: conflito do servidor preserva nome e motivo preenchidos', async ({
   page,
   context,
@@ -116,6 +140,36 @@ test('US-02-02: conflito do servidor preserva nome e motivo preenchidos', async 
   await expect(page.getByRole('alert').filter({ hasText: 'Recarregue' })).toBeVisible();
   expect((await client.from('households').select('name').single()).data?.name).toBe(
     'Alteração concorrente sintética',
+  );
+  await clearFixtureMfa();
+});
+
+test('US-02-02: desfazer antigo não sobrescreve uma edição posterior', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  await page.goto('/settings/security');
+  await page.getByLabel('Nome', { exact: true }).fill('Edição antes da concorrência');
+  await page.getByLabel('Motivo da alteração').fill('Prova de desfazer com conflito');
+  await page.getByRole('button', { name: 'Salvar nome' }).click();
+  await expect(page.getByRole('heading', { name: 'Nome atualizado' })).toBeVisible();
+  const current = (await client.from('households').select('version').single()).data!;
+  expect(
+    (
+      await client.rpc('update_household_name', {
+        p_name: 'Edição posterior preservada',
+        p_reason: 'Alteração posterior sintética',
+        p_version: current.version,
+        p_key: crypto.randomUUID(),
+      })
+    ).data,
+  ).toMatchObject({ ok: true });
+  await page.getByRole('button', { name: 'Desfazer alteração', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Recarregue' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Alteração desfeita' })).toHaveCount(0);
+  expect((await client.from('households').select('name').single()).data?.name).toBe(
+    'Edição posterior preservada',
   );
   await clearFixtureMfa();
 });

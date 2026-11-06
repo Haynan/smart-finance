@@ -116,3 +116,11 @@ Terceiro parecer **APPROVED**, GPT-6 Astra xhigh read-only, candidato `b17159417
 - Um verify foi invalidado por sobreposição acidental de dois runners usando a mesma fixture B. Não foi tratado como regressão do MFA. Runners encerraram; repetição isolada comprovou o bug do formulário, e verificação integral posterior em sequência passou.
 - `pnpm verify` deste checkpoint: exit 0, **6 bootstrap, 25 Vitest, 56 pgTAP, três probes de privacidade e 7 E2E Chromium**, lint, formato, tipos, build e inspeção de 16 bundles aprovados. Cobertura total: 98,64% linhas, 94,25% branches. A preferência de tema foi verificada depois por teste direcionado adicional aprovado. Mantém 1 moderada de desenvolvimento, nenhuma alta/crítica.
 - Limites: Sprint 02 não concluída nem revisada pelo Astra; tabela/estados, onboarding completo, desfazer e PWA ainda pendentes. Não houve nova PR/push. Leitor de tela e zoom nativo 200% não foram atestados por axe/reflow; manter essa distinção no aceite. Google/Pluggy externos e produção seguem NOT_RUN.
+
+### US-02-02 — desfazer com auditoria
+
+RED no navegador: botão de desfazer ausente após salvar. GREEN: o servidor resolve o evento pela correlação, família e ator autenticados; obtém o nome anterior do audit e chama a RPC existente com reverses, versão e chave próprias. Não recebe household/actor como autorização do navegador. O histórico original é preservado, com um novo evento de reversão. Repetição usa a mesma chave; edição posterior retorna conflito sem sobrescrever.
+
+E2E de sucesso comprovou nome anterior restaurado, evento original e uma reversão persistidos. E2E de conflito comprovou edição posterior preservada. `pnpm verify` repetido após essas mudanças: **6 bootstrap, 25 Vitest, 56 pgTAP, três probes e 9 E2E Chromium**, build/lint/tipos/formato/16 bundles aprovados, mesma cobertura e moderada de desenvolvimento. Tabela/estados, onboarding completo e PWA continuam pendentes; o item desfazer do checkpoint anterior foi concluído.
+
+CI pós-merge da Sprint 01 também aprovado: run `42236113296`, head `698ecd1`. Nenhum push da Sprint 02 até este checkpoint.
