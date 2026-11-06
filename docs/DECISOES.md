@@ -25,3 +25,10 @@ Fontes consultadas nesta sprint: [Next.js instalação](https://nextjs.org/docs/
 - Somente o helper financeiro mínimo necessário a CT-01/04 foi implementado; políticas, parcelamento, acerto e banco financeiro ficam nas histórias próprias.
 - Vitest 5.1.0, MSW 3.0.4, Playwright 1.65.0 e demais dependências de teste fixadas no manifest/lockfile. Usar onUnhandledFrame:error no MSW 3; prova de zero contato evita confundir erro de DNS com bloqueio de rede.
 - Supabase não recebe chave OpenAI nem usa Analytics/Edge/Realtime/vector nesta fundação. Sem credenciais cloud, IA, OAuth Google ou Pluggy.
+
+## US-00-04 — qualidade e limites da auditoria
+
+- Workflow GitHub Actions com Ubuntu 24.04, permissões contents:read, credenciais de checkout não persistidas, actions fixadas em SHAs verificados nas origens oficiais e artefatos apenas de testes sintéticos por três dias. Não há deploy, secrets de produção ou pull_request_target.
+- O verify executa build antes da inspeção de segurança para analisar os bundles realmente produzidos; unidade e integração executam juntas em test:coverage. E2E inclui axe nos três browsers; test:a11y permite execução isolada.
+- `pnpm audit`: 1 moderada, nenhuma alta/crítica. [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) em minimatch 10.2.6 via typescript-eslint/typescript-estree, apenas ferramenta de desenvolvimento. O ataque exige padrão glob controlado pelo atacante com optimizationLevel >= 2; não há esse caminho na aplicação, que não importa minimatch. Não forçar upgrade transitivo de major incompatível. Acompanhar atualização do conjunto Next/ESLint; registro não é declaração de que o pacote esteja corrigido.
+- A validação do workflow nesta sprint é local/estrutural. A execução remota GitHub Actions só poderá ser atestada após push; nenhum push/deploy foi solicitado ou realizado.

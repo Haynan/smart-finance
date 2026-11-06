@@ -25,7 +25,9 @@
     "db:reset:local": "node --env-file-if-exists=.env.local scripts/local-database.mjs reset",
     "db:types": "node --env-file-if-exists=.env.local scripts/local-database.mjs types",
     "test:e2e": "playwright test",
-    "test:a11y": "playwright test --grep @a11y"
+    "test:a11y": "playwright test --grep @a11y",
+    "test:security": "node --env-file-if-exists=.env.local scripts/check-security.mjs && pnpm audit --audit-level=high",
+    "verify": "pnpm env:check && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:bootstrap && pnpm test:coverage && pnpm test:db && pnpm test:e2e && pnpm build && pnpm test:security"
   },
   "dependencies": {
     "next": "16.4.5",

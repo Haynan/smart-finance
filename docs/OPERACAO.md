@@ -1,16 +1,26 @@
 # Operação local
 
-Somente a stack local `smart-finance`, dados sintéticos e modo Pluggy `mock`. Nenhuma conexão pessoal ou projeto remoto é necessário nesta sprint.
+## Iniciar e conferir
 
-## Runtime
+Com Docker Desktop em execução, usar os comandos do README. `pnpm db:start` inicia/reutiliza somente a stack `smart-finance`, sem apagar dados, e cria `.env.local` caso ausente. Não é necessário fazer login na plataforma Supabase. Aplicação em 127.0.0.1:3000 e Studio em 127.0.0.1:54323.
 
-Usar `pnpm` no diretório do projeto: ele seleciona Node 24.22.2 automaticamente. Conferir com `pnpm node --version`. Não alterar o Node global para atender a este projeto.
+Node é selecionado por projeto; `pnpm node --version` deve mostrar 24.22.2. Usar sempre comandos pnpm aqui. O Node global pode continuar em outra versão.
 
-## Proteção dos dados
+## Banco e segurança
 
-- Não executar resets remotos, Docker prune global ou remover volumes de outros projetos.
-- Gerar configuração local somente com chaves da stack local; nunca imprimir seus valores em evidências.
-- Credenciais futuras do sandbox ficam fora do Git. `.env.example` conterá apenas placeholders.
-- GS, login Google e webhooks externos aguardam as histórias correspondentes; produção permanece desativada.
+- `pnpm db:reset:local` apaga/recria apenas o banco sintético desta stack. Confirmar o contexto antes de executar. Guards recusam preview/produção, DATABASE_URL remota, porta/banco diferentes, referência remota e argumentos extras.
+- `pnpm db:types` gera tipos locais; `pnpm test:db` executa pgTAP e reverte as alterações dos testes. O schema público permanece vazio até a Sprint 01.
+- Não executar prune global, `down -v`, scripts de outros projetos ou CLI com --remote. Não conectar este diretório a projeto remoto nesta fase.
+- Para parar a stack sem apagar volumes: `pnpm exec supabase stop` neste diretório. Não passar --no-backup. Fechar o dev server com Ctrl+C.
+- `.env.local` não é versionado nem incluído em artefatos. Seu conteúdo nesta sprint é exclusivamente local; não reutilizar essas chaves em produção. Guardar futuros segredos sandbox localmente, sem enviar na conversa.
+- Configuração local sem signup público, Google real, OpenAI, Analytics, Edge Runtime, Realtime ou vector. Identidades A/B/externa são fictícias; não há login financeiro no app ainda.
 
-Os procedimentos de inicialização, reset protegido e validação serão registrados após execução real na US-00-03. Exportação/restauração de backup será implementada na história própria, não simulada por um comando que retorna sucesso.
+## Validação e problemas
+
+Executar `pnpm verify` com a stack ativa. Falha interrompe as etapas seguintes. Em erro, preservar saída sem segredos, corrigir a causa e repetir os checks afetados. Uma falha CI gera somente relatórios sintéticos com retenção de três dias.
+
+Scripts recusam remote antes de executar a CLI. Se `.env.local` já existir com configuração incompatível, corrigir seus nomes/ambiente local sem imprimir valores. Não sobrescrever um arquivo existente automaticamente.
+
+## Etapas futuras
+
+GS depende de aplicação de desenvolvimento Pluggy e smoke externo; essa falta não bloqueia a fundação. G1/G2 e produção não foram autorizados. Backup cifrado, restauração, OAuth e webhooks externos serão implementados nas histórias próprias; não declarar operação de produção pronta.

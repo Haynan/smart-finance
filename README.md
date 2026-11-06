@@ -1,16 +1,33 @@
 # Finanças do Casal
 
-Aplicação privada de orçamento doméstico, especificada em [PRD_FINANCAS_DO_CASAL.md](PRD_FINANCAS_DO_CASAL.md). Fase inicial com dados sintéticos, sem contas pessoais e sem publicação.
+Aplicação privada de orçamento doméstico, conforme [PRD_FINANCAS_DO_CASAL.md](PRD_FINANCAS_DO_CASAL.md). Sprint 00 prepara a fundação; recursos financeiros, autenticação e RLS de produto pertencem às próximas sprints.
 
-## Ambiente
+## Iniciar localmente
 
-Node 24.22.2 é selecionado pelo pnpm neste projeto; a versão global não precisa mudar. Windows/PowerShell e Docker Desktop com containers Linux são suportados. Não é necessário cadastrar Vercel, Supabase remoto, Google OAuth ou Pluggy para iniciar localmente.
+Requisitos: pnpm 10, Git e Docker Desktop com containers Linux. O projeto seleciona automaticamente Node 24.22.2 e pnpm 10.34.9; a primeira instalação precisa de rede. Não é necessário mudar o Node global nem cadastrar serviços cloud.
 
 ```powershell
+pnpm install --frozen-lockfile
 pnpm node --version
-pnpm test:bootstrap
+pnpm db:start
+pnpm dev
 ```
 
-Os comandos de instalação, banco, aplicação e validação serão acrescentados conforme o bootstrap for validado. Não copiar credenciais reais para a fase de desenvolvimento.
+Aplicação: http://127.0.0.1:3000. Supabase Studio: http://127.0.0.1:54323. `db:start` cria `.env.local` somente se ausente, usando chaves da stack local; não imprime valores. Dados sintéticos e Pluggy `mock` são o padrão. Nenhuma conta pessoal é conectada.
 
-Progresso: [docs/PROGRESSO.md](docs/PROGRESSO.md). Evidências: [docs/VALIDACAO.md](docs/VALIDACAO.md). Operação: [docs/OPERACAO.md](docs/OPERACAO.md).
+## Validar
+
+```powershell
+pnpm exec playwright install chromium firefox webkit
+pnpm verify
+```
+
+`verify` interrompe na primeira falha e executa ambiente, lint, formato, tipos, bootstrap, cobertura de unidade/integração, pgTAP, E2E/axe, build e inspeção dos bundles/auditoria de dependências. Requer Docker/stack local ativos. Não faz deploy, migração remota nem consulta à Pluggy. No CI Linux, instalar navegadores com `--with-deps`.
+
+Também disponíveis: `test:unit`, `test:integration`, `test:coverage`, `test:db`, `test:e2e`, `test:a11y`, `test:security`, `test:bootstrap`, `env:check`, `lint`, `format:check`, `typecheck`, `build`, `db:types` e `db:reset:local`. O reset apaga exclusivamente dados sintéticos da stack local e os recria; os guards rejeitam argumentos/referências/hosts remotos. Não usar diretamente a CLI para contornar os guards.
+
+Fixtures E01–E06 e famílias de teste estão em `tests/fixtures`. O seed contém apenas três identidades fictícias; modelo financeiro e autorização serão implementados na Sprint 01. Backup, login Google e chamadas externas ao sandbox ficam para suas histórias; não há scripts de backup fictícios retornando sucesso.
+
+## Continuidade
+
+[Progresso](docs/PROGRESSO.md), [validações](docs/VALIDACAO.md), [operação](docs/OPERACAO.md), [decisões e limitações](docs/DECISOES.md). Commits seguem tipo convencional, descrição em português e ID da história; branches usam `codex/`.

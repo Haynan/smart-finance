@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+
+test('US-00-04: CI exige verificações, congela dependências e não publica', () => {
+  assert.ok(existsSync('.github/workflows/ci.yml'), 'Workflow de qualidade ausente');
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  for (const command of [
+    'pull_request:',
+    'push:',
+    'contents: read',
+    'persist-credentials: false',
+    'pnpm install --frozen-lockfile',
+    'pnpm db:start',
+    'pnpm verify',
+    'retention-days: 3',
+  ]) {
+    assert.ok(workflow.includes(command), `Contrato de CI ausente: ${command}`);
+  }
+  const actions = [...workflow.matchAll(/uses:\s+([^\s]+)/g)].map((match) => match[1]);
+  assert.ok(
+    actions.length >= 3 && actions.every((action) => /@[a-f0-9]{40}$/.test(action)),
+    'Actions devem ser fixadas por SHA',
+  );
+  assert.doesNotMatch(
+    workflow,
+    /secrets\.|pull_request_target|continue-on-error|vercel deploy|supabase db push/,
+  );
+  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+  for (const command of [
+    'env:check',
+    'lint',
+    'format:check',
+    'typecheck',
+    'test:bootstrap',
+    'test:coverage',
+    'test:db',
+    'test:e2e',
+    'build',
+    'test:security',
+  ]) {
+    assert.ok(scripts.verify?.includes(`pnpm ${command}`), `verify não executa ${command}`);
+  }
+});
+
+test('US-00-04 / CT-40: verificador rejeita segredo em bundle', async () => {
+  assert.ok(existsSync('scripts/check-security.mjs'), 'Inspeção de bundle ausente');
+  const { assertClientSafe } = await import('../../scripts/check-security.mjs');
+  assert.doesNotThrow(() =>
+    assertClientSafe('const title = "Finanças do Casal";', ['synthetic-secret-sentinel']),
+  );
+  assert.throws(() =>
+    assertClientSafe('const leak = "synthetic-secret-sentinel";', ['synthetic-secret-sentinel']),
+  );
+  assert.throws(() => assertClientSafe('const token = "sb_secret_SYNTHETIC_ONLY_EXAMPLE";'));
+  assert.throws(() => assertClientSafe('NEXT_PUBLIC_PLUGGY_CLIENT_SECRET'));
+});
