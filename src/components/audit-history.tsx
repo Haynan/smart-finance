@@ -9,7 +9,9 @@ export function auditLabel(action: string) {
     ? 'Nome da família'
     : action === 'sharing.accept'
       ? 'Aceite de compartilhamento'
-      : 'Alteração registrada';
+      : action === 'income.confirm'
+        ? 'Renda confirmada'
+        : 'Alteração registrada';
 }
 function when(date: string) {
   return new Intl.DateTimeFormat('pt-BR', {

@@ -109,6 +109,26 @@ isOneToOne: false
       referencedColumns: ["household_id","member_id"]
     }
                   ]
+                },"period_closures": {
+                  Row: {
+                    "closed_at": string,"created_at": string,"household_id": string,"id": string,"period": string,"reopened_at": string | null,"snapshot": NonNullable<Json>,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string,"created_at"?: string,"household_id": string,"id"?: string,"period": string,"reopened_at"?: string | null,"snapshot": NonNullable<Json>,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "closed_at"?: string,"created_at"?: string,"household_id"?: string,"id"?: string,"period"?: string,"reopened_at"?: string | null,"snapshot"?: NonNullable<Json>,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "period_closures_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "auth_user_id": string,"created_at": string,"display_name": string,"updated_at": string,"version": number
@@ -126,7 +146,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            "my_membership": {
+            "income_periods_read": {
+                  Row: {
+                    "cents": string | null,"confirmed": boolean,"created_at": string,"household_id": string,"id": string,"member_id": string,"period": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "cents"?: never,"confirmed"?: boolean | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_id"?: string | null,"period"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "cents"?: never,"confirmed"?: boolean | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_id"?: string | null,"period"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"my_membership": {
                   Row: {
                     "accepted_policy_version": string | null,"active": boolean,"display_name": string,"household_id": string,"member_id": string,"member_order": number,"role": string,"shared_policy_accepted_at": string | null,"shared_policy_version": string,"user_id": string,"version": number
                   }
@@ -178,8 +212,14 @@ isOneToOne: false
             "accept_shared_policy":
 { Args: { "p_version": number }; Returns: undefined
                            },
+"read_income_basis":
+{ Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
+                           },
 "save_onboarding":
 { Args: { "p_cutoff"?: string,"p_income"?: string,"p_key"?: string,"p_name": string,"p_period"?: string,"p_step"?: string,"p_version"?: number }; Returns: Json
+                           },
+"set_income_period":
+{ Args: { "p_cents": string,"p_confirmed"?: boolean,"p_key": string,"p_member": string,"p_period": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "update_household_name":
 { Args: { "p_key": string,"p_name": string,"p_reason": string,"p_reverses"?: string,"p_version": number }; Returns: Json

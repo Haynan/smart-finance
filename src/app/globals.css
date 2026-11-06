@@ -289,6 +289,27 @@ img {
 .onboarding > section + section {
   margin-top: 24px;
 }
+.income-page {
+  display: grid;
+  gap: 24px;
+}
+.income-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+}
+.income-cards section {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.income-cards h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .onboarding h3 {
   font-size: 18px;
   font-weight: 600;

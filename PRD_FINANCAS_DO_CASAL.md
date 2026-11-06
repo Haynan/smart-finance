@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.1 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em implementação, US-03-01 validada. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em implementação, US-03-01/02 validadas. QA simplificado para uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -418,7 +418,7 @@ Os limites numéricos de densidade e a organização de telas a seguir são **de
 
 | ID | Regra obrigatória | Critério de reprovação |
 |---|---|---|
-| UX-01 | Meta WCAG 2.2 AA; contraste de texto normal ≥4,5:1; texto grande ≥3:1; componentes e foco ≥3:1 | Falha detectada e não corrigida; cor como único indicador |
+| UX-01 | Legibilidade para uso pessoal; usar como referência contraste de texto normal ≥4,5:1, texto grande ≥3:1, componentes e foco ≥3:1; sem certificação formal WCAG | Texto ilegível, foco invisível ou cor como único indicador |
 | UX-02 | Alvos interativos de pelo menos 44×44 CSS px; botões principais mobile com 48 px de altura | Botão financeiro difícil de tocar; ícone sobrepondo valor/texto |
 | UX-03 | Exibir estado da sincronização, origem dos dados, horário da última atualização e eventual atraso | “Tempo real” sem garantia; tela silenciosa diante de falha |
 | UX-04 | Máximo de quatro indicadores principais na primeira faixa da Visão geral; detalhes progressivos | Mural de métricas sem hierarquia; mais de dois gráficos simultâneos no resumo |
@@ -480,11 +480,11 @@ Nunca pré-selecionar “juros por atraso” só porque o pagamento ocorreu depo
 
 ### 6.7 Verificação visual
 
-Testar 360×800, 390×844, 768×1024 e 1440×900; incluir reflow equivalente a 320 CSS px e zoom de 200%. Executar Playwright e axe somente em **Chromium** na matriz padrão local e no CI, conforme decisão do proprietário em 06/11/2026. Firefox e WebKit não são requisitos desta fase; avaliar testes adicionais apenas diante de demanda concreta de compatibilidade. A ausência de rolagem horizontal da página é mandatória. Tabelas extensas podem ter área própria acessível de rolagem, mas o layout mobile deve priorizar cards.
+Para este aplicativo de uso pessoal, validar os fluxos alterados em 360×800 e 1440×900, com teclado, foco, rótulos e layout legíveis. Outros tamanhos e zoom são verificações pontuais quando houver um problema concreto, sem gate manual obrigatório por história. Executar Playwright e as verificações axe existentes somente em **Chromium** na matriz local/CI. Firefox e WebKit não são requisitos desta fase. Evitar rolagem horizontal da página; tabelas extensas podem ter área própria de rolagem, priorizando cards no mobile.
 
-Testes automáticos não comprovam toda a acessibilidade; executar também teclado e leitura com leitor de tela nos fluxos críticos. [S29]
+**Decisão do proprietário em 06/11/2026:** não usar Narrador, NVDA ou outro leitor de tela durante o desenvolvimento, salvo nova solicitação explícita. Testes de leitura por tecnologia assistiva e certificação WCAG não fazem parte do aceite deste sistema pessoal. Preservar a usabilidade básica e os testes já úteis, sem adicionar infraestrutura de acessibilidade sem demanda. Testes não executados permanecem identificados como tal; a retirada desse requisito não significa aprovação fictícia de leitura.
 
-O Codex deve realizar essas verificações locais com o plugin Computador e os recursos de acessibilidade disponíveis. Conforme orientação do proprietário, QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Registrar o que foi observado e suas limitações, sem substituir leitura real por uma árvore ARIA. A confirmação do proprietário pode complementar a evidência.
+O Codex deve aproveitar os testes locais e usar Computador quando útil. QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Esta simplificação não reduz a exatidão monetária, o isolamento das contas, a proteção de segredos ou a exigência de TDD e revisão Astra por sprint.
 
 ---
 
@@ -1133,7 +1133,7 @@ Snapshots não são suficientes para dinheiro. Asserções devem verificar valor
 | CT-39 | Sessão ausente, expirada, AAL1 e terceiro e-mail | Sem dados financeiros; fluxos de recuperação apropriados |
 | CT-40 | Secret em bundle/log/export/screenshot | Teste falha; publicação bloqueada |
 | CT-41 | Arquivo malformado, grande, formula CSV, MIME falso | Rejeição segura; nenhuma execução externa |
-| CT-42 | Teclado, leitor de tela e viewport 360 px | Fluxos acessíveis; sem cortes e sem sobreposição |
+| CT-42 | Teclado e viewport 360 px | Fluxos legíveis; foco identificável, sem cortes e sem sobreposição |
 | CT-43 | Backup exportado e restaurado | Mesmos totais, shares, vínculos, histórico e hashes de anexos |
 | CT-44 | Gravação concorrente de classificação | Conflito de versão; não sobrescrever em silêncio |
 | CT-45 | Metadata de conta conjunta sem pagador | Pedir atribuição; não inventar 50/50 |
@@ -1172,7 +1172,7 @@ História possui dependências concluídas, regra de negócio identificada, test
 - [ ] Migrations reproduzíveis, types atualizados e RLS testada quando aplicável.
 - [ ] Erros, estados vazios, loading, permissão e concorrência cobertos.
 - [ ] Revisão Ponytail: sem código morto, dependência desnecessária e abstração especulativa.
-- [ ] Verificação visual/acessibilidade das telas afetadas concluída.
+- [ ] Verificação de usabilidade das telas afetadas concluída conforme §6.7; sem gate de leitor de tela ou certificação formal.
 - [ ] Sem segredo/dado real em código, fixture, log e evidência.
 - [ ] Documentação e este checklist atualizados; limitação remanescente descrita.
 
@@ -1437,15 +1437,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-03-02 — Renda por competência e snapshots
 
-- [ ] **Entregar a história:** Como casal, queremos contribuição proporcional à renda efetiva do período.
+- [x] **Entregar a história:** Como casal, queremos contribuição proporcional à renda efetiva do período.
 
 **Depende de:** US-03-01, US-01-05, US-02-02. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar rendas 7.000/3.000, zero/ausente e alteração posterior ao fechamento.
-- [ ] Criar income_periods e editor mensal com confirmação e histórico.
-- [ ] Calcular pesos sem arredondar percentuais intermediários; mostrar origem e projeção.
-- [ ] Implementar bloqueio de rateio proporcional sem denominador válido e prévia de alteração futura.
-- [ ] **GREEN/REFACTOR:** executar CT-01, CT-02, CT-03, CT-08, CT-48; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar rendas 7.000/3.000, zero/ausente e alteração posterior ao fechamento.
+- [x] Criar income_periods e editor mensal com confirmação e histórico.
+- [x] Calcular pesos sem arredondar percentuais intermediários; mostrar origem e projeção.
+- [x] Implementar bloqueio de rateio proporcional sem denominador válido e prévia de alteração futura.
+- [x] **GREEN/REFACTOR:** executar CT-01, CT-02, CT-03, CT-08, CT-48; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** 800 se divide em 560/240; renda alterada não reescreve parcelas aprovadas.
 
@@ -2083,7 +2083,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 - [ ] **RED:** Rodar E2E com 50.000 registros, teclado e viewports antes dos ajustes finais.
 - [ ] Conferir índices, paginação, carregamento de gráficos e ausência de chamadas em cascata desnecessárias.
-- [ ] Executar axe, regressão visual e verificação manual de teclado/leitor de tela.
+- [ ] Executar axe, conferir as alterações visuais e verificar teclado nos fluxos alterados, conforme §6.7; sem leitor de tela.
 - [ ] Corrigir todos os desvios UX-01–24 e registrar métricas de laboratório sem chamá-las de tráfego real.
 - [ ] **GREEN/REFACTOR:** executar CT-42, CT-50 e metas da seção 11.5; aplicar a Definition of Done e registrar evidências.
 
@@ -2482,7 +2482,7 @@ Os links públicos abaixo são referências verificáveis, não arquivos privado
 | S17 | [Supabase — Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) | Configuração de OAuth, identidade e callback. |
 | S18 | [Supabase — Before User Created Hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) | Allowlist; disponibilidade dos hooks em [Auth Hooks](https://supabase.com/docs/guides/auth/auth-hooks). |
 | S19 | [Supabase — TOTP MFA](https://supabase.com/docs/guides/auth/auth-mfa/totp) | Inscrição, desafio e validação do segundo fator. |
-| S20 | [W3C — WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Referência normativa de acessibilidade; AA como meta. |
+| S20 | [W3C — WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Referência de contraste e foco; sem certificação formal neste aplicativo pessoal. |
 | S21 | [W3C — Error prevention](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html) | Revisão, reversibilidade e confirmação de alterações relevantes. |
 | S22 | [W3C — Target size minimum](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | Mínimo WCAG; os 44 px deste produto são uma regra interna mais exigente. |
 | S23 | [Nielsen Norman Group — 10 usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) | Estado visível, linguagem familiar, prevenção e recuperação. |

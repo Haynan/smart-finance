@@ -5,7 +5,11 @@ export function auditQuery(input: Search) {
       ? Number(input.pagina)
       : 1;
   const action =
-    input.tipo === 'household.rename' || input.tipo === 'sharing.accept' ? input.tipo : '';
+    input.tipo === 'household.rename' ||
+    input.tipo === 'sharing.accept' ||
+    input.tipo === 'income.confirm'
+      ? input.tipo
+      : '';
   const shell = new URLSearchParams();
   if (typeof input.periodo === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(input.periodo))
     shell.set('periodo', input.periodo);

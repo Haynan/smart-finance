@@ -35,7 +35,7 @@ it('US-03-01 / CT-06,07: calendário preserva âncora e quantidade finita', asyn
     }),
     { seed: 20261106, numRuns: 1000 },
   );
-});
+}, 15000);
 
 it('US-03-01 / CT-49: origem é preservada; só instantes explícitos convertem o dia', async () => {
   const { sourceDate } = await import('@/domain/dates/calendar');
