@@ -3,7 +3,37 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.12.2",
-  "engines": { "node": "24.22.2", "pnpm": "10.12.2" },
-  "scripts": { "test:bootstrap": "node --test tests/bootstrap/*.test.mjs" }
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": "24.22.2",
+    "pnpm": "10.34.9"
+  },
+  "scripts": {
+    "test:bootstrap": "node --test tests/bootstrap/*.test.mjs",
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "env:check": "node --env-file-if-exists=.env.local scripts/check-env.mjs"
+  },
+  "dependencies": {
+    "next": "16.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.4",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.5",
+    "prettier": "3.9.10",
+    "tailwindcss": "4.3.4",
+    "typescript": "5.9.3"
+  }
 }

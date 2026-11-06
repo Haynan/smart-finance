@@ -1209,15 +1209,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-00-02 — Scaffold e versões fixadas
 
-- [ ] **Entregar a história:** Como desenvolvedor, quero uma base Next.js tipada que qualquer execução reproduza.
+- [x] **Entregar a história:** Como desenvolvedor, quero uma base Next.js tipada que qualquer execução reproduza.
 
 **Depende de:** US-00-01. **Skills:** B0 + K01, K02, K06.
 
-- [ ] **RED:** Testar schema de env e rejeição de segredo público/ambiente inválido antes de usá-lo no runtime.
-- [ ] Gerar scaffold em diretório temporário e copiar sem sobrescrever PRD nem .git; usar src/, App Router, aliases e tokens Tailwind.
-- [ ] Concluir PRE-02 selecionando Node 24 para o projeto; fixar Node, pnpm e dependências aprovadas; criar lockfile, .npmrc save-exact e .env.example sem valores reais; testar CT-57/58 para os modos de integração.
-- [ ] Criar scripts lint/typecheck/build, gitignore de segredos, traces, dumps e estados autenticados; importar server-only nos módulos privados.
-- [ ] **GREEN/REFACTOR:** executar CT-40; env:check; lint; typecheck; build; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar schema de env e rejeição de segredo público/ambiente inválido antes de usá-lo no runtime.
+- [x] Gerar scaffold em diretório temporário e copiar sem sobrescrever PRD nem .git; usar src/, App Router, aliases e tokens Tailwind.
+- [x] Concluir PRE-02 selecionando Node 24 para o projeto; fixar Node, pnpm e dependências aprovadas; criar lockfile, .npmrc save-exact e .env.example sem valores reais; testar CT-57/58 para os modos de integração.
+- [x] Criar scripts lint/typecheck/build, gitignore de segredos, traces, dumps e estados autenticados; importar server-only nos módulos privados.
+- [x] **GREEN/REFACTOR:** executar CT-40; env:check; lint; typecheck; build; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Uma instalação com lockfile seguida de build funciona sem fazer chamadas a dados bancários e sem chaves reais na build.
 
