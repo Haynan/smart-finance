@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.1 · **Estado:** Sprints 00 e 01 integradas (PRs #1/#2); Sprint 02 aprovada na revisão Astra, aguardando CI e integração. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.1 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 liberada. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
