@@ -16,18 +16,19 @@
 - Supabase PostgreSQL/Auth/Storage e SQL/RPC/RLS, sem ORM. Dinheiro em `bigint` de centavos; DTOs em strings; não usar ponto flutuante para cálculos.
 - `pnpm verify` é a verificação local/CI. Consultar `package.json` para os comandos disponíveis na história atual. Nada depende de credenciais cloud para a Sprint 00.
 - Scripts de banco operam apenas na stack local deste projeto. Não parar containers de outros projetos; não usar reset remoto, prune global ou `down -v`.
-- Tabelas financeiras e autenticação de produto pertencem à Sprint 01; não antecipar funcionalidades.
+- Criar tabelas e funcionalidades por história do PRD; não antecipar o modelo inteiro.
 
 ## Skills, Git e progresso
 
 - Reutilizar skills instaladas, conforme `docs/SKILLS.md`; não copiar TDD/Ponytail para o repositório. Documentar conflitos preservando os requisitos e as instruções superiores.
 - Trabalhar por história; branch `codex/…`; commits convencionais em português brasileiro com o ID da história. Não fazer push, merge ou deploy por inferência.
+- O proprietário autorizou seguir todas as sprints, com PR e merge após validação. Antes de cada PR, congelar o candidato e aguardar parecer de subagente **read-only GPT-6 Astra, xhigh**; corrigir achados e obter aprovação antes de integrar e avançar. Essa autorização não inclui produção nem contas bancárias pessoais.
 - Marcar `[x]` no PRD/progresso somente após validação real; testes ausentes, bloqueados ou não executados permanecem pendentes.
 - Ao encerrar: informar história, mudanças, comandos/resultados, limitações e próxima história liberada. Não estimar prazos ou duração de sprints.
 
 ## Retomada
 
-Ler este arquivo, PRD, progresso e diff. Não recriar scaffold, banco ou fixtures sem inspeção. A implementação da Sprint 00 foi autorizada pelo proprietário em 06/11/2026; a restrição anterior de editar somente o PRD se referia à revisão documental já encerrada.
+Ler este arquivo, PRD, progresso e diff. Não recriar scaffold, banco ou fixtures sem inspeção. A restrição anterior de editar somente o PRD se referia à revisão documental já encerrada. Se uma intervenção manual impedir continuar, pausar o objetivo conforme pedido explícito e orientar o proprietário.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

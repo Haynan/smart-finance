@@ -1,0 +1,29 @@
+import { expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+
+it('US-01-05: resultado tipado e log não expõem payload nem erros SQL', async () => {
+  expect(existsSync('src/server/commands/result.ts')).toBe(true);
+  const { parseResult, commandLog } = await import('../../src/server/commands/result');
+  const id = '11111111-1111-4111-8111-111111111111';
+  const success = {
+    ok: true as const,
+    data: { name: 'Nome privado' },
+    version: 2,
+    correlationId: id,
+  };
+  expect(parseResult(success)).toEqual(success);
+  expect(commandLog(success)).toEqual({ event: 'household.rename', ok: true, correlationId: id });
+  const bad = parseResult({ message: 'SQL secreto', stack: 'token-secreto' });
+  expect(bad).toMatchObject({ ok: false, code: 'PROVIDER_UNAVAILABLE' });
+  expect(JSON.stringify(commandLog(bad))).not.toMatch(/secreto|privado/);
+  expect(
+    commandLog(
+      parseResult({
+        ok: false,
+        code: 'VERSION_CONFLICT',
+        message: 'Recarregue.',
+        correlationId: id,
+      }),
+    ),
+  ).toEqual({ event: 'household.rename', ok: false, code: 'VERSION_CONFLICT', correlationId: id });
+});

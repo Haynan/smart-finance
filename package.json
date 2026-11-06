@@ -30,6 +30,8 @@
     "verify": "pnpm env:check && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:bootstrap && pnpm test:coverage && pnpm test:db && pnpm test:e2e && pnpm build && pnpm test:security"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.0",
     "next": "16.4.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",

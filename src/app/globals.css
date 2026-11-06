@@ -61,3 +61,54 @@ p {
   outline: 3px solid var(--primary);
   outline-offset: 4px;
 }
+form {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+button,
+input:not([type='checkbox']),
+select {
+  min-height: 2.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  max-width: 100%;
+}
+button {
+  background: var(--primary);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 0.25rem 0;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+}
+input[type='checkbox'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+a {
+  color: var(--primary);
+  text-underline-offset: 0.2em;
+}
+code {
+  overflow-wrap: anywhere;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+[role='alert'] {
+  color: var(--destructive);
+}

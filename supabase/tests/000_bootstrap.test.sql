@@ -4,7 +4,7 @@ select plan(5);
 select is(current_database(), 'postgres', 'Banco local esperado');
 select has_schema('auth', 'Supabase Auth disponível');
 select is((select count(*)::integer from auth.users where email in ('a@example.test','b@example.test','externo@example.test')), 3, 'Três identidades sintéticas sem pessoas reais');
-select is((select count(*)::integer from pg_tables where schemaname = 'public'), 0, 'Nenhuma tabela financeira antecipada antes da Sprint 01');
+select is((select count(*)::integer from pg_tables where schemaname = 'public' and not rowsecurity), 0, 'Nenhuma tabela pública sem RLS');
 set local role anon;
 select throws_ok('select email from auth.users', '42501', null, 'Anon não lê identidades privadas');
 reset role;

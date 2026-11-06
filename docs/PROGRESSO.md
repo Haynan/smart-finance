@@ -1,6 +1,6 @@
 # Progresso
 
-Escopo autorizado: Sprint 00, Node 24, ambiente local e dados sintéticos. Nenhuma conexão pessoal ou produção autorizada.
+Escopo autorizado: todas as sprints do PRD, com TDD/Ponytail full, revisão independente por sprint e acompanhamento da PR até merge. Node 24, ambiente local e dados sintéticos; nenhuma conexão bancária pessoal ou produção autorizada.
 
 | História | Estado    | Evidência / próximo passo                                                           |
 | -------- | --------- | ----------------------------------------------------------------------------------- |
@@ -11,6 +11,10 @@ Escopo autorizado: Sprint 00, Node 24, ambiente local e dados sintéticos. Nenhu
 
 G0 aprovado: Node 24, banco local, testes e reset protegido. GS: sem credenciais da aplicação de desenvolvimento; não bloqueia Sprint 00. G1/G2: posteriores e não autorizados.
 
-Sprint 00 concluída. Próxima história liberada: **US-01-01** (aguarda solicitação de início da Sprint 01). Manter cada cenário futuro pendente até a história própria; fixtures E01–E06 disponíveis não significam cálculos/fluxos financeiros já implementados.
+Sprint 00 integrada em [PR #1](https://github.com/Haynan/smart-finance/pull/1), commit `96f1685`. CI do head `2803ece` aprovado: run `42226456938` (PR) e `42226449670` (push). Manter cada cenário futuro pendente até a história própria; fixtures E01–E06 disponíveis não significam cálculos/fluxos financeiros já implementados.
 
-Política atual de navegador: somente Chromium no CI/local, por decisão do proprietário em 06/11/2026. Os contadores com 6 E2E da tabela registram a entrega inicial; a redução foi validada com 2 E2E/axe e 6 contratos bootstrap. Acompanhar PR #1 até o merge desta alteração; Sprint 01 continua não iniciada.
+Política atual de navegador: somente Chromium no CI/local, por decisão do proprietário em 06/11/2026. Os contadores com 6 E2E da tabela registram a entrega inicial; a redução foi validada com 2 E2E/axe e 6 contratos bootstrap.
+
+Sprint 01 em validação na branch `codex/sprint-01-identidade`: US-01-01–05 implementadas; checkboxes principais aguardam verify integral e parecer Astra read-only xhigh. Não abrir PR nem iniciar Sprint 02 antes desse parecer e das correções necessárias.
+
+Google real: NOT_RUN, depende de PRE-11–13; o PRD permite testes locais sem esse provedor. GS/Pluggy: ainda sem credenciais externas, não bloqueia Sprint 01. G1/G2 continuam dependendo das preparações próprias e não autorizam automaticamente produção.

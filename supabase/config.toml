@@ -26,7 +26,11 @@ openai_api_key = ""
 [auth]
 enabled = true
 site_url = "http://127.0.0.1:3000"
-enable_signup = false
+enable_signup = true
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/private/before_user_created"
 
 [auth.email]
 enabled = true

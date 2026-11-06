@@ -71,7 +71,7 @@ export function runDatabase(command, env = process.env, extraArgs = []) {
           [
             'APP_ENV=local',
             'PLUGGY_MODE=mock',
-            'APP_BASE_URL=http://localhost:3000',
+            'APP_BASE_URL=http://127.0.0.1:3000',
             `NEXT_PUBLIC_SUPABASE_URL=${status.API_URL}`,
             `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${status.PUBLISHABLE_KEY}`,
             `SUPABASE_SECRET_KEY=${status.SECRET_KEY}`,
@@ -94,7 +94,7 @@ export function runDatabase(command, env = process.env, extraArgs = []) {
       mkdirSync('src/server/db', { recursive: true });
       writeFileSync(
         'src/server/db/database.types.ts',
-        cli(['gen', 'types', 'typescript', '--schema', 'public']),
+        cli(['gen', 'types', 'typescript', '--schema', 'public']).replace(/[\t ]+$/gm, ''),
       );
       console.log('Tipos gerados a partir do banco local.');
       break;

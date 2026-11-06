@@ -9,17 +9,33 @@ Node é selecionado por projeto; `pnpm node --version` deve mostrar 24.22.2. Usa
 ## Banco e segurança
 
 - `pnpm db:reset:local` apaga/recria apenas o banco sintético desta stack. Confirmar o contexto antes de executar. Guards recusam preview/produção, DATABASE_URL remota, porta/banco diferentes, referência remota e argumentos extras.
-- `pnpm db:types` gera tipos locais; `pnpm test:db` executa pgTAP e reverte as alterações dos testes. O schema público permanece vazio até a Sprint 01.
+- `pnpm db:types` gera tipos locais; `pnpm test:db` executa pgTAP e reverte suas alterações. A Sprint 01 contém identidade, auditoria e comandos iniciais com RLS; tabelas financeiras são incrementais.
 - Não executar prune global, `down -v`, scripts de outros projetos ou CLI com --remote. Não conectar este diretório a projeto remoto nesta fase.
 - Para parar a stack sem apagar volumes: `pnpm exec supabase stop` neste diretório. Não passar --no-backup. Fechar o dev server com Ctrl+C.
 - `.env.local` não é versionado nem incluído em artefatos. Seu conteúdo nesta sprint é exclusivamente local; não reutilizar essas chaves em produção. Guardar futuros segredos sandbox localmente, sem enviar na conversa.
-- Configuração local sem signup público, Google real, OpenAI, Analytics, Edge Runtime, Realtime ou vector. Identidades A/B/externa são fictícias; não há login financeiro no app ainda.
+- Cadastro filtrado pelo hook `private.before_user_created`: somente Google e e-mail exato habilitado; demais entradas falham fechadas. Google real ainda não está configurado. TOTP local habilitado; sem OpenAI, Analytics, Edge Runtime, Realtime ou vector.
 
 ## Validação e problemas
 
 Executar `pnpm verify` com a stack ativa. Falha interrompe as etapas seguintes. Em erro, preservar saída sem segredos, corrigir a causa e repetir os checks afetados. Uma falha CI gera somente relatórios sintéticos com retenção de três dias.
 
 Scripts recusam remote antes de executar a CLI. Se `.env.local` já existir com configuração incompatível, corrigir seus nomes/ambiente local sem imprimir valores. Não sobrescrever um arquivo existente automaticamente.
+
+Alterações em `supabase/config.toml` exigem `pnpm exec supabase stop --project-id smart-finance` seguido de `pnpm db:start`, sem `--no-backup`. Um reset do banco não aplica sozinho configurações do container Auth. Usar o mesmo origin `http://127.0.0.1:3000` no navegador e APP_BASE_URL; o logout recusa Origin diferente.
+
+## Identidade e recuperação
+
+Inicialização administrativa idempotente: executar `private.initialize_household(id, nome, emailA, emailB)` como administrador do banco, fora da API pública. IDs/e-mails vêm da preparação administrativa; os fixtures locais usam somente example.test. Repetir com a mesma dupla não duplica; trocar a dupla exige operação administrativa revisada, nunca formulário de usuário. O trigger usa essa allowlist, não household_id do perfil. Aceite de visibilidade grava versão, ator e evento; despesa pessoal continua compartilhada.
+
+Para habilitar Google fora dos testes, concluir PRE-11–13: configurar cliente OAuth de desenvolvimento no Google e provedor Supabase, callback exato do Supabase, origins/redirects da aplicação, allowlist das duas identidades e consentimento de teste. Não colocar segredo Google em NEXT_PUBLIC. Validar ambos os usuários e rejeição do terceiro, mantendo dados financeiros sintéticos. Essa prova externa permanece NOT_RUN.
+
+TOTP usa as APIs oficiais de enrolamento/challenge/verify. AAL1 só permite configuração mínima; finanças/comandos e arquivos exigem AAL2 também no banco. Para trocar autenticador, confirmar o atual, cadastrar e confirmar o substituto e só então remover o antigo. Cancelar o cadastro remove o fator pendente. A aplicação não oferece remoção do único fator confirmado.
+
+Recuperação de perda do autenticador é administrativa: validar a identidade por canal previamente combinado e conferência humana, abrir registro protegido com motivo, operador, usuário e referência de atendimento. Não aceitar apenas um e-mail recebido como autorização. No Dashboard Supabase, administrador com MFA remove o fator perdido e revoga sessões/refresh tokens; conferir registro administrativo do Auth e anotar referência e resultado no atendimento protegido. Não registrar segredo TOTP, QR ou tokens. O usuário faz novo Google login e cadastra/confirma novo TOTP; provar que AAL1 continua sem finanças. JWTs já emitidos podem durar até a expiração; em incidente, desabilitar a identidade na allowlist até completar a recuperação, pois membership/RLS consultam essa revogação a cada chamada. Reativação é outra operação registrada. Nunca gerar códigos de recuperação fictícios nem desabilitar RLS/AAL para recuperar acesso.
+
+O E2E usa senha exclusivamente dos fixtures locais no runner e limpa fatores somente do UUID fixo da fixture B, com chave local e guard de host/projeto. Não há esse caminho de login no produto. Não usar o runner contra ambientes remotos. pgTAP testa em transações revertidas; E2E deixa alterações sintéticas auditadas e tolera reexecução.
+
+Bucket financial-evidence é privado, leitura filtrada por família/AAL2 e limite 5 MiB com PDF/JPEG/PNG. Upload permanece negado até a história de anexos validar entidade, MIME e hash.
 
 ## Etapas futuras
 
