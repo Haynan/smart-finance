@@ -32,3 +32,9 @@ Fontes consultadas nesta sprint: [Next.js instalação](https://nextjs.org/docs/
 - O verify executa build antes da inspeção de segurança para analisar os bundles realmente produzidos; unidade e integração executam juntas em test:coverage. E2E inclui axe nos três browsers; test:a11y permite execução isolada.
 - `pnpm audit`: 1 moderada, nenhuma alta/crítica. [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) em minimatch 10.2.6 via typescript-eslint/typescript-estree, apenas ferramenta de desenvolvimento. O ataque exige padrão glob controlado pelo atacante com optimizationLevel >= 2; não há esse caminho na aplicação, que não importa minimatch. Não forçar upgrade transitivo de major incompatível. Acompanhar atualização do conjunto Next/ESLint; registro não é declaração de que o pacote esteja corrigido.
 - A validação do workflow nesta sprint é local/estrutural. A execução remota GitHub Actions só poderá ser atestada após push; nenhum push/deploy foi solicitado ou realizado.
+
+## US-00-02 — arquivos gerados no primeiro dev server
+
+- Next 16.4.5 acrescenta seu bloco oficial de orientações ao AGENTS.md ao iniciar dev. O bloco foi preservado e versionado, junto às regras próprias, sem alterar defaults da plataforma.
+- next-env.d.ts muda referências entre .next/types e .next/dev/types. É saída gerada, agora ignorada e não rastreada; não manter diff recorrente no repositório. A regeneração foi comprovada removendo somente esse arquivo gerado e executando pnpm typecheck com sucesso.
+- Servidor provisório de build e servidor redundante foram encerrados; a entrega usa apenas um dev server na porta 3000 e a stack Supabase local.

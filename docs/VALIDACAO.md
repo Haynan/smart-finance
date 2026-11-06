@@ -44,3 +44,7 @@ Nenhuma evidência deste documento comprova integração Pluggy, login pessoal, 
 ## Limites do aceite
 
 Sprint 00 é fundação, não aceite dos fluxos financeiros futuros. Cobertura monetária implementada: CT-01/04 e invariantes do helper; exemplos E01–E06 foram preparados como fixtures, sem declarar todos os cenários funcionais aprovados. Não foram testados login Google, RLS financeiro, Pluggy externo, backup de produção, execução remota do CI ou deploy. Nada disso foi apresentado como concluído.
+
+### Conferência final de retomada
+
+`pnpm install --frozen-lockfile` aprovado após todos os ajustes de dependências. Declarações next-env.d.ts regeneradas por `pnpm typecheck` depois de remover somente a saída gerada; passaram a ser ignoradas, conforme documentação TypeScript do Next. Bloco oficial Next do AGENTS preservado. Verificações da aplicação permanecem as do verify integral; alteração final é de documentação/rastreamento de arquivos gerados.
