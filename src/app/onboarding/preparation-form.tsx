@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { onboardingFields, onboardingSteps } from '@/domain/onboarding';
@@ -40,6 +40,9 @@ export function PreparationForm({
     stepHeading.current?.focus();
   }, [step]);
   const form = useForm({ resolver: zodResolver(onboardingFields), defaultValues: initial });
+  function showInvalid(errors: FieldErrors<Fields>) {
+    setStep(errors.name ? 'profile' : errors.income || errors.period ? 'income' : 'cutoff');
+  }
   async function persist(next: Step) {
     if (sending.current) return { ok: false as const, message: 'Aguarde o envio atual.' };
     sending.current = true;
@@ -96,7 +99,7 @@ export function PreparationForm({
           void form.handleSubmit(async () => {
             const index = onboardingSteps.indexOf(step);
             await persist(onboardingSteps[Math.min(index + 1, onboardingSteps.length - 1)]);
-          })(event);
+          }, showInvalid)(event);
         }}
       >
         <fieldset className="form-fields" disabled={!form.formState.isReady || pending}>
@@ -180,7 +183,7 @@ export function PreparationForm({
                 };
                 await form.handleSubmit(async () => {
                   result = await persist('ready');
-                })();
+                }, showInvalid)();
                 return result;
               }}
             >

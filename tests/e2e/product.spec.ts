@@ -71,6 +71,17 @@ test('US-02-01: navegação desktop/mobile, teclado e retorno de foco', async ({
     if (width === 390 || width === 1440)
       await page.screenshot({ path: `test-results/sprint02-shell-${width}.png`, fullPage: true });
   }
+  await page.setViewportSize({ width: 713, height: 394 });
+  await more.click();
+  const menuBounds = await page.getByRole('dialog', { name: 'Mais opções' }).boundingBox();
+  expect(menuBounds!.y).toBeGreaterThanOrEqual(0);
+  expect(menuBounds!.y + menuBounds!.height).toBeLessThanOrEqual(394);
+  await page.getByRole('dialog').getByRole('link', { name: 'Configurações' }).focus();
+  await expect(
+    page.getByRole('dialog').getByRole('link', { name: 'Configurações' }),
+  ).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
   expect(
     (
       await new AxeBuilder({ page })

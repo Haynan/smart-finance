@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { OfflineContext } from './connectivity';
 
 function subscribe(change: () => void) {
   window.addEventListener('online', change);
@@ -42,7 +43,7 @@ export function PwaRuntime({ children }: { children: React.ReactNode }) {
     };
   }, []);
   return (
-    <>
+    <OfflineContext value={offline}>
       <div hidden={offline} inert={offline}>
         {children}
       </div>
@@ -62,6 +63,6 @@ export function PwaRuntime({ children }: { children: React.ReactNode }) {
           Instalação offline indisponível neste navegador. O acesso online continua disponível.
         </p>
       )}
-    </>
+    </OfflineContext>
   );
 }
