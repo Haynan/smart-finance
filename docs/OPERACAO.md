@@ -35,6 +35,10 @@ Recuperação de perda do autenticador é administrativa: validar a identidade p
 
 O E2E usa senha exclusivamente dos fixtures locais no runner e limpa fatores somente do UUID fixo da fixture B, com chave local e guard de host/projeto. Não há esse caminho de login no produto. Não usar o runner contra ambientes remotos. pgTAP testa em transações revertidas; E2E deixa alterações sintéticas auditadas e tolera reexecução.
 
+Não habilitar traces, screenshots ou vídeos automáticos em jornadas autenticadas: podem capturar sessão/QR/TOTP. Playwright está fixado com essas capturas desligadas e PLAYWRIGHT_NO_COPY_PROMPT para evitar snapshot textual de falha. `pnpm test:artifacts` testa a proteção com falha controlada e canário sintético; retorna sucesso somente se a falha esperada ocorrer sem reter segredo/JWT/mídia. Não imprime a saída potencialmente sensível do subprocesso. CI só retém resumos explicitamente permitidos; capturas manuais são feitas antes de exibir segredos.
+
+Cookies usam Secure quando o origin é HTTPS, SameSite=Lax e path=/; HTTP somente no desenvolvimento local. CSP por nonce requer renderização dinâmica de todas as páginas. A build de produção local mantém CSP sem unsafe-eval; OAuth Google externo precisa da prova PRE-11–13 para atestar o provedor real.
+
 Bucket financial-evidence é privado, leitura filtrada por família/AAL2 e limite 5 MiB com PDF/JPEG/PNG. Upload permanece negado até a história de anexos validar entidade, MIME e hash.
 
 ## Etapas futuras

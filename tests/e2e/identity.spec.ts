@@ -148,8 +148,13 @@ test('US-01-01/03: AAL1 → aceite → TOTP → AAL2 → logout @a11y', async ({
   await expect(page).toHaveURL(/\/app$/);
   await page.goto('/settings/security');
   await expect(page.getByRole('button', { name: /^Remover Autenticador/ })).toHaveCount(2);
+  await page.getByLabel('Autenticador', { exact: true }).selectOption({ label: oldFactorName! });
   await page.getByRole('button', { name: `Remover ${oldFactorName}`, exact: true }).click();
   await expect(page.getByRole('button', { name: /^Remover Autenticador/ })).toHaveCount(0);
+  await page.getByLabel('Código de seis dígitos').fill(totp(replacementSecret));
+  await page.getByRole('button', { name: 'Confirmar segundo fator' }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto('/settings/security');
   const currentHousehold = (await verified.from('households').select('name').single()).data!;
   await page.getByLabel('Nome', { exact: true }).fill(currentHousehold.name + ' editado');
   await page.getByLabel('Motivo da alteração').fill('Ajuste pela interface');
@@ -169,3 +174,32 @@ test('US-01-01/03: AAL1 → aceite → TOTP → AAL2 → logout @a11y', async ({
   expect(pageErrors).toBe(0);
   await clearFixtureMfa();
 });
+
+if (process.env.AUTH_ARTIFACT_PROBE === '1') {
+  test('CT-40: falha controlada enquanto o segredo está visível', async ({ page, context }) => {
+    await clearFixtureMfa();
+    await localSession(context);
+    await page.route('**/auth/v1/factors', async (route) => {
+      await route.fulfill({
+        json: {
+          id: '99999999-9999-4999-8999-999999999999',
+          type: 'totp',
+          totp: {
+            secret: process.env.AUTH_ARTIFACT_CANARY,
+            qr_code:
+              'data:image/svg+xml,' +
+              encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>',
+              ),
+            uri: 'otpauth://totp/synthetic',
+          },
+        },
+      });
+    });
+    await page.goto('/settings/security');
+    await page.getByRole('button', { name: 'Cadastrar autenticador', exact: true }).click();
+    await expect(page.getByTestId('totp-secret')).toBeVisible();
+    console.info('AUTH_ARTIFACT_PROBE_EXPOSED');
+    expect(false, 'Falha sintética esperada para verificar privacidade de artefatos').toBe(true);
+  });
+}

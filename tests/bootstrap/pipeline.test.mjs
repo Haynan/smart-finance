@@ -35,12 +35,18 @@ test('US-00-04: CI exige verificações, congela dependências e não publica', 
     'test:bootstrap',
     'test:coverage',
     'test:db',
+    'test:artifacts',
     'test:e2e',
     'build',
     'test:security',
   ]) {
     assert.ok(scripts.verify?.includes(`pnpm ${command}`), `verify não executa ${command}`);
   }
+  assert.doesNotMatch(
+    workflow,
+    /^\s+(?:playwright-report\/|test-results\/)\s*$/m,
+    'CI não publica diagnósticos brutos de autenticação',
+  );
 });
 
 test('US-00-04 / CT-40: verificador rejeita segredo em bundle', async () => {

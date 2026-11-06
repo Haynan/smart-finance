@@ -12,6 +12,7 @@ export default defineConfig({
       include: [
         'src/domain/**/*.ts',
         'src/lib/env/schema.ts',
+        'src/lib/auth/cookies.ts',
         'src/server/auth/policy.ts',
         'src/server/commands/result.ts',
       ],

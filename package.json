@@ -25,9 +25,10 @@
     "db:reset:local": "node --env-file-if-exists=.env.local scripts/local-database.mjs reset",
     "db:types": "node --env-file-if-exists=.env.local scripts/local-database.mjs types",
     "test:e2e": "playwright test",
+    "test:artifacts": "node --env-file-if-exists=.env.local scripts/check-auth-artifacts.mjs",
     "test:a11y": "playwright test --grep @a11y",
     "test:security": "node --env-file-if-exists=.env.local scripts/check-security.mjs && pnpm audit --audit-level=high",
-    "verify": "pnpm env:check && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:bootstrap && pnpm test:coverage && pnpm test:db && pnpm test:e2e && pnpm build && pnpm test:security"
+    "verify": "pnpm env:check && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:bootstrap && pnpm test:coverage && pnpm test:db && pnpm test:artifacts && pnpm test:e2e && pnpm build && pnpm test:security"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

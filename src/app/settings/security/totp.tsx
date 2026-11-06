@@ -106,7 +106,9 @@ export function Mfa() {
     await operate(async () => {
       const { error } = await client.auth.mfa.unenroll({ factorId: id });
       if (error) throw error;
-      setFactors(factors.filter((f) => f.id !== id));
+      const remaining = factors.filter((f) => f.id !== id);
+      setFactors(remaining);
+      if (selected === id) setSelected(remaining[0]?.id ?? '');
     });
   }
   if (loading) return <p role="status">Carregando segurança…</p>;
