@@ -37,6 +37,8 @@ O E2E usa senha exclusivamente dos fixtures locais no runner e limpa fatores som
 
 Não habilitar traces, screenshots ou vídeos automáticos em jornadas autenticadas: podem capturar sessão/QR/TOTP. Playwright está fixado com essas capturas desligadas e PLAYWRIGHT_NO_COPY_PROMPT para evitar snapshot textual de falha. `pnpm test:artifacts` testa a proteção com falha controlada e canário sintético; retorna sucesso somente se a falha esperada ocorrer sem reter segredo/JWT/mídia. Não imprime a saída potencialmente sensível do subprocesso. CI só retém resumos explicitamente permitidos; capturas manuais são feitas antes de exibir segredos.
 
+A flag cobre somente o snapshot de fallback: assertions de elementos/URL podem gerar seu próprio contexto. Por isso, a chave TOTP não entra no texto/atributos da página; permanece em memória e só é copiada por botão explícito, com confirmação acessível. O QR continua como imagem. O teste de artefatos cobre falhas booleanas, de elemento e de URL; o resumo seguro fica em coverage/auth-artifacts-check.json e sobrevive à limpeza do output E2E. Não adicionar chave textual à interface ou fazer assertions que imprimam seu valor.
+
 Cookies usam Secure quando o origin é HTTPS, SameSite=Lax e path=/; HTTP somente no desenvolvimento local. CSP por nonce requer renderização dinâmica de todas as páginas. A build de produção local mantém CSP sem unsafe-eval; OAuth Google externo precisa da prova PRE-11–13 para atestar o provedor real.
 
 Bucket financial-evidence é privado, leitura filtrada por família/AAL2 e limite 5 MiB com PDF/JPEG/PNG. Upload permanece negado até a história de anexos validar entidade, MIME e hash.

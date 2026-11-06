@@ -18,6 +18,7 @@ export function Mfa() {
   const [error, setError] = useState('');
   const [code, setCode] = useState('');
   const [selected, setSelected] = useState('');
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -72,6 +73,7 @@ export function Mfa() {
         secret: result.data.totp.secret,
       });
       setCode('');
+      setCopied(false);
     });
   }
   async function cancel() {
@@ -82,6 +84,15 @@ export function Mfa() {
       setEnrollment(null);
       setCode('');
     });
+  }
+  async function copySecret() {
+    if (!enrollment) return;
+    try {
+      await navigator.clipboard.writeText(enrollment.secret);
+      setCopied(true);
+    } catch {
+      setError('Não foi possível copiar a chave. Use o QR ou acesse em HTTPS.');
+    }
   }
   async function verify(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,8 +135,8 @@ export function Mfa() {
       {enrollment && (
         <>
           <p>
-            Escaneie o QR com seu autenticador ou digite a chave. Ela é exibida somente durante este
-            cadastro.
+            Escaneie o QR com seu autenticador ou copie a chave para cadastro manual. A chave fica
+            disponível somente durante este cadastro.
           </p>
           <Image
             unoptimized
@@ -134,9 +145,10 @@ export function Mfa() {
             width={240}
             height={240}
           />
-          <p>
-            Chave do autenticador: <code data-testid="totp-secret">{enrollment.secret}</code>
-          </p>
+          <button type="button" data-testid="totp-copy" onClick={copySecret} disabled={busy}>
+            Copiar chave para cadastro manual
+          </button>
+          {copied && <p role="status">Chave copiada. Cole no seu autenticador.</p>}
           <button type="button" onClick={cancel} disabled={busy}>
             Cancelar cadastro
           </button>

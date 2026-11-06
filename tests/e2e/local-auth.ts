@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { createHmac } from 'node:crypto';
@@ -8,6 +8,17 @@ import { assertLocalDatabase } from '../../scripts/local-database.mjs';
 
 if (existsSync('.env.local')) loadEnvFile('.env.local');
 assertLocalDatabase(process.env);
+
+export async function copyEnrollment(page: Page, context: BrowserContext) {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin: 'http://127.0.0.1:3000',
+  });
+  await page.getByRole('button', { name: 'Copiar chave para cadastro manual' }).click();
+  await page.getByText('Chave copiada. Cole no seu autenticador.', { exact: true }).waitFor();
+  const secret = await page.evaluate(() => navigator.clipboard.readText());
+  if (!secret) throw new Error('A cópia da chave não foi concluída.');
+  return secret;
+}
 
 export async function clearFixtureMfa() {
   const admin = createClient(

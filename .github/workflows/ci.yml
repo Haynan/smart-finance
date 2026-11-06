@@ -39,6 +39,6 @@ jobs:
           name: testes-sinteticos
           path: |
             coverage/coverage-summary.json
-            test-results/auth-artifacts-check.json
+            coverage/auth-artifacts-check.json
           retention-days: 3
           if-no-files-found: ignore

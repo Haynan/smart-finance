@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { localSession, totp, clearFixtureMfa, browserSession } from './local-auth';
+import { localSession, totp, clearFixtureMfa, browserSession, copyEnrollment } from './local-auth';
 import AxeBuilder from '@axe-core/playwright';
 import { createClient } from '@supabase/supabase-js';
 
@@ -84,12 +84,12 @@ test('US-01-01/03: AAL1 → aceite → TOTP → AAL2 → logout @a11y', async ({
     status: enrollResponse.status(),
     code: (await enrollResponse.json()).code,
   }).toMatchObject({ status: 200 });
-  await expect(page.getByTestId('totp-secret')).toBeVisible();
+  await expect(page.getByTestId('totp-copy')).toBeVisible();
   expect(pageErrors).toBe(0);
   await page.getByRole('button', { name: 'Cancelar cadastro' }).click();
-  await expect(page.getByTestId('totp-secret')).toHaveCount(0);
+  await expect(page.getByTestId('totp-copy')).toHaveCount(0);
   await page.getByRole('button', { name: 'Cadastrar autenticador', exact: true }).click();
-  const secret = await page.getByTestId('totp-secret').innerText();
+  const secret = await copyEnrollment(page, context);
   expect(
     (
       await new AxeBuilder({ page })
@@ -141,7 +141,7 @@ test('US-01-01/03: AAL1 → aceite → TOTP → AAL2 → logout @a11y', async ({
     .first()
     .textContent();
   await page.getByRole('button', { name: 'Cadastrar substituto' }).click();
-  const replacementSecret = await page.getByTestId('totp-secret').innerText();
+  const replacementSecret = await copyEnrollment(page, context);
   const replacementCode = totp(replacementSecret);
   await page.getByLabel('Código de seis dígitos').fill(replacementCode);
   await page.getByRole('button', { name: 'Confirmar segundo fator' }).click();
@@ -198,8 +198,17 @@ if (process.env.AUTH_ARTIFACT_PROBE === '1') {
     });
     await page.goto('/settings/security');
     await page.getByRole('button', { name: 'Cadastrar autenticador', exact: true }).click();
-    await expect(page.getByTestId('totp-secret')).toBeVisible();
+    await expect(page.getByTestId('totp-copy')).toBeVisible();
+    const copied = await copyEnrollment(page, context);
+    expect(copied === process.env.AUTH_ARTIFACT_CANARY).toBe(true);
+    expect((await page.locator('body').innerText()).includes(copied)).toBe(false);
     console.info('AUTH_ARTIFACT_PROBE_EXPOSED');
+    if (process.env.AUTH_ARTIFACT_CASE === 'locator')
+      await expect(page.getByRole('alert', { name: 'inexistente-ct40' })).toBeVisible({
+        timeout: 100,
+      });
+    if (process.env.AUTH_ARTIFACT_CASE === 'url')
+      await expect(page).toHaveURL(/\/pagina-inexistente$/, { timeout: 100 });
     expect(false, 'Falha sintética esperada para verificar privacidade de artefatos').toBe(true);
   });
 }

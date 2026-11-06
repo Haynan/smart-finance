@@ -89,3 +89,11 @@ GPT-6 Astra xhigh, somente leitura, retornou **CHANGES_REQUESTED** para `d1589f6
 - `pnpm verify` integral novamente exit 0: **6 bootstrap, 18 Vitest, 56 pgTAP, prova de privacidade e 5 E2E Chromium/axe**, lint/tipos/formato/build/segurança. Cobertura ampliada para cookies: 98% linhas, 92,53% branches; 100% no helper de cookies.
 - Build de produção local iniciada com `pnpm start`, sem deploy; resposta /login 200 com CSP e sem unsafe-eval. **5/5 E2E Chromium aprovados também nessa build**, incluindo enrolamento/troca/challenge TOTP e comando da interface. Servidor dev anterior encerrado após conferir propriedade dos processos; nenhuma outra stack afetada.
 - Aguardando novo parecer Astra sobre o candidato corrigido antes da PR.
+
+### Segunda revisão — contexto de assertions
+
+Astra retornou **CHANGES_REQUESTED** para `b42c9e9`: cookies, seleção e CSP resolvidos; permaneceu P1 porque assertions de locator/URL têm caminho próprio de ariaSnapshot, fora da flag de fallback. A prova booleana inicial não cobria esse caminho.
+
+RED: ampliada a prova para boolean, locator e URL contra a build anterior, o verificador detectou segredo retido. GREEN: removida a chave textual do DOM; segredo fica somente em memória, copiado por botão com confirmação acessível. O runner verifica a cópia sem imprimir seu conteúdo. A prova dos três tipos de falha passou sem segredo/JWT/mídia em arquivos e logs; o probe usa canário sintético e QR vazio, não dados de pessoas. A flag de fallback continua como defesa adicional; não é apresentada como proteção de todos os snapshots. CI mantém apenas coverage-summary.json/auth-artifacts-check.json.
+
+Build local refeita e reiniciada. `pnpm test:artifacts` e **5/5 E2E Chromium/axe** aprovados também em produção local com o fluxo de cópia, seguido de typecheck/lint/formato aprovados. Nenhum deploy. Candidato será reapresentado ao Astra antes de qualquer PR.
