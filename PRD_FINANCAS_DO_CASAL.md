@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 validada localmente após corrigir os três achados Astra de 7013536. PR/CI/merge aguardam aprovação do novo candidato. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); histórias da Sprint 03 validadas, com Astra APPROVED para b499177 após corrigir os três achados anteriores. A integração exige CI aprovado na PR; consultar o resultado no GitHub. Sprint 04 aguarda novo pedido. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.

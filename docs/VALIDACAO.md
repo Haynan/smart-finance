@@ -321,3 +321,9 @@ QA da nova reversão no build otimizado em **1440×900 e 360×800**: Tab/Enter, 
 Na repetição do lote de navegação, o teste GET revelou corrida: a URL já mudara, mas a asserção seguinte ainda encontrava o botão do documento anterior. A prova agora aguarda a navegação GET terminar em load antes de alternar a ocultação novamente, sem sleeps ou relaxamento das asserções. **Três repetições consecutivas passaram** após a correção, sem erro de stream nesse lote. Código da aplicação permanece o mesmo do verify completo e QA otimizado acima; somente a sincronização desse teste foi alterada depois.
 
 US-03-01–05 validadas localmente. Os três achados Astra receberam correção e regressão; **nova revisão independente continua pendente**, sem PR/push antes de APPROVED. CT-09/27/32 integrais continuam nas histórias indicadas na matriz acima, sem antecipação de escopo. Nenhuma conta pessoal, credencial externa ou produção usada; nenhuma intervenção manual necessária.
+
+## Gate independente da Sprint 03 — APPROVED
+
+GPT-6 Astra xhigh read-only aprovou **b499177c2077afad9eb3e8ec9e7898a9d0aa5b7f**, range completo desde **34f31e09f640052d61ba7d7fae016c9d6394b7c4**. Os três achados estão resolvidos, sem novos achados acionáveis. Revisor conferiu autorizações, conservação, versões, idempotência, snapshots e integração com saldo inicial; consulta adicional READ ONLY verificou **6.076 combinações monetárias sem divergências**. Não reexecutou suítes nem QA; distinguiu suas verificações das evidências locais registradas acima. Árvore limpa e diff check aprovados.
+
+Este registro posterior altera somente documentação, sem código, testes, configuração ou migração. Entrega autorizada por PR após CI aprovado no head, merge com SHA esperado e conferência da árvore/CI pós-merge. Os resultados externos ficam na PR e nos checks do GitHub; o gate não presume sucesso futuro. A Sprint 04 aguarda novo pedido. Nenhum leitor de tela será usado sem nova solicitação explícita.
