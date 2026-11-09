@@ -83,8 +83,10 @@ test('US-02-01 / revisão Astra: filtro do histórico envia a ocultação atual'
     );
     await expect(page.locator('form.history-filters input[name="ocultar"]')).toHaveValue('1');
     await page.getByLabel('Ordenação').selectOption('desc');
-    await page.getByRole('button', { name: 'Filtrar histórico' }).click();
-    await expect(page).toHaveURL(/ordem=desc/);
+    await Promise.all([
+      page.waitForURL(/ordem=desc/, { waitUntil: 'load' }),
+      page.getByRole('button', { name: 'Filtrar histórico' }).click(),
+    ]);
     await expect(page).toHaveURL(/ocultar=1/);
     await expect(page.getByRole('button', { name: 'Mostrar valores' })).toHaveAttribute(
       'aria-pressed',
@@ -97,8 +99,10 @@ test('US-02-01 / revisão Astra: filtro do histórico envia a ocultação atual'
     );
     await expect(page.locator('form.history-filters input[name="ocultar"]')).toHaveValue('0');
     await page.getByLabel('Ordenação').selectOption('asc');
-    await page.getByRole('button', { name: 'Filtrar histórico' }).click();
-    await expect(page).toHaveURL(/ordem=asc/);
+    await Promise.all([
+      page.waitForURL(/ordem=asc/, { waitUntil: 'load' }),
+      page.getByRole('button', { name: 'Filtrar histórico' }).click(),
+    ]);
     await expect(page).not.toHaveURL(/ocultar=1/);
     await expect(page.getByRole('button', { name: 'Ocultar valores' })).toHaveAttribute(
       'aria-pressed',

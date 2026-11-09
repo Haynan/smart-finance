@@ -54,7 +54,11 @@ export function PaymentSummary({
           </div>
         ))}
       </dl>
-      <h4>Responsabilidade financiada neste pagamento</h4>
+      <h4>
+        {status === 'PROVISIONAL'
+          ? 'Responsabilidade projetada neste pagamento'
+          : 'Responsabilidade financiada neste pagamento'}
+      </h4>
       <ul className="purchase-components">
         {value.allocations.map((item) => (
           <li key={item.obligationId}>
@@ -95,7 +99,10 @@ export function PaymentSummary({
         consumo.
       </p>
       {status === 'PROVISIONAL' && (
-        <p>Estes valores são provisórios e não alteram o saldo confirmado.</p>
+        <p>
+          Estas projeções não alteram o saldo confirmado e podem mudar conforme os pagamentos
+          ativos.
+        </p>
       )}
       {status === 'REVERSED' && (
         <p>

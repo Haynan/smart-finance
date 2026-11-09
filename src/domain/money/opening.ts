@@ -1,14 +1,11 @@
 import { z } from 'zod';
 import { civilDate } from '../dates/civil';
 import { incomeSchema } from './income';
+import { creditPairSchema } from './contributions';
 
-const signed = z.string().regex(/^(0|-?[1-9]\d{0,14})$/);
-const pair = z.tuple([signed, signed]);
 export const openingPayloadSchema = z.object({
   date: civilDate,
-  credits: pair.refine(([a, b]) => BigInt(a) + BigInt(b) === 0n, {
-    when: ({ value }) => pair.safeParse(value).success,
-  }),
+  credits: creditPairSchema,
 });
 export const openingSchema = openingPayloadSchema.extend({
   id: z.uuid(),

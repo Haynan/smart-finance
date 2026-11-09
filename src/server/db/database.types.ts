@@ -279,13 +279,7 @@ isOneToOne: false
                     "basis": string,"cents": string | null,"financed_a": string | null,"financed_b": string | null,"household_id": string,"id": string,"obligation_id": string,"payment_id": string,"payment_version": number
                   }
                   ComputedFields: never
-                  Insert: {
-                           "basis"?: string | null,"cents"?: never,"financed_a"?: never,"financed_b"?: never,"household_id"?: string | null,"id"?: string | null,"obligation_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
-                         }
-                        Update: {
-                           "basis"?: string | null,"cents"?: never,"financed_a"?: never,"financed_b"?: never,"household_id"?: string | null,"id"?: string | null,"obligation_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
-                         }
-                        Relationships: [
+                  Relationships: [
 
                   ]
                 },"payment_contributions_read": {
@@ -321,13 +315,7 @@ isOneToOne: false
                     "confirmed": string | null,"household_id": string,"member_id": string,"provisional": string | null
                   }
                   ComputedFields: never
-                  Insert: {
-                           "confirmed"?: never,"household_id"?: string | null,"member_id"?: string | null,"provisional"?: never
-                         }
-                        Update: {
-                           "confirmed"?: never,"household_id"?: string | null,"member_id"?: string | null,"provisional"?: never
-                         }
-                        Relationships: [
+                  Relationships: [
                     {
       foreignKeyName: "household_members_household_id_fkey"
       columns: ["household_id"]
@@ -402,6 +390,9 @@ isOneToOne: false
 "preview_payment":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"preview_payment_reversal":
+{ Args: { "p_date": string,"p_id": string,"p_version": number }; Returns: Json
+                           },
 "propose_opening_balance":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -418,7 +409,7 @@ isOneToOne: false
 { Args: { "p_date": string,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "reverse_payment":
-{ Args: { "p_date": string,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json
+{ Args: { "p_date": string,"p_id": string,"p_key": string,"p_preview"?: Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "save_onboarding":
 { Args: { "p_cutoff"?: string,"p_income"?: string,"p_key"?: string,"p_name": string,"p_period"?: string,"p_step"?: string,"p_version"?: number }; Returns: Json

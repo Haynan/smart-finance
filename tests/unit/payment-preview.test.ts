@@ -26,6 +26,26 @@ const plan = {
   credits: ['24000', '-24000'],
 };
 
+it('US-03-05: prévia de reversão separa deltas confirmados e provisórios de soma zero', async () => {
+  const { reversalPreviewSchema } = await import('@/domain/money/payments');
+  const preview = {
+    id: plan.transactionId,
+    date: plan.date,
+    version: 1,
+    status: 'PROVISIONAL',
+    members,
+    confirmedDelta: ['0', '0'],
+    provisionalDelta: ['-1', '1'],
+  };
+  expect(reversalPreviewSchema.parse(preview)).toEqual(preview);
+  expect(
+    reversalPreviewSchema.safeParse({ ...preview, provisionalDelta: ['0', '1'] }).success,
+  ).toBe(false);
+  expect(reversalPreviewSchema.safeParse({ ...preview, confirmedDelta: [0, '0'] }).success).toBe(
+    false,
+  );
+});
+
 it('US-03-05: prévia de pagamento confere os cálculos SQL com o núcleo TS', async () => {
   const { validatePaymentPreview, buildPaymentBreakdown } = await import('@/domain/money/payments');
   expect(validatePaymentPreview(plan)).toEqual(plan);

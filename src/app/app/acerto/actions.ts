@@ -5,6 +5,8 @@ import {
   paymentPayloadSchema,
   paymentPreviewSchema,
   validatePaymentPreview,
+  reversalPreviewSchema,
+  type ReversalPreview,
   type PaymentPreview,
 } from '@/domain/money/payments';
 import { civilDate } from '@/domain/dates/civil';
@@ -68,7 +70,12 @@ export async function recordPayment(input: unknown): Promise<CommandResult<{ id:
 }
 export async function reversePayment(input: unknown): Promise<CommandResult<{ id: string }>> {
   const parsed = envelope
-    .extend({ id: z.uuid(), date: civilDate, version: z.number().int().positive() })
+    .extend({
+      id: z.uuid(),
+      date: civilDate,
+      version: z.number().int().positive(),
+      preview: reversalPreviewSchema,
+    })
     .safeParse(input);
   let result: CommandResult<{ id: string }>;
   if (!parsed.success)
@@ -81,19 +88,51 @@ export async function reversePayment(input: unknown): Promise<CommandResult<{ id
   else
     try {
       const { client } = await requireAccess();
-      const { id, date, version, key, reason } = parsed.data;
+      const { id, date, version, key, reason, preview } = parsed.data;
       const response = await client.rpc('reverse_payment', {
         p_id: id,
         p_date: date,
         p_version: version,
         p_key: key,
         p_reason: reason,
+        p_preview: preview,
       });
       result = parseResult(response.error ? null : response.data, created);
     } catch {
       result = parseResult(null, created);
     }
   console.info(JSON.stringify(commandLog(result, 'payment.reverse')));
+  return result;
+}
+
+export async function previewPaymentReversal(
+  input: unknown,
+): Promise<CommandResult<ReversalPreview>> {
+  const parsed = z
+    .object({ id: z.uuid(), date: civilDate, version: z.number().int().positive() })
+    .safeParse(input);
+  let result: CommandResult<ReversalPreview>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise a data e a origem da reversão.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const { client } = await requireAccess();
+      const { id, date, version } = parsed.data;
+      const response = await client.rpc('preview_payment_reversal', {
+        p_id: id,
+        p_date: date,
+        p_version: version,
+      });
+      result = parseResult(response.error ? null : response.data, reversalPreviewSchema);
+    } catch {
+      result = parseResult(null, reversalPreviewSchema);
+    }
+  console.info(JSON.stringify(commandLog(result, 'payment.reversal_preview')));
   return result;
 }
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { civilDate } from '../dates/civil';
 import { incomeSchema } from './income';
-import { contributionCredits, fundedResponsibility } from './contributions';
+import { contributionCredits, fundedResponsibility, creditPairSchema } from './contributions';
 
 const cents = incomeSchema.shape.cents;
 const positive = cents.refine((value) => value !== '0');
@@ -42,11 +42,18 @@ export const paymentPreviewSchema = breakdownSchema.extend({
     )
     .min(1)
     .max(100),
-  credits: z.tuple([
-    z.string().regex(/^(0|-?[1-9]\d{0,14})$/),
-    z.string().regex(/^(0|-?[1-9]\d{0,14})$/),
-  ]),
+  credits: creditPairSchema,
 });
+export const reversalPreviewSchema = z.object({
+  id: z.uuid(),
+  date: civilDate,
+  version: z.number().int().positive(),
+  status: z.enum(['PROVISIONAL', 'CONFIRMED']),
+  members: paymentPreviewSchema.shape.members,
+  confirmedDelta: creditPairSchema,
+  provisionalDelta: creditPairSchema,
+});
+export type ReversalPreview = z.infer<typeof reversalPreviewSchema>;
 export type PaymentPreview = z.infer<typeof paymentPreviewSchema>;
 export function buildPaymentBreakdown(input: unknown) {
   const value = breakdownSchema.parse(input);

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { allocate } from './allocate';
 
+const signed = z.string().regex(/^(0|-?[1-9]\d{0,14})$/);
+const credits = z.tuple([signed, signed]);
+export const creditPairSchema = credits.refine(([a, b]) => BigInt(a) + BigInt(b) === 0n, {
+  when: ({ value }) => credits.safeParse(value).success,
+});
+
 export const fundingStageSchema = z.enum([
   'CASH_PURCHASE',
   'OWN_CARD_PURCHASE',

@@ -5,14 +5,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { reversalFields } from '@/domain/payment-fields';
-import { reverseAllocation } from '@/domain/money/calculations';
 import { formatCivil } from '@/domain/dates/civil';
-import type { PaymentBreakdown } from '@/domain/money/payments';
+import type { PaymentBreakdown, ReversalPreview } from '@/domain/money/payments';
 import { MoneyValue, CivilDateField } from '@/components/financial-fields';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { HiddenValues } from '@/components/privacy';
 import { visibilityHref } from '@/domain/navigation';
-import { reversePayment } from './actions';
+import { reversePayment, previewPaymentReversal } from './actions';
 
 export function ReversalEditor({
   id,
@@ -35,14 +34,15 @@ export function ReversalEditor({
   const hidden = useContext(HiddenValues);
   const [key] = useState(() => crypto.randomUUID());
   const sending = useRef(false);
-  const [review, setReview] = useState<z.output<typeof reversalFields> | null>(null);
+  const [review, setReview] = useState<
+    (z.output<typeof reversalFields> & { preview: ReversalPreview }) | null
+  >(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
   const form = useForm<z.input<typeof reversalFields>, unknown, z.output<typeof reversalFields>>({
     resolver: zodResolver(reversalFields),
     defaultValues: { date: formatCivil(value.date), reason: '' },
   });
-  const inverse = reverseAllocation([BigInt(value.credits[0]), BigInt(value.credits[1])]).map(
-    String,
-  );
   const errors = form.formState.errors;
   return (
     <section>
@@ -55,7 +55,11 @@ export function ReversalEditor({
         inert={hidden}
         onSubmit={(event) => event.preventDefault()}
       >
-        <fieldset className="form-fields purchase-editor" disabled={!form.formState.isReady}>
+        {error && <p role="alert">{error}</p>}
+        <fieldset
+          className="form-fields purchase-editor"
+          disabled={!form.formState.isReady || pending}
+        >
           <CivilDateField
             id="reversal-date"
             label="Data da reversão no acerto"
@@ -79,14 +83,33 @@ export function ReversalEditor({
             triggerLabel="Revisar reversão"
             title="Reverter conciliação do pagamento"
             beforeOpen={async () => {
-              if (!(await form.trigger(undefined, { shouldFocus: true }))) return false;
-              setReview(reversalFields.parse(form.getValues()));
-              return true;
+              if (sending.current || !(await form.trigger(undefined, { shouldFocus: true })))
+                return false;
+              sending.current = true;
+              setPending(true);
+              setError('');
+              try {
+                const fields = reversalFields.parse(form.getValues());
+                const result = await previewPaymentReversal({ id, version, date: fields.date });
+                if (!result.ok) {
+                  setError(result.message);
+                  return false;
+                }
+                setReview({ ...fields, preview: result.data });
+                return true;
+              } catch {
+                setError('Não foi possível revisar a reversão. Seus campos foram preservados.');
+                return false;
+              } finally {
+                sending.current = false;
+                setPending(false);
+              }
             }}
             onConfirm={async () => {
               if (sending.current || !review)
                 return { ok: false, message: 'Revise a reversão antes de confirmar.' };
               sending.current = true;
+              setPending(true);
               try {
                 const result = await reversePayment({ id, version, key, ...review });
                 if (result.ok)
@@ -100,27 +123,37 @@ export function ReversalEditor({
                 };
               } finally {
                 sending.current = false;
+                setPending(false);
               }
             }}
           >
             <p>A reversão preserva o movimento de caixa e os registros originais.</p>
             <p>
               {provisional
-                ? 'Retira somente o efeito provisório.'
-                : 'Anula estes créditos pelo snapshot original, sem consultar a renda atual.'}
+                ? 'Mantém o confirmado e recompõe as projeções dos pagamentos restantes.'
+                : 'Anula o crédito pelo snapshot original e recompõe as projeções restantes.'}
             </p>
-            <dl className="purchase-totals">
-              {inverse.map((cents, index) => (
-                <div key={index}>
-                  <dt>
-                    Variação no crédito {provisional ? 'provisório ' : ''}de {names[index]}
-                  </dt>
-                  <dd>
-                    <MoneyValue cents={cents} />
-                  </dd>
-                </div>
+            {review &&
+              [
+                { label: 'Variação no crédito confirmado', values: review.preview.confirmedDelta },
+                {
+                  label: 'Variação na projeção provisória',
+                  values: review.preview.provisionalDelta,
+                },
+              ].map(({ label, values }) => (
+                <dl key={label} className="purchase-totals">
+                  {values.map((cents, index) => (
+                    <div key={index}>
+                      <dt>
+                        {label} de {names[index]}
+                      </dt>
+                      <dd>
+                        <MoneyValue cents={cents} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               ))}
-            </dl>
           </FinancialConfirmation>
         </fieldset>
       </form>

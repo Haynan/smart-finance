@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em correção após Astra CHANGES_REQUESTED de 7013536. US-03-03/05 reabertas; PR/CI/merge aguardam novo candidato aprovado. QA simplificado para uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 validada localmente após corrigir os três achados Astra de 7013536. PR/CI/merge aguardam aprovação do novo candidato. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -1451,7 +1451,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-03-03 — Componentes e responsabilidade
 
-- [ ] **Entregar a história:** Como integrante, quero dividir uma compra em partes pessoais e compartilhadas.
+- [x] **Entregar a história:** Como integrante, quero dividir uma compra em partes pessoais e compartilhadas.
 
 **Depende de:** US-03-01, US-03-02. **Skills:** B0 + K03, K06.
 
@@ -1459,7 +1459,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Criar commitments/obligations/componentes/shares mínimos com FKs e invariantes.
 - [x] Implementar PERSONAL_A/B, INCOME_RATIO, HALF, CUSTOM_PERCENT e CUSTOM_AMOUNT.
 - [x] Criar editor com prévia, validação e snapshot; valor de consumo separado da quitação.
-- [ ] **GREEN/REFACTOR:** executar CT-01, CT-04, CT-47; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-01, CT-04, CT-47; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Uma compra pode combinar responsabilidades; qualquer diferença de um centavo impede confirmação.
 
@@ -1481,7 +1481,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-03-05 — Motor de contribuição e acerto
 
-- [ ] **Entregar a história:** Como casal, queremos saber quem adiantou dinheiro sem cobrar antes do pagamento.
+- [x] **Entregar a história:** Como casal, queremos saber quem adiantou dinheiro sem cobrar antes do pagamento.
 
 **Depende de:** US-03-03, US-01-05. **Skills:** B0 + K03, K07.
 
@@ -1489,7 +1489,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Implementar payments, contributions, allocations e settlement_postings com comandos atômicos.
 - [x] Implementar bases únicas de acerto para dinheiro, cartão e financiamento; deduplicar por origem.
 - [x] Separar confirmado/provisório e saldo inicial explícito; permitir reversão auditável.
-- [ ] **GREEN/REFACTOR:** executar CT-09, CT-27, CT-32, CT-37, CT-53, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-09, CT-27, CT-32, CT-37, CT-53, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** E01 resulta em 430; fontes financiadas não geram dois adiantamentos; pagar em partes conserva resultado.
 
