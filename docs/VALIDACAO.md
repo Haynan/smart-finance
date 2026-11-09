@@ -297,3 +297,13 @@ QA final no build otimizado: **1440×900 e 360×800**, Tab/Enter, cancelamento c
 | CT-54               | Retry retorna resultado/evento único; outra carga com a mesma chave retorna conflito                           | Aprovado para os comandos desta camada                          |
 
 **US-03-01–05 validadas localmente**, respeitando a introdução progressiva de CTs do §11.1. Nenhum cenário integral futuro foi aprovado por mock. Gate da Sprint 03 ainda pendente: congelar candidato, aguardar Astra read-only xhigh e corrigir achados antes de PR/CI/merge. A Sprint 04 aguarda novo pedido. Google/Pluggy externos, contas pessoais e produção continuam NOT_RUN; não há dependência manual para concluir a entrega local desta sprint.
+
+## Revisão Astra de 7013536 — CHANGES_REQUESTED
+
+Revisão independente read-only GPT-6 Astra xhigh do range completo desde 34f31e0 encontrou três lacunas não cobertas pela suíte anterior: provisórios BANK calculados isoladamente, ocultação perdida nos links/recarga e paginação perdida no detalhe de compra. A delimitação CT-09/27/32 está compatível com §11.1. US-03-03/05 foram reabertas; nenhum push/PR foi feito.
+
+**Achados 2/3 — correções de navegação:** RED determinístico confirmou href sem ocultar=1 depois de ocultar valores e detalhe de compra sem pagina=2. Outro RED mostrou o filtro GET do histórico descartando a preferência. A ocultação continua usando History API sem navegação RSC; PrivateLink e os quatro redirecionamentos de gravação agora aplicam a preferência atual, e o campo GET usa o mesmo contexto. O shell deriva a preferência da URL. Listagem/detalhe da compra transportam a página validada no retorno.
+
+**GREEN focado:** dez E2E afetados passaram no lote de navegação/pagamentos/shell/histórico; o caso GET, após aguardar a mudança efetiva do controle/hidden input, também passou. Aguardar o heading de destino antes de recarregar evita cancelar a navegação que o próprio teste disparou. As provas cobrem valores escondidos no histórico após recarga, mostrar novamente, filtro GET nos dois sentidos, salvar após revelar uma tela inicialmente oculta e retorno real à página 2 com mais de 20 compras. **85 Vitest/29 arquivos** e cobertura aprovados, dinheiro/datas 100%; tipos/lint focados conferidos. Nova verificação completa e aprovação Astra continuam pendentes após corrigir o achado monetário.
+
+**Achado 1 ainda pendente:** para obrigação de dois centavos 50/50, dois relatos de um centavo pagos por A precisam projetar o mesmo +1/-1 de um relato de dois centavos. Projeção deve respeitar o limite do conjunto ativo e reagir a alteração/reversão, sem permitir que provisórios alterem responsabilidade ou ledger confirmado. Essa correção não foi declarada concluída pelas provas de navegação.

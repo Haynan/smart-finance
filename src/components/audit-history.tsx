@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { DataTable } from './data-table';
 import type { Tables } from '@/server/db/database.types';
 import { auditActions } from '@/domain/audit';

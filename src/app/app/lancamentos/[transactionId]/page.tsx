@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';

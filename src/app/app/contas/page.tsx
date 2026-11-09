@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
 import { CollectionState } from '@/components/collection-state';

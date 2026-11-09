@@ -7,3 +7,11 @@ export function shellQuery(input: Record<string, string | string[] | undefined>)
   if (input.ocultar === '1') search.set('ocultar', '1');
   return search.toString();
 }
+
+export function visibilityHref(href: string, hidden: boolean) {
+  if (!/^\/app(?:\/|[?#]|$)/.test(href)) return href;
+  const url = new URL(href, 'https://local.invalid');
+  if (hidden) url.searchParams.set('ocultar', '1');
+  else url.searchParams.delete('ocultar');
+  return `${url.pathname}${url.search}${url.hash}`;
+}

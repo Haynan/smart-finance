@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';

@@ -14,6 +14,7 @@ import { formatPeriod } from '@/domain/dates/civil';
 import { MoneyField, CivilDateField } from '@/components/financial-fields';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { HiddenValues } from '@/components/privacy';
+import { visibilityHref } from '@/domain/navigation';
 import { PurchaseSummary, responsibilityLabels } from '@/components/purchase-summary';
 import { previewCommitment, createCommitment } from '../actions';
 
@@ -269,7 +270,10 @@ export function PurchaseEditor({
               setPending(true);
               try {
                 const result = await createCommitment({ ...review, key });
-                if (result.ok) router.push(`/app/compromissos/${result.data.id}?${shell}`);
+                if (result.ok)
+                  router.push(
+                    visibilityHref(`/app/compromissos/${result.data.id}?${shell}`, hidden),
+                  );
                 return result;
               } catch {
                 return {

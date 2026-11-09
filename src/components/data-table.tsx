@@ -1,6 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { tableFeatures, useTable, type ColumnDef } from '@tanstack/react-table';
 import { CollectionState } from './collection-state';
 

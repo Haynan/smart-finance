@@ -12,6 +12,7 @@ import { CivilDateField, MoneyField } from '@/components/financial-fields';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { PaymentSummary } from '@/components/payment-summary';
 import { HiddenValues } from '@/components/privacy';
+import { visibilityHref } from '@/domain/navigation';
 import { previewPayment, recordPayment } from './actions';
 
 export function PaymentEditor({
@@ -160,7 +161,10 @@ export function PaymentEditor({
               setPending(true);
               try {
                 const result = await recordPayment({ ...review, key });
-                if (result.ok) router.push(`/app/acerto/pagamentos/${result.data.id}?${shell}`);
+                if (result.ok)
+                  router.push(
+                    visibilityHref(`/app/acerto/pagamentos/${result.data.id}?${shell}`, hidden),
+                  );
                 return result;
               } catch {
                 return {

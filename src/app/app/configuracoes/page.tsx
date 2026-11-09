@@ -1,9 +1,10 @@
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
 import { auditActions, auditHref, auditQuery } from '@/domain/audit';
 import { AuditHistory } from '@/components/audit-history';
 import { CollectionState } from '@/components/collection-state';
+import { VisibilityField } from '@/components/privacy';
 
 export default async function Settings({
   searchParams,
@@ -23,7 +24,7 @@ export default async function Settings({
     .range((query.page - 1) * 5, query.page * 5 - 1);
   if (!error && count !== null && query.page > Math.max(1, Math.ceil(count / 5)))
     redirect(auditHref(query, Math.max(1, Math.ceil(count / 5))));
-  const shell = [...new URLSearchParams(query.shell)];
+  const shell = [...new URLSearchParams(query.shell)].filter(([name]) => name !== 'ocultar');
   return (
     <section>
       <h2>Histórico de alterações</h2>
@@ -41,6 +42,7 @@ export default async function Settings({
         limitam este histórico.
       </p>
       <form method="get" className="history-filters">
+        <VisibilityField />
         {shell.map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}

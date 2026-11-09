@@ -11,6 +11,7 @@ import type { PaymentBreakdown } from '@/domain/money/payments';
 import { MoneyValue, CivilDateField } from '@/components/financial-fields';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { HiddenValues } from '@/components/privacy';
+import { visibilityHref } from '@/domain/navigation';
 import { reversePayment } from './actions';
 
 export function ReversalEditor({
@@ -88,7 +89,8 @@ export function ReversalEditor({
               sending.current = true;
               try {
                 const result = await reversePayment({ id, version, key, ...review });
-                if (result.ok) router.push(`/app/lancamentos/${transactionId}?${shell}`);
+                if (result.ok)
+                  router.push(visibilityHref(`/app/lancamentos/${transactionId}?${shell}`, hidden));
                 return result;
               } catch {
                 return {

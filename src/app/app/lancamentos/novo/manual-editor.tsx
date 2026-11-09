@@ -11,6 +11,7 @@ import type { ManualCatalog } from '@/server/manual-catalog';
 import { MoneyField, CivilDateField } from '@/components/financial-fields';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { HiddenValues } from '@/components/privacy';
+import { visibilityHref } from '@/domain/navigation';
 import { ManualSummary, economicLabels } from '@/components/manual-summary';
 import { PurchaseSummary } from '@/components/purchase-summary';
 import { recordManualEntry } from '../../contas/actions';
@@ -221,7 +222,10 @@ export function ManualEditor({
               sending.current = true;
               try {
                 const result = await recordManualEntry({ ...review, key });
-                if (result.ok) router.push(`/app/lancamentos/${result.data.id}?${shell}`);
+                if (result.ok)
+                  router.push(
+                    visibilityHref(`/app/lancamentos/${result.data.id}?${shell}`, hidden),
+                  );
                 return result;
               } catch {
                 return {

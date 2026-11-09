@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { privatePage } from '@/server/auth/access';
 import { incomeBasisSchema, incomePeriod, incomeSchema } from '@/domain/money/income';
 import { formatPeriod } from '@/domain/dates/civil';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
 import { incomePeriod } from '@/domain/money/income';
@@ -67,7 +67,10 @@ export default async function Purchases({
                 <h3>{record.description}</h3>
                 <p>Vencimento {formatCivil(record.due_date)}</p>
                 <MoneyValue cents={record.total} />
-                <Link className="action-link" href={`/app/compromissos/${record.id}?${filters}`}>
+                <Link
+                  className="action-link"
+                  href={`/app/compromissos/${record.id}?${filters}&pagina=${page}`}
+                >
                   Ver compra<span className="sr-only">: {record.description}</span>
                 </Link>
               </li>

@@ -186,7 +186,8 @@ test('US-03-05: banco permanece provisório e detalhe/histórico/painel distingu
   context,
 }) => {
   const { client, members, transactionId, baseline } = await paymentFixture(context, 'BANK');
-  await page.goto(`/app/lancamentos/${transactionId}?periodo=2044-03`);
+  await page.goto(`/app/lancamentos/${transactionId}?periodo=2044-03&ocultar=1`);
+  await page.getByRole('button', { name: 'Mostrar valores' }).click();
   await expect(
     page.getByText('Banco informado permanece provisório até evidência bancária.'),
   ).toBeVisible();
@@ -198,6 +199,7 @@ test('US-03-05: banco permanece provisório e detalhe/histórico/painel distingu
   await expect(page.getByTestId('payment-summary').filter({ visible: true })).toContainText(
     'Provisório',
   );
+  await expect(page).not.toHaveURL(/ocultar=1/);
   await page.goto(`${page.url()}&pagina=2`);
   await expect(page.getByRole('link', { name: 'Ver acerto do casal' })).toHaveAttribute(
     'href',
