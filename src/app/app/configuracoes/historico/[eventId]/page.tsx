@@ -19,6 +19,8 @@ import {
   type PaymentBreakdown,
 } from '@/domain/money/payments';
 import { PaymentSummary } from '@/components/payment-summary';
+import { openingSchema } from '@/domain/money/opening';
+import { OpeningSummary } from '@/components/opening-summary';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -66,6 +68,7 @@ export default async function AuditDetail({
       payment = null;
     }
   const paymentState = z.object({ status: paymentStatusSchema }).safeParse(changes.after);
+  const opening = openingSchema.safeParse(changes.after);
   const reversal = z
     .object({
       date: civilDate,
@@ -82,7 +85,8 @@ export default async function AuditDetail({
     data.action === 'income.confirm' ||
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
-    data.action.startsWith('payment.')
+    data.action.startsWith('payment.') ||
+    data.action.startsWith('opening.')
       ? await client
           .from('household_members')
           .select('id,profiles!household_members_user_id_fkey(display_name)')
@@ -190,6 +194,38 @@ export default async function AuditDetail({
           <ManualSummary entry={manual.data} catalog={catalog} />
         ) : (
           <p role="alert">Não foi possível ler o movimento desta alteração.</p>
+        )
+      ) : data.action.startsWith('opening.') ? (
+        opening.success ? (
+          <>
+            <OpeningSummary
+              value={opening.data}
+              status={opening.data.status}
+              names={
+                opening.data.members.map(
+                  (id) =>
+                    people?.data?.find((m) => m.id === id)?.profiles.display_name ??
+                    'Integrante não disponível',
+                ) as [string, string]
+              }
+            />
+            <p>
+              Proposto por{' '}
+              {people?.data?.find((m) => m.id === opening.data.proposedBy)?.profiles.display_name ??
+                'Integrante não disponível'}
+              .
+              {opening.data.acceptedBy &&
+                ` Aceito por ${people?.data?.find((m) => m.id === opening.data.acceptedBy)?.profiles.display_name ?? 'Integrante não disponível'}.`}
+            </p>
+            {opening.data.status === 'REVERSED' && (
+              <p>
+                Reversão registrada em {formatCivil(opening.data.postingDate)}. O acordo original
+                permanece no histórico.
+              </p>
+            )}
+          </>
+        ) : (
+          <p role="alert">Não foi possível ler o saldo inicial desta alteração.</p>
         )
       ) : data.action === 'payment.record' ? (
         payment && paymentState.success ? (

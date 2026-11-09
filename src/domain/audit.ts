@@ -11,6 +11,9 @@ export const auditActions: Readonly<Record<string, string>> = {
   'transaction.manual': 'Movimento manual registrado',
   'payment.record': 'Pagamento registrado',
   'payment.reverse': 'Pagamento revertido',
+  'opening.propose': 'Saldo inicial proposto',
+  'opening.accept': 'Saldo inicial aceito',
+  'opening.reverse': 'Saldo inicial revertido',
 };
 export function auditQuery(input: Search) {
   const page =

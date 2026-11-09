@@ -260,6 +260,20 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"opening_balances_read": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"credit_a": string | null,"credit_b": string | null,"date": string,"household_id": string,"id": string,"member_a": string,"member_b": string,"posting_date": string,"proposed_by": string,"status": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string | null,"credit_a"?: never,"credit_b"?: never,"date"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"posting_date"?: string | null,"proposed_by"?: string | null,"status"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string | null,"credit_a"?: never,"credit_b"?: never,"date"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"posting_date"?: string | null,"proposed_by"?: string | null,"status"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
                 },"payment_allocations_read": {
                   Row: {
                     "basis": string,"cents": string | null,"financed_a": string | null,"financed_b": string | null,"household_id": string,"id": string,"obligation_id": string,"payment_id": string,"payment_version": number
@@ -324,14 +338,14 @@ isOneToOne: false
                   ]
                 },"settlement_postings_read": {
                   Row: {
-                    "cents": string | null,"household_id": string,"id": string,"kind": string,"member_id": string,"payment_id": string,"payment_version": number,"posting_date": string,"reverses": string | null
+                    "cents": string | null,"household_id": string,"id": string,"kind": string,"member_id": string,"opening_id": string | null,"opening_version": number | null,"payment_id": string | null,"payment_version": number | null,"posting_date": string,"reverses": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
+                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
                          }
                         Update: {
-                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
+                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
                          }
                         Relationships: [
 
@@ -367,7 +381,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_shared_policy":
+            "accept_opening_balance":
+{ Args: { "p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"accept_shared_policy":
 { Args: { "p_version": number }; Returns: undefined
                            },
 "create_category":
@@ -385,6 +402,9 @@ isOneToOne: false
 "preview_payment":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"propose_opening_balance":
+{ Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
                            },
@@ -393,6 +413,9 @@ isOneToOne: false
                            },
 "record_payment":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"reverse_opening_balance":
+{ Args: { "p_date": string,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "reverse_payment":
 { Args: { "p_date": string,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json

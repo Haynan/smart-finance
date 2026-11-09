@@ -9,6 +9,10 @@ import { shellQuery } from '@/domain/navigation';
 import { MoneyValue } from '@/components/financial-fields';
 import { CollectionState } from '@/components/collection-state';
 import { paymentStatusLabels } from '@/components/payment-summary';
+import { openingSchema } from '@/domain/money/opening';
+import { OpeningSummary } from '@/components/opening-summary';
+import { OpeningProposal } from './opening-proposal';
+import { OpeningDecision } from './opening-decision';
 
 const balancesSchema = z
   .array(
@@ -40,7 +44,7 @@ export default async function Settlement({
       ? Number(search.pagina)
       : 1;
   const href = (number: number) => `/app/acerto?${shell}&pagina=${number}`;
-  const [balances, people, payments] = await Promise.all([
+  const [balances, people, payments, opening] = await Promise.all([
     client
       .from('settlement_balances_read')
       .select('member_id,confirmed,provisional')
@@ -58,11 +62,39 @@ export default async function Settlement({
       .order('posting_date', { ascending: false })
       .order('id')
       .range((page - 1) * 20, page * 20 - 1),
+    client
+      .from('opening_balances_read')
+      .select('*')
+      .eq('household_id', membership.household_id)
+      .neq('status', 'REVERSED')
+      .maybeSingle(),
   ]);
   const last = Math.max(1, Math.ceil((payments.count ?? 0) / 20));
   if (!payments.error && payments.count !== null && page > last) redirect(href(last));
   const parsedBalances = balancesSchema.safeParse(balances.data),
     rows = rowsSchema.safeParse(payments.data);
+  const initial = opening.data
+    ? openingSchema.safeParse({
+        id: opening.data.id,
+        date: opening.data.date,
+        postingDate: opening.data.posting_date,
+        credits: [opening.data.credit_a, opening.data.credit_b],
+        members: [opening.data.member_a, opening.data.member_b],
+        proposedBy: opening.data.proposed_by,
+        acceptedBy: opening.data.accepted_by,
+        status: opening.data.status,
+        version: opening.data.version,
+      })
+    : null;
+  const openingNames = (
+    initial?.success
+      ? initial.data.members.map(
+          (id) =>
+            people.data?.find((m) => m.id === id)?.profiles.display_name ??
+            'Integrante não disponível',
+        )
+      : people.data?.map((m) => m.profiles.display_name)
+  ) as [string, string];
   return (
     <section>
       <h2>Acerto do casal</h2>
@@ -70,10 +102,44 @@ export default async function Settlement({
         Saldos e pagamentos acumulados de todos os períodos. Período e perspectiva do topo são
         preservados na navegação.
       </p>
-      <p>
-        Sem saldo anterior confirmado; estes valores abrangem apenas pagamentos registrados no
-        aplicativo.
-      </p>
+      {opening.error ||
+      people.error ||
+      people.data?.length !== 2 ||
+      (opening.data && !initial?.success) ? (
+        <CollectionState state="error" />
+      ) : initial?.success ? (
+        <section>
+          <OpeningSummary value={initial.data} status={initial.data.status} names={openingNames} />
+          <p>
+            Proposto por{' '}
+            {people.data.find((m) => m.id === initial.data.proposedBy)?.profiles.display_name ??
+              'Integrante não disponível'}
+            .
+            {initial.data.acceptedBy &&
+              ` Aceito por ${people.data.find((m) => m.id === initial.data.acceptedBy)?.profiles.display_name ?? 'Integrante não disponível'}.`}
+          </p>
+          {initial.data.status === 'PENDING' &&
+            initial.data.proposedBy !== membership.member_id && (
+              <OpeningDecision
+                key={`${initial.data.id}:${initial.data.version}:ACCEPT`}
+                mode="ACCEPT"
+                entry={initial.data}
+                names={openingNames}
+              />
+            )}
+          <OpeningDecision
+            key={`${initial.data.id}:${initial.data.version}:REVERSE`}
+            mode="REVERSE"
+            entry={initial.data}
+            names={openingNames}
+          />
+        </section>
+      ) : (
+        <OpeningProposal names={openingNames} />
+      )}
+      <Link className="action-link" href={`/app/configuracoes?tipo=opening.propose&${shell}`}>
+        Histórico do saldo inicial
+      </Link>
       {balances.error ||
       people.error ||
       !parsedBalances.success ||

@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 
+it('US-03-05: histórico filtra proposta, aceite e reversão do saldo inicial', async () => {
+  const { auditQuery } = await import('@/domain/audit');
+  for (const action of ['opening.propose', 'opening.accept', 'opening.reverse'])
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+});
+
 it('US-03-05: histórico filtra pagamentos e suas reversões', async () => {
   const { auditQuery } = await import('@/domain/audit');
   for (const action of ['payment.record', 'payment.reverse'])

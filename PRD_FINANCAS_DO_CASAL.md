@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em implementação, US-03-01–04 validadas. QA simplificado para uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); implementação local da Sprint 03 validada, aguardando revisão Astra, PR, CI e merge. QA simplificado para uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -1481,17 +1481,19 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-03-05 — Motor de contribuição e acerto
 
-- [ ] **Entregar a história:** Como casal, queremos saber quem adiantou dinheiro sem cobrar antes do pagamento.
+- [x] **Entregar a história:** Como casal, queremos saber quem adiantou dinheiro sem cobrar antes do pagamento.
 
 **Depende de:** US-03-03, US-01-05. **Skills:** B0 + K03, K07.
 
 - [x] **RED:** Escrever E01/E06 e propriedades de soma zero, pagamento parcial cumulativo e reversão.
 - [x] Implementar payments, contributions, allocations e settlement_postings com comandos atômicos.
-- [ ] Implementar bases únicas de acerto para dinheiro, cartão e financiamento; deduplicar por origem.
-- [ ] Separar confirmado/provisório e saldo inicial explícito; permitir reversão auditável.
-- [ ] **GREEN/REFACTOR:** executar CT-09, CT-27, CT-32, CT-37, CT-53, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] Implementar bases únicas de acerto para dinheiro, cartão e financiamento; deduplicar por origem.
+- [x] Separar confirmado/provisório e saldo inicial explícito; permitir reversão auditável.
+- [x] **GREEN/REFACTOR:** executar CT-09, CT-27, CT-32, CT-37, CT-53, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** E01 resulta em 430; fontes financiadas não geram dois adiantamentos; pagar em partes conserva resultado.
+
+**Cobertura da fundação (§11.1):** matemática de bases elegíveis em TS/SQL; pagamento manual por origem única, contribuições e alocações cumulativas persistidas; espécie confirmada, banco provisório, reversão e saldo inicial bilateral com aceite do outro integrante. E01 persistido gera 430. CT-37/54 e os resíduos desta camada são exercitados com sessões/banco reais locais. CT-09 completo com reembolso conciliado depende da Sprint 10; CT-27 completo depende da US-06-03 e CT-32 completo da US-09-05. Esses cenários integrais permanecem pendentes no relatório de validação, sem aprovação por mock.
 
 **Saída da sprint:** todas as histórias US-03-xx concluídas com evidências; dependências e limitações operacionais registradas.
 
