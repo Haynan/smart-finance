@@ -22,9 +22,9 @@
 
 - Reutilizar skills instaladas, conforme `docs/SKILLS.md`; não copiar TDD/Ponytail para o repositório. Documentar conflitos preservando os requisitos e as instruções superiores.
 - Trabalhar por história; branch `codex/…`; commits convencionais em português brasileiro com o ID da história. Não fazer push, merge ou deploy por inferência.
-- O proprietário autorizou seguir todas as sprints, com PR e merge após validação. Antes de cada PR, congelar o candidato e aguardar parecer de subagente **read-only GPT-6 Astra, xhigh**; corrigir achados e obter aprovação antes de integrar e avançar. Essa autorização não inclui produção nem contas bancárias pessoais.
+- O objetivo ativo termina após concluir e integrar a **Sprint 03**, com PR e merge após validação. Antes da PR, congelar o candidato e aguardar parecer de subagente **read-only GPT-6 Astra, xhigh**; corrigir achados e obter aprovação antes de integrar. A Sprint 04 aguarda novo pedido. Essa autorização não inclui produção nem contas bancárias pessoais.
 - Marcar `[x]` no PRD/progresso somente após validação real; testes ausentes, bloqueados ou não executados permanecem pendentes.
-- Executar validações locais de interface/acessibilidade com o plugin Computador e os recursos instalados, incluindo teclado, zoom e leitor de tela. Não criar handoff obrigatório de QA para o proprietário; pedir intervenção somente quando houver dependência real de acesso, chaves, consentimento ou configuração externa. Preservar evidência honesta de cada verificação.
+- Aplicativo de uso pessoal: validar os fluxos afetados em Chromium, com teclado, foco e layout mobile legíveis. Usar Computador quando ajudar; não tornar zoom nativo, certificação WCAG ou leitor de tela gates por história. Por decisão do proprietário em 06/11/2026, não iniciar nem usar Narrador, NVDA ou outro leitor de tela, salvo nova solicitação explícita. Manter testes de cálculos, segurança e privacidade; pedir intervenção somente para dependências reais de acesso, chaves, consentimento ou configuração externa.
 - Ao encerrar: informar história, mudanças, comandos/resultados, limitações e próxima história liberada. Não estimar prazos ou duração de sprints.
 
 ## Retomada

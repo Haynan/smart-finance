@@ -1,18 +1,28 @@
+import { shellQuery } from './navigation';
 type Search = Record<string, string | string[] | undefined>;
+export const auditActions: Readonly<Record<string, string>> = {
+  'household.rename': 'Nome da família',
+  'sharing.accept': 'Aceite de compartilhamento',
+  'income.confirm': 'Renda confirmada',
+  'commitment.create': 'Compra registrada',
+  'account.create': 'Conta manual criada',
+  'category.create': 'Categoria criada',
+  'category.archive': 'Categoria arquivada / reativada',
+  'transaction.manual': 'Movimento manual registrado',
+  'payment.record': 'Pagamento registrado',
+  'payment.reverse': 'Pagamento revertido',
+  'opening.propose': 'Saldo inicial proposto',
+  'opening.accept': 'Saldo inicial aceito',
+  'opening.reverse': 'Saldo inicial revertido',
+};
 export function auditQuery(input: Search) {
   const page =
     typeof input.pagina === 'string' && /^[1-9]\d{0,4}$/.test(input.pagina)
       ? Number(input.pagina)
       : 1;
   const action =
-    input.tipo === 'household.rename' || input.tipo === 'sharing.accept' ? input.tipo : '';
-  const shell = new URLSearchParams();
-  if (typeof input.periodo === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(input.periodo))
-    shell.set('periodo', input.periodo);
-  if (input.perspectiva === 'casal' || input.perspectiva === 'a' || input.perspectiva === 'b')
-    shell.set('perspectiva', input.perspectiva);
-  if (input.ocultar === '1') shell.set('ocultar', '1');
-  return { page, action, ascending: input.ordem === 'asc', shell: shell.toString() };
+    typeof input.tipo === 'string' && Object.hasOwn(auditActions, input.tipo) ? input.tipo : '';
+  return { page, action, ascending: input.ordem === 'asc', shell: shellQuery(input) };
 }
 export function auditHref(query: ReturnType<typeof auditQuery>, page: number) {
   const search = new URLSearchParams(query.shell);

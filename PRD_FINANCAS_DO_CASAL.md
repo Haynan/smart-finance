@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.1 · **Estado:** Sprints 00 e 01 integradas (PRs #1/#2); Sprint 02 aprovada na revisão Astra, aguardando CI e integração. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); histórias da Sprint 03 validadas, com Astra APPROVED para b499177 após corrigir os três achados anteriores. A integração exige CI aprovado na PR; consultar o resultado no GitHub. Sprint 04 aguarda novo pedido. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -40,7 +40,7 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo atual:** o proprietário autorizou a execução sequencial de todas as sprints no repositório `Haynan/smart-finance`, com TDD/Ponytail full e PR/merge por sprint. Antes de cada PR, congelar o candidato e aguardar aprovação de subagente read-only GPT-6 Astra em esforço extra alto (`xhigh`); corrigir os achados antes de integrar e avançar. Se uma intervenção manual impedir continuar, pausar o objetivo e orientar o proprietário. A revisão anterior limitada ao PRD foi encerrada. Essa autorização não inclui contas pessoais nem publicação em produção. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+**Escopo atual:** o objetivo ativo atualizado pelo proprietário termina na conclusão e integração da **Sprint 03** no repositório `Haynan/smart-finance`, com TDD/Ponytail full e PR/merge após validação. Antes da PR, congelar o candidato e aguardar aprovação de subagente read-only GPT-6 Astra em esforço extra alto (`xhigh`); corrigir os achados antes de integrar. As demais sprints permanecem no backlog e aguardam novo pedido de execução. Se uma intervenção manual impedir continuar, pausar o objetivo e orientar o proprietário. A revisão anterior limitada ao PRD foi encerrada. Essa autorização não inclui contas pessoais nem publicação em produção. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -418,7 +418,7 @@ Os limites numéricos de densidade e a organização de telas a seguir são **de
 
 | ID | Regra obrigatória | Critério de reprovação |
 |---|---|---|
-| UX-01 | Meta WCAG 2.2 AA; contraste de texto normal ≥4,5:1; texto grande ≥3:1; componentes e foco ≥3:1 | Falha detectada e não corrigida; cor como único indicador |
+| UX-01 | Legibilidade para uso pessoal; usar como referência contraste de texto normal ≥4,5:1, texto grande ≥3:1, componentes e foco ≥3:1; sem certificação formal WCAG | Texto ilegível, foco invisível ou cor como único indicador |
 | UX-02 | Alvos interativos de pelo menos 44×44 CSS px; botões principais mobile com 48 px de altura | Botão financeiro difícil de tocar; ícone sobrepondo valor/texto |
 | UX-03 | Exibir estado da sincronização, origem dos dados, horário da última atualização e eventual atraso | “Tempo real” sem garantia; tela silenciosa diante de falha |
 | UX-04 | Máximo de quatro indicadores principais na primeira faixa da Visão geral; detalhes progressivos | Mural de métricas sem hierarquia; mais de dois gráficos simultâneos no resumo |
@@ -480,11 +480,11 @@ Nunca pré-selecionar “juros por atraso” só porque o pagamento ocorreu depo
 
 ### 6.7 Verificação visual
 
-Testar 360×800, 390×844, 768×1024 e 1440×900; incluir reflow equivalente a 320 CSS px e zoom de 200%. Executar Playwright e axe somente em **Chromium** na matriz padrão local e no CI, conforme decisão do proprietário em 06/11/2026. Firefox e WebKit não são requisitos desta fase; avaliar testes adicionais apenas diante de demanda concreta de compatibilidade. A ausência de rolagem horizontal da página é mandatória. Tabelas extensas podem ter área própria acessível de rolagem, mas o layout mobile deve priorizar cards.
+Para este aplicativo de uso pessoal, validar os fluxos alterados em 360×800 e 1440×900, com teclado, foco, rótulos e layout legíveis. Outros tamanhos e zoom são verificações pontuais quando houver um problema concreto, sem gate manual obrigatório por história. Executar Playwright e as verificações axe existentes somente em **Chromium** na matriz local/CI. Firefox e WebKit não são requisitos desta fase. Evitar rolagem horizontal da página; tabelas extensas podem ter área própria de rolagem, priorizando cards no mobile.
 
-Testes automáticos não comprovam toda a acessibilidade; executar também teclado e leitura com leitor de tela nos fluxos críticos. [S29]
+**Decisão do proprietário em 06/11/2026:** não usar Narrador, NVDA ou outro leitor de tela durante o desenvolvimento, salvo nova solicitação explícita. Testes de leitura por tecnologia assistiva e certificação WCAG não fazem parte do aceite deste sistema pessoal. Preservar a usabilidade básica e os testes já úteis, sem adicionar infraestrutura de acessibilidade sem demanda. Testes não executados permanecem identificados como tal; a retirada desse requisito não significa aprovação fictícia de leitura.
 
-O Codex deve realizar essas verificações locais com o plugin Computador e os recursos de acessibilidade disponíveis. Conforme orientação do proprietário, QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Registrar o que foi observado e suas limitações, sem substituir leitura real por uma árvore ARIA. A confirmação do proprietário pode complementar a evidência.
+O Codex deve aproveitar os testes locais e usar Computador quando útil. QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Esta simplificação não reduz a exatidão monetária, o isolamento das contas, a proteção de segredos ou a exigência de TDD e revisão Astra por sprint.
 
 ---
 
@@ -1133,7 +1133,7 @@ Snapshots não são suficientes para dinheiro. Asserções devem verificar valor
 | CT-39 | Sessão ausente, expirada, AAL1 e terceiro e-mail | Sem dados financeiros; fluxos de recuperação apropriados |
 | CT-40 | Secret em bundle/log/export/screenshot | Teste falha; publicação bloqueada |
 | CT-41 | Arquivo malformado, grande, formula CSV, MIME falso | Rejeição segura; nenhuma execução externa |
-| CT-42 | Teclado, leitor de tela e viewport 360 px | Fluxos acessíveis; sem cortes e sem sobreposição |
+| CT-42 | Teclado e viewport 360 px | Fluxos legíveis; foco identificável, sem cortes e sem sobreposição |
 | CT-43 | Backup exportado e restaurado | Mesmos totais, shares, vínculos, histórico e hashes de anexos |
 | CT-44 | Gravação concorrente de classificação | Conflito de versão; não sobrescrever em silêncio |
 | CT-45 | Metadata de conta conjunta sem pagador | Pedir atribuição; não inventar 50/50 |
@@ -1172,7 +1172,7 @@ História possui dependências concluídas, regra de negócio identificada, test
 - [ ] Migrations reproduzíveis, types atualizados e RLS testada quando aplicável.
 - [ ] Erros, estados vazios, loading, permissão e concorrência cobertos.
 - [ ] Revisão Ponytail: sem código morto, dependência desnecessária e abstração especulativa.
-- [ ] Verificação visual/acessibilidade das telas afetadas concluída.
+- [ ] Verificação de usabilidade das telas afetadas concluída conforme §6.7; sem gate de leitor de tela ou certificação formal.
 - [ ] Sem segredo/dado real em código, fixture, log e evidência.
 - [ ] Documentação e este checklist atualizados; limitação remanescente descrita.
 
@@ -1423,73 +1423,77 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-03-01 — Dinheiro, moeda e datas civis
 
-- [ ] **Entregar a história:** Como integrante, quero cálculos exatos e vencimentos corretos.
+- [x] **Entregar a história:** Como integrante, quero cálculos exatos e vencimentos corretos.
 
 **Depende de:** US-00-03. **Skills:** B0 + K03.
 
-- [ ] **RED:** Escrever propriedades de conservação, reversão, overflow e calendário dia 31.
-- [ ] Implementar conversão decimal/centavos, DTO string e formatação pt-BR.
-- [ ] Implementar distribuição por maiores restos, parcelas e datas ancoradas.
-- [ ] Rejeitar soma multimoeda e parsing ambíguo; preservar data bruta e semântica.
-- [ ] **GREEN/REFACTOR:** executar CT-04, CT-05, CT-06, CT-07, CT-49, CT-53; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Escrever propriedades de conservação, reversão, overflow e calendário dia 31.
+- [x] Implementar conversão decimal/centavos, DTO string e formatação pt-BR.
+- [x] Implementar distribuição por maiores restos, parcelas e datas ancoradas.
+- [x] Rejeitar soma multimoeda e parsing ambíguo; preservar data bruta e semântica.
+- [x] **GREEN/REFACTOR:** executar CT-04, CT-05, CT-06, CT-07, CT-49, CT-53; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Valores e datas passam CT-04–07; nenhum cálculo usa ponto flutuante monetário.
 
 #### US-03-02 — Renda por competência e snapshots
 
-- [ ] **Entregar a história:** Como casal, queremos contribuição proporcional à renda efetiva do período.
+- [x] **Entregar a história:** Como casal, queremos contribuição proporcional à renda efetiva do período.
 
 **Depende de:** US-03-01, US-01-05, US-02-02. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar rendas 7.000/3.000, zero/ausente e alteração posterior ao fechamento.
-- [ ] Criar income_periods e editor mensal com confirmação e histórico.
-- [ ] Calcular pesos sem arredondar percentuais intermediários; mostrar origem e projeção.
-- [ ] Implementar bloqueio de rateio proporcional sem denominador válido e prévia de alteração futura.
-- [ ] **GREEN/REFACTOR:** executar CT-01, CT-02, CT-03, CT-08, CT-48; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar rendas 7.000/3.000, zero/ausente e alteração posterior ao fechamento.
+- [x] Criar income_periods e editor mensal com confirmação e histórico.
+- [x] Calcular pesos sem arredondar percentuais intermediários; mostrar origem e projeção.
+- [x] Implementar bloqueio de rateio proporcional sem denominador válido e prévia de alteração futura.
+- [x] **GREEN/REFACTOR:** executar CT-01, CT-02, CT-03, CT-08, CT-48; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** 800 se divide em 560/240; renda alterada não reescreve parcelas aprovadas.
 
 #### US-03-03 — Componentes e responsabilidade
 
-- [ ] **Entregar a história:** Como integrante, quero dividir uma compra em partes pessoais e compartilhadas.
+- [x] **Entregar a história:** Como integrante, quero dividir uma compra em partes pessoais e compartilhadas.
 
 **Depende de:** US-03-01, US-03-02. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar todos os modos de divisão e soma exata de componentes/shares.
-- [ ] Criar commitments/obligations/componentes/shares mínimos com FKs e invariantes.
-- [ ] Implementar PERSONAL_A/B, INCOME_RATIO, HALF, CUSTOM_PERCENT e CUSTOM_AMOUNT.
-- [ ] Criar editor com prévia, validação e snapshot; valor de consumo separado da quitação.
-- [ ] **GREEN/REFACTOR:** executar CT-01, CT-04, CT-47; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar todos os modos de divisão e soma exata de componentes/shares.
+- [x] Criar commitments/obligations/componentes/shares mínimos com FKs e invariantes.
+- [x] Implementar PERSONAL_A/B, INCOME_RATIO, HALF, CUSTOM_PERCENT e CUSTOM_AMOUNT.
+- [x] Criar editor com prévia, validação e snapshot; valor de consumo separado da quitação.
+- [x] **GREEN/REFACTOR:** executar CT-01, CT-04, CT-47; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Uma compra pode combinar responsabilidades; qualquer diferença de um centavo impede confirmação.
 
 #### US-03-04 — Contas manuais, categorias e lançamento avulso
 
-- [ ] **Entregar a história:** Como integrante, quero registrar despesas e dinheiro em espécie independentemente da integração.
+- [x] **Entregar a história:** Como integrante, quero registrar despesas e dinheiro em espécie independentemente da integração.
 
 **Depende de:** US-03-03, US-02-03. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar criação manual, conta conjunta sem pagador e categoria arquivada.
-- [ ] Criar contas BANK/CASH/CREDIT_CARD, categorias e lançamento manual com tipo econômico.
-- [ ] Distinguir titular, pagador, responsável financeiro e responsável operacional.
-- [ ] Preservar histórico de categorias; suportar confirmação manual de pagamento em espécie.
-- [ ] **GREEN/REFACTOR:** executar CT-45 e FIN-14–19; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar criação manual, conta conjunta sem pagador e categoria arquivada.
+- [x] Criar contas BANK/CASH/CREDIT_CARD, categorias e lançamento manual com tipo econômico.
+- [x] Distinguir titular, pagador, responsável financeiro e responsável operacional.
+- [x] Preservar histórico de categorias; suportar confirmação manual de pagamento em espécie.
+- [x] **GREEN/REFACTOR:** executar CT-45 e FIN-14–19; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Registrar despesa e sua quitação não duplica consumo; conta conjunta exige pagador explícito.
 
+**Estado validado em 09/11/2026:** cadastros, categorias, movimentos e confirmação manual em espécie conectados. O pagamento explicita contribuições, conserva o consumo aprovado e permite reversão auditável sem apagar o caixa. Banco informado permanece provisório. CT-45 e os contratos desta camada de FIN-14–19 estão comprovados; faturas, dívidas e relatórios completos continuam nas histórias próprias, conforme §11.1.
+
 #### US-03-05 — Motor de contribuição e acerto
 
-- [ ] **Entregar a história:** Como casal, queremos saber quem adiantou dinheiro sem cobrar antes do pagamento.
+- [x] **Entregar a história:** Como casal, queremos saber quem adiantou dinheiro sem cobrar antes do pagamento.
 
 **Depende de:** US-03-03, US-01-05. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Escrever E01/E06 e propriedades de soma zero, pagamento parcial cumulativo e reversão.
-- [ ] Implementar payments, contributions, allocations e settlement_postings com comandos atômicos.
-- [ ] Implementar bases únicas de acerto para dinheiro, cartão e financiamento; deduplicar por origem.
-- [ ] Separar confirmado/provisório e saldo inicial explícito; permitir reversão auditável.
-- [ ] **GREEN/REFACTOR:** executar CT-09, CT-27, CT-32, CT-37, CT-53, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Escrever E01/E06 e propriedades de soma zero, pagamento parcial cumulativo e reversão.
+- [x] Implementar payments, contributions, allocations e settlement_postings com comandos atômicos.
+- [x] Implementar bases únicas de acerto para dinheiro, cartão e financiamento; deduplicar por origem.
+- [x] Separar confirmado/provisório e saldo inicial explícito; permitir reversão auditável.
+- [x] **GREEN/REFACTOR:** executar CT-09, CT-27, CT-32, CT-37, CT-53, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** E01 resulta em 430; fontes financiadas não geram dois adiantamentos; pagar em partes conserva resultado.
+
+**Cobertura da fundação (§11.1):** matemática de bases elegíveis em TS/SQL; pagamento manual por origem única, contribuições e alocações cumulativas persistidas; espécie confirmada, banco provisório, reversão e saldo inicial bilateral com aceite do outro integrante. E01 persistido gera 430. CT-37/54 e os resíduos desta camada são exercitados com sessões/banco reais locais. CT-09 completo com reembolso conciliado depende da Sprint 10; CT-27 completo depende da US-06-03 e CT-32 completo da US-09-05. Esses cenários integrais permanecem pendentes no relatório de validação, sem aprovação por mock.
 
 **Saída da sprint:** todas as histórias US-03-xx concluídas com evidências; dependências e limitações operacionais registradas.
 
@@ -2083,7 +2087,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 - [ ] **RED:** Rodar E2E com 50.000 registros, teclado e viewports antes dos ajustes finais.
 - [ ] Conferir índices, paginação, carregamento de gráficos e ausência de chamadas em cascata desnecessárias.
-- [ ] Executar axe, regressão visual e verificação manual de teclado/leitor de tela.
+- [ ] Executar axe, conferir as alterações visuais e verificar teclado nos fluxos alterados, conforme §6.7; sem leitor de tela.
 - [ ] Corrigir todos os desvios UX-01–24 e registrar métricas de laboratório sem chamá-las de tráfego real.
 - [ ] **GREEN/REFACTOR:** executar CT-42, CT-50 e metas da seção 11.5; aplicar a Definition of Done e registrar evidências.
 
@@ -2482,7 +2486,7 @@ Os links públicos abaixo são referências verificáveis, não arquivos privado
 | S17 | [Supabase — Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) | Configuração de OAuth, identidade e callback. |
 | S18 | [Supabase — Before User Created Hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) | Allowlist; disponibilidade dos hooks em [Auth Hooks](https://supabase.com/docs/guides/auth/auth-hooks). |
 | S19 | [Supabase — TOTP MFA](https://supabase.com/docs/guides/auth/auth-mfa/totp) | Inscrição, desafio e validação do segundo fator. |
-| S20 | [W3C — WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Referência normativa de acessibilidade; AA como meta. |
+| S20 | [W3C — WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Referência de contraste e foco; sem certificação formal neste aplicativo pessoal. |
 | S21 | [W3C — Error prevention](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html) | Revisão, reversibilidade e confirmação de alterações relevantes. |
 | S22 | [W3C — Target size minimum](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | Mínimo WCAG; os 44 px deste produto são uma regra interna mais exigente. |
 | S23 | [Nielsen Norman Group — 10 usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) | Estado visível, linguagem familiar, prevenção e recuperação. |

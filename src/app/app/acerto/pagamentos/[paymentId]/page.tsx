@@ -1,0 +1,138 @@
+import { PrivateLink as Link } from '@/components/private-link';
+import { notFound } from 'next/navigation';
+import { z } from 'zod';
+import { privatePage } from '@/server/auth/access';
+import { readManualCatalog } from '@/server/manual-catalog';
+import {
+  buildPaymentBreakdown,
+  paymentStatusSchema,
+  type PaymentBreakdown,
+} from '@/domain/money/payments';
+import { shellQuery } from '@/domain/navigation';
+import { PaymentSummary } from '@/components/payment-summary';
+import { CollectionState } from '@/components/collection-state';
+import { ReversalEditor } from '../../reversal-editor';
+
+export default async function PaymentDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ paymentId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { client, membership } = await privatePage();
+  const { paymentId } = await params;
+  if (!z.uuid().safeParse(paymentId).success) notFound();
+  const record = await client
+    .from('payments_read')
+    .select('*')
+    .eq('household_id', membership.household_id)
+    .eq('id', paymentId)
+    .maybeSingle();
+  if (record.error)
+    return (
+      <section>
+        <h2>Detalhe do pagamento</h2>
+        <CollectionState state="error" />
+      </section>
+    );
+  if (!record.data) notFound();
+  const payment = record.data;
+  const status = paymentStatusSchema.safeParse(payment.status);
+  const generation = payment.status === 'REVERSED' ? payment.version - 1 : payment.version;
+  const [catalog, source, contributions, allocations] = await Promise.all([
+    readManualCatalog(client, membership.household_id),
+    client
+      .from('transactions_read')
+      .select('account_id')
+      .eq('household_id', membership.household_id)
+      .eq('id', payment.transaction_id)
+      .maybeSingle(),
+    client
+      .from('payment_contributions_read')
+      .select('member_id,cents')
+      .eq('household_id', membership.household_id)
+      .eq('payment_id', paymentId)
+      .eq('payment_version', generation),
+    client
+      .from('payment_allocations_read')
+      .select('obligation_id,cents,financed_a,financed_b')
+      .eq('household_id', membership.household_id)
+      .eq('payment_id', paymentId)
+      .eq('payment_version', generation)
+      .order('obligation_id'),
+  ]);
+  const labels = allocations.data?.length
+    ? await client
+        .from('obligations_read')
+        .select('id,description')
+        .eq('household_id', membership.household_id)
+        .in(
+          'id',
+          allocations.data.map((a) => a.obligation_id),
+        )
+    : null;
+  let breakdown: PaymentBreakdown | null = null;
+  try {
+    if (!catalog || source.error || contributions.error || allocations.error || labels?.error)
+      throw new Error('PAYMENT_UNAVAILABLE');
+    breakdown = buildPaymentBreakdown({
+      amount: payment.amount,
+      date: payment.posting_date,
+      paidOn: payment.paid_on,
+      accountType: catalog.accounts.find((a) => a.id === source.data?.account_id)?.type,
+      members: [payment.member_a, payment.member_b],
+      contributions: [payment.member_a, payment.member_b].map(
+        (id) => contributions.data?.find((c) => c.member_id === id)?.cents,
+      ),
+      allocations: allocations.data?.map((a) => ({
+        obligationId: a.obligation_id,
+        description: labels?.data?.find((o) => o.id === a.obligation_id)?.description,
+        cents: a.cents,
+        financed: [a.financed_a, a.financed_b],
+      })),
+    });
+  } catch {
+    breakdown = null;
+  }
+  const search = await searchParams;
+  const shell = shellQuery(search);
+  const page =
+    typeof search.pagina === 'string' && /^[1-9]\d{0,4}$/.test(search.pagina) ? search.pagina : '1';
+  const names = [payment.member_a, payment.member_b].map(
+    (id) => catalog?.members.find((m) => m.id === id)?.name ?? 'Integrante não disponível',
+  ) as [string, string];
+  return (
+    <section>
+      <h2>Detalhe do pagamento</h2>
+      {!breakdown || !status.success ? (
+        <CollectionState state="error" />
+      ) : (
+        <>
+          <PaymentSummary value={breakdown} status={status.data} names={names} />
+          {status.data !== 'REVERSED' && (
+            <ReversalEditor
+              key={`${paymentId}:${payment.version}`}
+              id={paymentId}
+              version={payment.version}
+              transactionId={payment.transaction_id}
+              value={breakdown}
+              names={names}
+              shell={shell}
+              provisional={status.data === 'PROVISIONAL'}
+            />
+          )}
+        </>
+      )}
+      <Link className="action-link" href={`/app/lancamentos/${payment.transaction_id}?${shell}`}>
+        Ver movimento de caixa
+      </Link>
+      <Link className="action-link" href={`/app/acerto?${shell}&pagina=${page}`}>
+        Ver acerto do casal
+      </Link>
+      <Link className="action-link" href={`/app/configuracoes?tipo=payment.record&${shell}`}>
+        Histórico de pagamentos
+      </Link>
+    </section>
+  );
+}

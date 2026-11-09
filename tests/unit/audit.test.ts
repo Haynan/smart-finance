@@ -1,6 +1,30 @@
 import { expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 
+it('US-03-05: histórico filtra proposta, aceite e reversão do saldo inicial', async () => {
+  const { auditQuery } = await import('@/domain/audit');
+  for (const action of ['opening.propose', 'opening.accept', 'opening.reverse'])
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+});
+
+it('US-03-05: histórico filtra pagamentos e suas reversões', async () => {
+  const { auditQuery } = await import('@/domain/audit');
+  for (const action of ['payment.record', 'payment.reverse'])
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+});
+
+it('US-03-04: histórico reconhece cadastros, arquivamento e lançamento manual', async () => {
+  const { auditQuery } = await import('@/domain/audit');
+  for (const action of [
+    'account.create',
+    'category.create',
+    'category.archive',
+    'transaction.manual',
+  ])
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+  expect(auditQuery({ tipo: '__proto__' }).action).toBe('');
+});
+
 it('US-02-03: query é limitada; links preservam filtros e rejeitam retorno externo', async () => {
   expect(existsSync('src/domain/audit.ts')).toBe(true);
   const { auditQuery, auditHref, auditReturn } = await import('@/domain/audit');
@@ -34,4 +58,19 @@ it('US-02-03: query é limitada; links preservam filtros e rejeitam retorno exte
   ).toMatchObject({ page: 1, action: '', ascending: false, shell: '' });
   expect(auditQuery({ pagina: '1000001' }).page).toBe(1);
   expect(auditQuery({}).page).toBe(1);
+});
+
+it('US-03-03: compras e histórico compartilham somente filtros globais permitidos', async () => {
+  const { shellQuery } = await import('@/domain/navigation');
+  const { auditQuery } = await import('@/domain/audit');
+  expect(
+    shellQuery({
+      periodo: '2039-01',
+      perspectiva: 'b',
+      ocultar: '1',
+      pagina: '99',
+      segredo: 'ignorar',
+    }),
+  ).toBe('periodo=2039-01&perspectiva=b&ocultar=1');
+  expect(auditQuery({ tipo: 'commitment.create' }).action).toBe('commitment.create');
 });

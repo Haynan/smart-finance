@@ -17,17 +17,20 @@ export function FinancialConfirmation({
   title,
   children,
   onConfirm,
+  beforeOpen,
 }: {
   triggerLabel: string;
   title: string;
   children: React.ReactNode;
   onConfirm: () => Promise<Result>;
+  beforeOpen?: () => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const sending = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   async function confirm() {
     if (sending.current) return;
     sending.current = true;
@@ -51,13 +54,30 @@ export function FinancialConfirmation({
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button type="button" disabled={busy}>
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={async (event) => {
+              if (beforeOpen) {
+                event.preventDefault();
+                if (await beforeOpen()) setOpen(true);
+              }
+            }}
+          >
             {triggerLabel}
           </Button>
         </DialogTrigger>
-        <DialogContent className="bg-card">
+        <DialogContent
+          className="bg-card"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            heading.current?.focus();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
+            <DialogTitle ref={heading} tabIndex={-1}>
+              {title}
+            </DialogTitle>
             <DialogDescription>Confira o efeito da alteração antes de confirmar.</DialogDescription>
           </DialogHeader>
           {children}

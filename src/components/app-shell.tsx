@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { HiddenValues } from './privacy';
@@ -31,7 +31,7 @@ export function AppShell({
   const path = usePathname();
   const router = useRouter();
   const query = useSearchParams();
-  const [hidden, setHidden] = useState(query.get('ocultar') === '1');
+  const hidden = query.get('ocultar') === '1';
   const [pending, startTransition] = useTransition();
   const [periodError, setPeriodError] = useState('');
   const rawPeriod = query.get('periodo') ?? period;
@@ -48,7 +48,9 @@ export function AppShell({
   function update(key: string, value: string) {
     const params = new URLSearchParams(query);
     params.set(key, value);
-    startTransition(() => router.replace(`${path}?${params.toString()}`, { scroll: false }));
+    const url = `${path}?${params.toString()}`;
+    if (key === 'ocultar') window.history.replaceState(null, '', url);
+    else startTransition(() => router.replace(url, { scroll: false }));
   }
   const href = (url: string) => `${url}${query.size ? `?${query.toString()}` : ''}`;
   const navLink = (item: (typeof navigation)[number], mobile = false) => (
@@ -96,10 +98,7 @@ export function AppShell({
               <Button
                 variant="outline"
                 aria-pressed={hidden}
-                onClick={() => {
-                  setHidden(!hidden);
-                  update('ocultar', !hidden ? '1' : '0');
-                }}
+                onClick={() => update('ocultar', hidden ? '0' : '1')}
               >
                 {hidden ? 'Mostrar valores' : 'Ocultar valores'}
               </Button>

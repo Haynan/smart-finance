@@ -1,15 +1,12 @@
-import Decimal from 'decimal.js';
-
-export const MAX_CENTS = 999999999999999n;
+import { decimalToCents } from './amount';
+export { MAX_CENTS } from './amount';
 
 export function parseBRL(input: string) {
   if (input.length > 32) throw new RangeError('Valor acima do limite permitido.');
   const value = input.trim().replace(/^R\$\s*/, '');
   if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(value))
     throw new RangeError('Informe um valor em reais, com até dois centavos.');
-  const cents = new Decimal(value.replaceAll('.', '').replace(',', '.')).times(100).toFixed(0);
-  if (BigInt(cents) > MAX_CENTS) throw new RangeError('Valor acima do limite permitido.');
-  return cents;
+  return decimalToCents(value.replaceAll('.', '').replace(',', '.'));
 }
 
 export function formatBRL(value: string | bigint | null) {

@@ -164,8 +164,9 @@ export function PreparationForm({
                 <dd>{summary.cutoff || 'Não informado'}</dd>
               </dl>
               <p>
-                Renda confirmada: ausente. Proporção e percentual comprometido não calculáveis até a
-                confirmação financeira. Fechamento exige revisão da renda aplicável.
+                O rascunho não participa do rateio. Confira as rendas confirmadas da competência;
+                ausência ou total zero impedem o proporcional. Fechamento exige revisão da renda
+                aplicável.
               </p>
             </>
           )}
@@ -204,6 +205,9 @@ export function PreparationForm({
       {pending && <p role="status">Salvando sua preparação…</p>}
       {step === 'ready' && (
         <>
+          <Link className="action-link" href="/app/configuracoes/rendas">
+            Confirmar rendas por competência
+          </Link>
           <Link className="action-link" href="/app/lancamentos">
             Começar com registros manuais
           </Link>

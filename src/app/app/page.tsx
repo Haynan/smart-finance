@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { privatePage } from '@/server/auth/access';
 export default async function PrivateHome() {
   await privatePage();

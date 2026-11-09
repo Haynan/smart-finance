@@ -1,9 +1,26 @@
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';
 import type { Json } from '@/server/db/database.types';
+import { incomeDataSchema, incomeSchema } from '@/domain/money/income';
+import { civilDate, formatCivil, formatPeriod } from '@/domain/dates/civil';
+import { MoneyValue } from '@/components/financial-fields';
+import { approvalSchema } from '@/domain/money/responsibility';
+import { PurchaseSummary } from '@/components/purchase-summary';
+import { accountSchema, categorySchema, manualEntrySchema } from '@/domain/manual-entry';
+import { readManualCatalog } from '@/server/manual-catalog';
+import { ManualSummary, accountTypeLabels, categoryKindLabels } from '@/components/manual-summary';
+import {
+  buildPaymentBreakdown,
+  paymentPreviewSchema,
+  paymentStatusSchema,
+  type PaymentBreakdown,
+} from '@/domain/money/payments';
+import { PaymentSummary } from '@/components/payment-summary';
+import { openingSchema } from '@/domain/money/opening';
+import { OpeningSummary } from '@/components/opening-summary';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -32,6 +49,52 @@ export default async function AuditDetail({
     data.changes && typeof data.changes === 'object' && !Array.isArray(data.changes)
       ? data.changes
       : {};
+  const incomeAfter = incomeDataSchema.safeParse(changes.after);
+  const incomeBefore = z
+    .object({ cents: incomeSchema.shape.cents.nullable() })
+    .safeParse(changes.before);
+  const purchase = approvalSchema.safeParse(changes.after);
+  const account = accountSchema.safeParse(changes.after);
+  const category = categorySchema
+    .partial({ kind: true })
+    .extend({ archived: z.boolean() })
+    .safeParse(changes.after);
+  const manual = manualEntrySchema.safeParse(changes.after);
+  let payment: PaymentBreakdown | null = null;
+  if (data.action === 'payment.record')
+    try {
+      payment = buildPaymentBreakdown(changes.after);
+    } catch {
+      payment = null;
+    }
+  const paymentState = z.object({ status: paymentStatusSchema }).safeParse(changes.after);
+  const opening = openingSchema.safeParse(changes.after);
+  const reversal = z
+    .object({
+      date: civilDate,
+      amount: paymentPreviewSchema.shape.amount,
+      members: paymentPreviewSchema.shape.members,
+      credits: paymentPreviewSchema.shape.credits,
+    })
+    .safeParse(changes.after);
+  const catalog =
+    data.action === 'transaction.manual'
+      ? await readManualCatalog(client, membership.household_id)
+      : null;
+  const people =
+    data.action === 'income.confirm' ||
+    data.action === 'commitment.create' ||
+    data.action === 'account.create' ||
+    data.action.startsWith('payment.') ||
+    data.action.startsWith('opening.')
+      ? await client
+          .from('household_members')
+          .select('id,profiles!household_members_user_id_fkey(display_name)')
+          .eq('household_id', membership.household_id)
+      : null;
+  const person = incomeAfter.success
+    ? people?.data?.find((item) => item.id === incomeAfter.data.memberId)
+    : null;
   return (
     <section>
       <h2>Detalhe da alteração</h2>
@@ -57,6 +120,160 @@ export default async function AuditDetail({
         </dl>
       ) : data.action === 'sharing.accept' ? (
         <p>O integrante confirmou a política de compartilhamento da família.</p>
+      ) : data.action === 'income.confirm' ? (
+        incomeAfter.success && incomeBefore.success ? (
+          <dl>
+            <dt>Integrante</dt>
+            <dd>{person?.profiles.display_name ?? 'Não disponível'}</dd>
+            <dt>Competência</dt>
+            <dd>{formatPeriod(incomeAfter.data.period.slice(0, 7))}</dd>
+            <dt>Renda anterior</dt>
+            <dd>
+              <MoneyValue cents={incomeBefore.data.cents} />
+            </dd>
+            <dt>Renda confirmada após a alteração</dt>
+            <dd data-testid="income-after">
+              <MoneyValue cents={incomeAfter.data.cents} />
+            </dd>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler os valores desta alteração.</p>
+        )
+      ) : data.action === 'commitment.create' ? (
+        purchase.success ? (
+          <PurchaseSummary
+            approval={purchase.data}
+            names={
+              purchase.data.members.map(
+                (id) =>
+                  people?.data?.find((item) => item.id === id)?.profiles.display_name ??
+                  'Integrante não disponível',
+              ) as [string, string]
+            }
+          />
+        ) : (
+          <p role="alert">Não foi possível ler os valores desta compra.</p>
+        )
+      ) : data.action === 'account.create' ? (
+        account.success ? (
+          <dl>
+            <dt>Conta criada</dt>
+            <dd>{account.data.name}</dd>
+            <dt>Tipo</dt>
+            <dd>{accountTypeLabels[account.data.type]}</dd>
+            <dt>Titularidade</dt>
+            <dd>
+              {account.data.ownership === 'JOINT'
+                ? 'Conjunta'
+                : (people?.data?.find((m) => m.id === account.data.ownerId)?.profiles
+                    .display_name ?? 'Não disponível')}
+            </dd>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler a conta desta alteração.</p>
+        )
+      ) : data.action === 'category.create' || data.action === 'category.archive' ? (
+        category.success ? (
+          <dl>
+            <dt>Categoria</dt>
+            <dd>{category.data.name}</dd>
+            {category.data.kind && (
+              <>
+                <dt>Grupo</dt>
+                <dd>{categoryKindLabels[category.data.kind]}</dd>
+              </>
+            )}
+            <dt>Estado após a alteração</dt>
+            <dd>{category.data.archived ? 'Arquivada' : 'Ativa'}</dd>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler a categoria desta alteração.</p>
+        )
+      ) : data.action === 'transaction.manual' ? (
+        manual.success && catalog ? (
+          <ManualSummary entry={manual.data} catalog={catalog} />
+        ) : (
+          <p role="alert">Não foi possível ler o movimento desta alteração.</p>
+        )
+      ) : data.action.startsWith('opening.') ? (
+        opening.success ? (
+          <>
+            <OpeningSummary
+              value={opening.data}
+              status={opening.data.status}
+              names={
+                opening.data.members.map(
+                  (id) =>
+                    people?.data?.find((m) => m.id === id)?.profiles.display_name ??
+                    'Integrante não disponível',
+                ) as [string, string]
+              }
+            />
+            <p>
+              Proposto por{' '}
+              {people?.data?.find((m) => m.id === opening.data.proposedBy)?.profiles.display_name ??
+                'Integrante não disponível'}
+              .
+              {opening.data.acceptedBy &&
+                ` Aceito por ${people?.data?.find((m) => m.id === opening.data.acceptedBy)?.profiles.display_name ?? 'Integrante não disponível'}.`}
+            </p>
+            {opening.data.status === 'REVERSED' && (
+              <p>
+                Reversão registrada em {formatCivil(opening.data.postingDate)}. O acordo original
+                permanece no histórico.
+              </p>
+            )}
+          </>
+        ) : (
+          <p role="alert">Não foi possível ler o saldo inicial desta alteração.</p>
+        )
+      ) : data.action === 'payment.record' ? (
+        payment && paymentState.success ? (
+          <PaymentSummary
+            value={payment}
+            status={paymentState.data.status}
+            names={
+              payment.members.map(
+                (id) =>
+                  people?.data?.find((m) => m.id === id)?.profiles.display_name ??
+                  'Integrante não disponível',
+              ) as [string, string]
+            }
+          />
+        ) : (
+          <p role="alert">Não foi possível ler o pagamento desta alteração.</p>
+        )
+      ) : data.action === 'payment.reverse' ? (
+        reversal.success ? (
+          <div>
+            <p>
+              Reversão em {formatCivil(reversal.data.date)}. Movimento e registros originais
+              preservados.
+            </p>
+            <dl className="purchase-totals">
+              <div>
+                <dt>Valor original</dt>
+                <dd>
+                  <MoneyValue cents={reversal.data.amount} />
+                </dd>
+              </div>
+              {reversal.data.members.map((id, index) => (
+                <div key={id}>
+                  <dt>
+                    Variação no crédito confirmado de{' '}
+                    {people?.data?.find((m) => m.id === id)?.profiles.display_name ??
+                      'Integrante não disponível'}
+                  </dt>
+                  <dd>
+                    <MoneyValue cents={reversal.data.credits[index]} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a reversão desta alteração.</p>
+        )
       ) : (
         <p>Alteração registrada no histórico da família.</p>
       )}

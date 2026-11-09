@@ -5,6 +5,41 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { FinancialConfirmation } from '../../src/components/financial-confirmation';
 afterEach(cleanup);
 
+it('US-03-02: valida os campos antes de abrir a confirmação', async () => {
+  const review = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  render(
+    <FinancialConfirmation
+      triggerLabel="Revisar renda"
+      title="Confirmar renda"
+      beforeOpen={review}
+      onConfirm={async () => ({ ok: true })}
+    >
+      <p>Resumo validado</p>
+    </FinancialConfirmation>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Revisar renda' }));
+  await waitFor(() => expect(review).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Revisar renda' }));
+  await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
+});
+
+it('US-03-03: prévia inicia no título antes dos controles de confirmação', async () => {
+  render(
+    <FinancialConfirmation
+      triggerLabel="Revisar compra"
+      title="Conferir compra"
+      onConfirm={async () => ({ ok: true })}
+    >
+      <p>Resumo dos valores e responsabilidades.</p>
+    </FinancialConfirmation>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Revisar compra' }));
+  await waitFor(() =>
+    expect(screen.getByRole('heading', { name: 'Conferir compra' })).toHaveFocus(),
+  );
+});
+
 it('US-02-02: confirma uma vez, mantém erro e devolve foco ao cancelar', async () => {
   type Outcome = { ok: true } | { ok: false; message: string };
   let complete: (value: Outcome) => void = () => {};
