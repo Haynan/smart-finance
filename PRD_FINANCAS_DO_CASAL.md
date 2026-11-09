@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em implementação, US-03-01–03 validadas. QA simplificado para uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); Sprint 03 em implementação, US-03-01–04 validadas. QA simplificado para uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -1465,19 +1465,19 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-03-04 — Contas manuais, categorias e lançamento avulso
 
-- [ ] **Entregar a história:** Como integrante, quero registrar despesas e dinheiro em espécie independentemente da integração.
+- [x] **Entregar a história:** Como integrante, quero registrar despesas e dinheiro em espécie independentemente da integração.
 
 **Depende de:** US-03-03, US-02-03. **Skills:** B0 + K06, K07.
 
 - [x] **RED:** Testar criação manual, conta conjunta sem pagador e categoria arquivada.
 - [x] Criar contas BANK/CASH/CREDIT_CARD, categorias e lançamento manual com tipo econômico.
 - [x] Distinguir titular, pagador, responsável financeiro e responsável operacional.
-- [ ] Preservar histórico de categorias; suportar confirmação manual de pagamento em espécie.
-- [ ] **GREEN/REFACTOR:** executar CT-45 e FIN-14–19; aplicar a Definition of Done e registrar evidências.
+- [x] Preservar histórico de categorias; suportar confirmação manual de pagamento em espécie.
+- [x] **GREEN/REFACTOR:** executar CT-45 e FIN-14–19; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Registrar despesa e sua quitação não duplica consumo; conta conjunta exige pagador explícito.
 
-**Estado parcial:** cadastros e movimentos pendentes implementados e testados; categoria arquivada conserva o histórico. A confirmação manual de pagamento em espécie será integrada ao motor da US-03-05 antes de concluir esta história. Relatar movimento ainda não confirma caixa nem gera acerto.
+**Estado validado em 09/11/2026:** cadastros, categorias, movimentos e confirmação manual em espécie conectados. O pagamento explicita contribuições, conserva o consumo aprovado e permite reversão auditável sem apagar o caixa. Banco informado permanece provisório. CT-45 e os contratos desta camada de FIN-14–19 estão comprovados; faturas, dívidas e relatórios completos continuam nas histórias próprias, conforme §11.1.
 
 #### US-03-05 — Motor de contribuição e acerto
 

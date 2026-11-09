@@ -5,13 +5,20 @@ import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';
 import type { Json } from '@/server/db/database.types';
 import { incomeDataSchema, incomeSchema } from '@/domain/money/income';
-import { formatPeriod } from '@/domain/dates/civil';
+import { civilDate, formatCivil, formatPeriod } from '@/domain/dates/civil';
 import { MoneyValue } from '@/components/financial-fields';
 import { approvalSchema } from '@/domain/money/responsibility';
 import { PurchaseSummary } from '@/components/purchase-summary';
 import { accountSchema, categorySchema, manualEntrySchema } from '@/domain/manual-entry';
 import { readManualCatalog } from '@/server/manual-catalog';
 import { ManualSummary, accountTypeLabels, categoryKindLabels } from '@/components/manual-summary';
+import {
+  buildPaymentBreakdown,
+  paymentPreviewSchema,
+  paymentStatusSchema,
+  type PaymentBreakdown,
+} from '@/domain/money/payments';
+import { PaymentSummary } from '@/components/payment-summary';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -51,6 +58,22 @@ export default async function AuditDetail({
     .extend({ archived: z.boolean() })
     .safeParse(changes.after);
   const manual = manualEntrySchema.safeParse(changes.after);
+  let payment: PaymentBreakdown | null = null;
+  if (data.action === 'payment.record')
+    try {
+      payment = buildPaymentBreakdown(changes.after);
+    } catch {
+      payment = null;
+    }
+  const paymentState = z.object({ status: paymentStatusSchema }).safeParse(changes.after);
+  const reversal = z
+    .object({
+      date: civilDate,
+      amount: paymentPreviewSchema.shape.amount,
+      members: paymentPreviewSchema.shape.members,
+      credits: paymentPreviewSchema.shape.credits,
+    })
+    .safeParse(changes.after);
   const catalog =
     data.action === 'transaction.manual'
       ? await readManualCatalog(client, membership.household_id)
@@ -58,7 +81,8 @@ export default async function AuditDetail({
   const people =
     data.action === 'income.confirm' ||
     data.action === 'commitment.create' ||
-    data.action === 'account.create'
+    data.action === 'account.create' ||
+    data.action.startsWith('payment.')
       ? await client
           .from('household_members')
           .select('id,profiles!household_members_user_id_fkey(display_name)')
@@ -166,6 +190,53 @@ export default async function AuditDetail({
           <ManualSummary entry={manual.data} catalog={catalog} />
         ) : (
           <p role="alert">Não foi possível ler o movimento desta alteração.</p>
+        )
+      ) : data.action === 'payment.record' ? (
+        payment && paymentState.success ? (
+          <PaymentSummary
+            value={payment}
+            status={paymentState.data.status}
+            names={
+              payment.members.map(
+                (id) =>
+                  people?.data?.find((m) => m.id === id)?.profiles.display_name ??
+                  'Integrante não disponível',
+              ) as [string, string]
+            }
+          />
+        ) : (
+          <p role="alert">Não foi possível ler o pagamento desta alteração.</p>
+        )
+      ) : data.action === 'payment.reverse' ? (
+        reversal.success ? (
+          <div>
+            <p>
+              Reversão em {formatCivil(reversal.data.date)}. Movimento e registros originais
+              preservados.
+            </p>
+            <dl className="purchase-totals">
+              <div>
+                <dt>Valor original</dt>
+                <dd>
+                  <MoneyValue cents={reversal.data.amount} />
+                </dd>
+              </div>
+              {reversal.data.members.map((id, index) => (
+                <div key={id}>
+                  <dt>
+                    Variação no crédito confirmado de{' '}
+                    {people?.data?.find((m) => m.id === id)?.profiles.display_name ??
+                      'Integrante não disponível'}
+                  </dt>
+                  <dd>
+                    <MoneyValue cents={reversal.data.credits[index]} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a reversão desta alteração.</p>
         )
       ) : (
         <p>Alteração registrada no histórico da família.</p>

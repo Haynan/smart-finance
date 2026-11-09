@@ -108,6 +108,8 @@ Em 06/11/2026, o proprietário retirou testes com leitor de tela e certificaçã
 
 ## US-03-05 — pagamentos persistidos
 
+Atualização em 09/11/2026: formulários, detalhe, painel e histórico conectados aos comandos descritos abaixo. A confirmação em espécie conclui também a US-03-04. Valores provisórios ficam separados do confirmado; painel informa que soma todos os períodos e não soma só a página. Resumos históricos usam a responsabilidade gravada, sem refazer o rateio cumulativo a partir do estado atual. Saldo inicial bilateral ainda será implementado; não presumir acordo de zero. Reembolso com conciliação bancária pertence à Sprint 10 (§11.1).
+
 - Um pagamento por movimento de origem, com versões. Contribuições, alocações e postings são append-only; nova aplicação registra outra geração, e somente a geração confirmada vigente financia a obrigação. Postings de reversão negam exatamente os originais. O movimento de caixa permanece preservado ao desfazer a conciliação.
 - Prévia é recalculada sob lock da família e comparada inteira na confirmação. Chave idempotente é vinculada a ator/operação/payload; versão e saldo impedem confirmações concorrentes duplicadas. A confirmação manual exige conta CASH e justificativa; relato BANK fica PROVISIONAL, com efeito separado e sem postings confirmados. As contribuições são explícitas, independentes de titular, ator e pagador inicialmente relatado.
 - Constraints adiadas conservam pagamento/contribuições/alocações, soma zero e limites por obrigação/integrante. A ordem dos integrantes deve coincidir com o snapshot aprovado. Nenhum campo monetário é gravado a partir de derivado enviado pelo navegador. Consultas agregadas incluem família para usar os índices existentes.

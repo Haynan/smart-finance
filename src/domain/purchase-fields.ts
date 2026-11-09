@@ -3,7 +3,7 @@ import { parseBRL } from './money/format';
 import { parseCivil } from './dates/civil';
 import { componentSchema, purchaseSchema } from './money/responsibility';
 
-const money = z.string().transform((value, ctx) => {
+export const moneyInput = z.string().transform((value, ctx) => {
   try {
     return parseBRL(value);
   } catch {
@@ -14,8 +14,8 @@ const money = z.string().transform((value, ctx) => {
     return z.NEVER;
   }
 });
-const positive = money.refine((value) => value !== '0', 'Informe um valor maior que zero.');
-const percent = money.pipe(
+const positive = moneyInput.refine((value) => value !== '0', 'Informe um valor maior que zero.');
+const percent = moneyInput.pipe(
   z.string().refine((value) => BigInt(value) <= 10000n, 'Use um percentual entre 0 e 100.'),
 );
 export const purchaseFields = z.object({
@@ -44,7 +44,10 @@ export const purchaseFields = z.object({
         policy: z.discriminatedUnion('mode', [
           z.object({ mode: z.enum(['PERSONAL_A', 'PERSONAL_B', 'INCOME_RATIO', 'HALF']) }),
           z.object({ mode: z.literal('CUSTOM_PERCENT'), points: z.tuple([percent, percent]) }),
-          z.object({ mode: z.literal('CUSTOM_AMOUNT'), amounts: z.tuple([money, money]) }),
+          z.object({
+            mode: z.literal('CUSTOM_AMOUNT'),
+            amounts: z.tuple([moneyInput, moneyInput]),
+          }),
         ]),
       }),
     )

@@ -9,6 +9,8 @@ export const auditActions: Readonly<Record<string, string>> = {
   'category.create': 'Categoria criada',
   'category.archive': 'Categoria arquivada / reativada',
   'transaction.manual': 'Movimento manual registrado',
+  'payment.record': 'Pagamento registrado',
+  'payment.reverse': 'Pagamento revertido',
 };
 export function auditQuery(input: Search) {
   const page =

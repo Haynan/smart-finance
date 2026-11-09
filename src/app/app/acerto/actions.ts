@@ -1,0 +1,97 @@
+'use server';
+import { z } from 'zod';
+import { requireAccess } from '@/server/auth/access';
+import {
+  paymentPayloadSchema,
+  paymentPreviewSchema,
+  validatePaymentPreview,
+  type PaymentPreview,
+} from '@/domain/money/payments';
+import { civilDate } from '@/domain/dates/civil';
+import { purchaseFields } from '@/domain/purchase-fields';
+import { parseResult, commandLog, type CommandResult } from '@/server/commands/result';
+
+const created = z.object({ id: z.uuid() });
+const envelope = z.object({ key: z.uuid(), reason: purchaseFields.shape.reason });
+export async function previewPayment(input: unknown): Promise<CommandResult<PaymentPreview>> {
+  const parsed = paymentPayloadSchema.safeParse(input);
+  let result: CommandResult<PaymentPreview>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise a data e as contribuições do pagamento.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const { client } = await requireAccess();
+      const response = await client.rpc('preview_payment', { p_payload: parsed.data });
+      result = parseResult(response.error ? null : response.data, paymentPreviewSchema);
+      if (result.ok) result = { ...result, data: validatePaymentPreview(result.data) };
+    } catch {
+      result = parseResult(null, paymentPreviewSchema);
+    }
+  console.info(JSON.stringify(commandLog(result, 'payment.preview')));
+  return result;
+}
+export async function recordPayment(input: unknown): Promise<CommandResult<{ id: string }>> {
+  const parsed = envelope
+    .extend({ payload: paymentPayloadSchema, preview: paymentPreviewSchema })
+    .safeParse(input);
+  let result: CommandResult<{ id: string }>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise o pagamento, a prévia e o motivo.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const { client } = await requireAccess();
+      const { payload, preview, key, reason } = parsed.data;
+      const response = await client.rpc('record_payment', {
+        p_payload: payload,
+        p_preview: preview,
+        p_version: preview.paymentVersion,
+        p_key: key,
+        p_reason: reason,
+      });
+      result = parseResult(response.error ? null : response.data, created);
+    } catch {
+      result = parseResult(null, created);
+    }
+  console.info(JSON.stringify(commandLog(result, 'payment.record')));
+  return result;
+}
+export async function reversePayment(input: unknown): Promise<CommandResult<{ id: string }>> {
+  const parsed = envelope
+    .extend({ id: z.uuid(), date: civilDate, version: z.number().int().positive() })
+    .safeParse(input);
+  let result: CommandResult<{ id: string }>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise a data, a versão e o motivo da reversão.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const { client } = await requireAccess();
+      const { id, date, version, key, reason } = parsed.data;
+      const response = await client.rpc('reverse_payment', {
+        p_id: id,
+        p_date: date,
+        p_version: version,
+        p_key: key,
+        p_reason: reason,
+      });
+      result = parseResult(response.error ? null : response.data, created);
+    } catch {
+      result = parseResult(null, created);
+    }
+  console.info(JSON.stringify(commandLog(result, 'payment.reverse')));
+  return result;
+}
