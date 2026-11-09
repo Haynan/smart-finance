@@ -228,16 +228,32 @@ isOneToOne: false
                   ]
                 },"external_account_refs_read": {
                   Row: {
-                    "account_id": string,"connection_id": string,"created_at": string,"external_account_id": string,"household_id": string,"id": string,"updated_at": string,"valid_from": string,"valid_until": string | null,"version": number
+                    "account_id": string,"connection_id": string,"created_at": string,"external_account_id": string,"household_id": string,"id": string,"provider_snapshot": Json | null,"provider_updated_at": string | null,"updated_at": string,"valid_from": string,"valid_until": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                           "account_id"?: string | null,"connection_id"?: string | null,"created_at"?: string | null,"external_account_id"?: string | null,"household_id"?: string | null,"id"?: string | null,"updated_at"?: string | null,"valid_from"?: string | null,"valid_until"?: string | null,"version"?: number | null
+                           "account_id"?: string | null,"connection_id"?: string | null,"created_at"?: string | null,"external_account_id"?: string | null,"household_id"?: string | null,"id"?: string | null,"provider_snapshot"?: Json | null,"provider_updated_at"?: string | null,"updated_at"?: string | null,"valid_from"?: string | null,"valid_until"?: string | null,"version"?: number | null
                          }
                         Update: {
-                           "account_id"?: string | null,"connection_id"?: string | null,"created_at"?: string | null,"external_account_id"?: string | null,"household_id"?: string | null,"id"?: string | null,"updated_at"?: string | null,"valid_from"?: string | null,"valid_until"?: string | null,"version"?: number | null
+                           "account_id"?: string | null,"connection_id"?: string | null,"created_at"?: string | null,"external_account_id"?: string | null,"household_id"?: string | null,"id"?: string | null,"provider_snapshot"?: Json | null,"provider_updated_at"?: string | null,"updated_at"?: string | null,"valid_from"?: string | null,"valid_until"?: string | null,"version"?: number | null
                          }
                         Relationships: [
+
+                  ]
+                },"imported_bills_read": {
+                  Row: {
+                    "account_id": string,"account_ref_id": string,"connection_id": string,"data": NonNullable<Json>,"external_id": string,"household_id": string,"id": string,"last_seen_at": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"imported_transactions_read": {
+                  Row: {
+                    "account_id": string,"account_ref_id": string,"card_metadata": Json | null,"cents": string | null,"civil_date": string,"connection_id": string,"date_semantic": string,"description": string,"direction": string,"economic_type": string,"external_id": string,"household_id": string,"instant": string | null,"last_seen_at": string,"needs_review": boolean | null,"original_cents": string | null,"original_currency": string | null,"provider_code": string | null,"provider_id": string | null,"provider_updated_at": string | null,"ref_id": string,"source_date_raw": string,"status": string,"transaction_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
 
                   ]
                 },"income_periods_read": {
@@ -443,6 +459,9 @@ isOneToOne: false
                            },
 "create_manual_account":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"import_connection_batch":
+{ Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "link_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json

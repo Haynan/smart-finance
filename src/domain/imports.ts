@@ -1,0 +1,59 @@
+import { z } from 'zod';
+import { civilDate } from './dates/civil';
+
+const page = z.number().int().min(1).max(100000);
+const cents = z.string().regex(/^(0|[1-9]\d{0,14})$/);
+const signedCents = z.string().regex(/^(0|-?[1-9]\d{0,14})$/);
+export const importBatchSchema = z
+  .strictObject({
+    connectionId: z.uuid(),
+    aliasId: z.uuid(),
+    version: z.number().int().positive(),
+    key: z.uuid(),
+    product: z.enum(['TRANSACTIONS', 'BILLS']),
+    page,
+    from: civilDate,
+    to: civilDate,
+    reason: z.string().trim().min(3).max(500),
+  })
+  .refine((value) => value.from <= value.to);
+export const importCountsSchema = z.object({
+  inserted: z.number().int().nonnegative(),
+  unchanged: z.number().int().nonnegative(),
+  review: z.number().int().nonnegative(),
+  bills: z.number().int().nonnegative(),
+});
+export const importPageResultSchema = importCountsSchema.extend({
+  page,
+  nextPage: page.nullable(),
+  total: z.number().int().nonnegative(),
+});
+export type ImportPageResult = z.infer<typeof importPageResultSchema>;
+export const importedTransactionSchema = z.object({
+  transaction_id: z.uuid(),
+  account_id: z.uuid(),
+  description: z.string().min(1).max(1000),
+  civil_date: civilDate,
+  source_date_raw: z.string(),
+  date_semantic: z.enum(['CIVIL', 'INSTANT']),
+  direction: z.enum(['IN', 'OUT']),
+  status: z.enum(['PENDING', 'POSTED']),
+  cents: cents.nullable(),
+  original_cents: signedCents,
+  original_currency: z.string().regex(/^[A-Z]{3}$/),
+  needs_review: z.boolean(),
+});
+export const importedBillSchema = z.object({
+  id: z.uuid(),
+  account_id: z.uuid(),
+  data: z.object({
+    externalId: z.string().min(1),
+    dueDate: civilDate,
+    closingDate: civilDate.nullable(),
+    totalCents: signedCents.nullable(),
+    originalTotalCents: signedCents,
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    payments: z.array(z.unknown()).nullable(),
+    financeCharges: z.array(z.unknown()).nullable(),
+  }),
+});

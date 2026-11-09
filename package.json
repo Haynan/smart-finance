@@ -28,7 +28,7 @@
     "test:artifacts": "node --env-file-if-exists=.env.local scripts/check-auth-artifacts.mjs",
     "test:a11y": "playwright test --grep @a11y",
     "test:security": "node --env-file-if-exists=.env.local scripts/check-security.mjs && pnpm audit --audit-level=high",
-    "verify": "pnpm env:check && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:bootstrap && pnpm test:coverage && pnpm test:db && pnpm test:artifacts && pnpm test:e2e && pnpm build && pnpm test:security"
+    "verify": "pnpm env:check && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:bootstrap && pnpm test:coverage && pnpm test:db && pnpm build && pnpm test:artifacts && pnpm test:e2e && pnpm test:security"
   },
   "dependencies": {
     "@date-fns/tz": "1.5.0",

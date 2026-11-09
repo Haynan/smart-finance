@@ -40,6 +40,7 @@ export default async function Transactions({
     .from('transactions_read')
     .select('*', { count: 'exact' })
     .eq('household_id', membership.household_id)
+    .eq('source', 'MANUAL')
     .eq('period', period.data)
     .order('civil_date')
     .order('id')
@@ -59,6 +60,9 @@ export default async function Transactions({
       </Link>
       <Link className="action-link" href={`/app/contas?${shell}`}>
         Contas e categorias
+      </Link>
+      <Link className="action-link" href={`/app/configuracoes/conexoes?${shell}`}>
+        Histórico das conexões
       </Link>
       {records.error || records.count === null || !rows || rows.some((row) => !row.success) ? (
         <CollectionState state="error" />

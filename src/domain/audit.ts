@@ -16,6 +16,7 @@ export const auditActions: Readonly<Record<string, string>> = {
   'opening.reverse': 'Saldo inicial revertido',
   'connection.register': 'Conexão bancária vinculada',
   'connection.alias': 'Correspondência de conta configurada',
+  'connection.import': 'Lote de dados importado',
 };
 export function auditQuery(input: Search) {
   const page =

@@ -15,6 +15,7 @@
 - Node 24.22.2 e pnpm fixados no projeto. Usar `pnpm node --version`; `node` fora do pnpm pode continuar na versão global.
 - Supabase PostgreSQL/Auth/Storage e SQL/RPC/RLS, sem ORM. Dinheiro em `bigint` de centavos; DTOs em strings; não usar ponto flutuante para cálculos.
 - `pnpm verify` é a verificação local/CI. Consultar `package.json` para os comandos disponíveis na história atual. Nada depende de credenciais cloud para a Sprint 00.
+- Playwright usa `pnpm start` da build otimizada, sem reaproveitar servidor. Para E2E/axe/probes avulsos, executar `pnpm build` antes e encerrar o dev deste projeto na porta 3000; `verify` já organiza essa sequência.
 - Scripts de banco operam apenas na stack local deste projeto. Não parar containers de outros projetos; não usar reset remoto, prune global ou `down -v`.
 - Criar tabelas e funcionalidades por história do PRD; não antecipar o modelo inteiro.
 

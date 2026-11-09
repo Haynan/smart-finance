@@ -76,16 +76,17 @@ test('US-02-01 / revisão Astra: filtro do histórico envia a ocultação atual'
   await privateSession(context);
   try {
     await page.goto('/app/configuracoes?tipo=commitment.create&ordem=asc&ocultar=0');
+    const filters = page.locator('form.history-filters').filter({ visible: true });
     await page.getByRole('button', { name: 'Ocultar valores' }).click();
     await expect(page.getByRole('button', { name: 'Mostrar valores' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await expect(page.locator('form.history-filters input[name="ocultar"]')).toHaveValue('1');
-    await page.getByLabel('Ordenação').selectOption('desc');
+    await expect(filters.locator('input[name="ocultar"]')).toHaveValue('1');
+    await filters.getByLabel('Ordenação').selectOption('desc');
     await Promise.all([
       page.waitForURL(/ordem=desc/, { waitUntil: 'load' }),
-      page.getByRole('button', { name: 'Filtrar histórico' }).click(),
+      filters.getByRole('button', { name: 'Filtrar histórico' }).click(),
     ]);
     await expect(page).toHaveURL(/ocultar=1/);
     await expect(page.getByRole('button', { name: 'Mostrar valores' })).toHaveAttribute(
@@ -97,11 +98,11 @@ test('US-02-01 / revisão Astra: filtro do histórico envia a ocultação atual'
       'aria-pressed',
       'false',
     );
-    await expect(page.locator('form.history-filters input[name="ocultar"]')).toHaveValue('0');
-    await page.getByLabel('Ordenação').selectOption('asc');
+    await expect(filters.locator('input[name="ocultar"]')).toHaveValue('0');
+    await filters.getByLabel('Ordenação').selectOption('asc');
     await Promise.all([
       page.waitForURL(/ordem=asc/, { waitUntil: 'load' }),
-      page.getByRole('button', { name: 'Filtrar histórico' }).click(),
+      filters.getByRole('button', { name: 'Filtrar histórico' }).click(),
     ]);
     await expect(page).not.toHaveURL(/ocultar=1/);
     await expect(page.getByRole('button', { name: 'Ocultar valores' })).toHaveAttribute(

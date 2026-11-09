@@ -1521,15 +1521,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-04-02 — Adaptador e importação paginada
 
-- [ ] **Entregar a história:** Como integrante, quero minhas contas, compras e faturas disponíveis no histórico local.
+- [x] **Entregar a história:** Como integrante, quero minhas contas, compras e faturas disponíveis no histórico local.
 
 **Depende de:** US-04-01, US-03-01. **Skills:** B0 + K03, K04, K10, K11.
 
-- [ ] **RED:** Mockar API com múltiplas páginas, moeda estrangeira, cartão e 429; exigir resultado correto.
-- [ ] Implementar authenticate/getItem/getConnector/listAccounts/listTransactions/listBills com schema, timeout e validação `isSandbox` antes da importação.
-- [ ] Criar normalização por tipo de conta, datas e moeda; paginação e armazenamento em lotes.
-- [ ] Manter projeção financeira local sem depender de consulta à Pluggy na renderização.
-- [ ] **GREEN/REFACTOR:** executar CT-13, CT-17, CT-49, CT-51, CT-57–59; realizar smoke externo de PRE-27 se houver acesso GS, mantendo evidência externa separada; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Mockar API com múltiplas páginas, moeda estrangeira, cartão e 429; exigir resultado correto.
+- [x] Implementar authenticate/getItem/getConnector/listAccounts/listTransactions/listBills com schema, timeout e validação `isSandbox` antes da importação.
+- [x] Criar normalização por tipo de conta, datas e moeda; paginação e armazenamento em lotes.
+- [x] Manter projeção financeira local sem depender de consulta à Pluggy na renderização.
+- [x] **GREEN/REFACTOR:** executar CT-13, CT-17, CT-49, CT-51, CT-57–59; realizar smoke externo de PRE-27 se houver acesso GS, mantendo evidência externa separada; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Importação completa pagina sem perder registros; faltas de metadados ficam explícitas.
 

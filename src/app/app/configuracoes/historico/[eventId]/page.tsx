@@ -22,6 +22,7 @@ import { PaymentSummary } from '@/components/payment-summary';
 import { openingSchema } from '@/domain/money/opening';
 import { OpeningSummary } from '@/components/opening-summary';
 import { connectionFields, connectionModeLabels } from '@/domain/connections';
+import { importCountsSchema } from '@/domain/imports';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -80,6 +81,7 @@ export default async function AuditDetail({
   const alias = z
     .object({ connectionId: z.uuid(), accountId: z.uuid(), externalAccountId: z.string().min(1) })
     .safeParse(changes.after);
+  const imported = importCountsSchema.safeParse(changes.after);
   const reversal = z
     .object({
       date: civilDate,
@@ -169,6 +171,18 @@ export default async function AuditDetail({
           </dl>
         ) : (
           <p role="alert">Não foi possível ler a correspondência desta conta.</p>
+        )
+      ) : data.action === 'connection.import' ? (
+        imported.success ? (
+          <div data-testid="connection-import-audit">
+            <p>
+              {imported.data.inserted} novos, {imported.data.unchanged} já conhecidos,{' '}
+              {imported.data.review} em revisão e {imported.data.bills} faturas.
+            </p>
+            <p>Importação de evidências; nenhum pagamento confirmado por este comando.</p>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler o resumo deste lote.</p>
         )
       ) : data.action === 'income.confirm' ? (
         incomeAfter.success && incomeBefore.success ? (

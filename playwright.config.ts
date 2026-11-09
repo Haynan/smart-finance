@@ -13,9 +13,9 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:3000', trace: 'off', screenshot: 'off', video: 'off' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'pnpm dev',
+    command: 'pnpm start',
     url: 'http://127.0.0.1:3000',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     env: { APP_ENV: 'test', PLUGGY_MODE: 'mock', NEXT_TELEMETRY_DISABLED: '1' },
   },
 });

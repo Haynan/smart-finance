@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { test, expect, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from '../setup';
 import { readEnv } from '../../src/lib/env/schema';
+import { createPluggyClient } from '../../src/server/pluggy/client';
 
 vi.mock('server-only', () => ({}));
 const itemId = '11111111-1111-4111-8111-111111111111';
@@ -12,12 +11,8 @@ const config = readEnv({
   PLUGGY_A_CLIENT_ID: 'synthetic-id',
   PLUGGY_A_CLIENT_SECRET: 'synthetic-secret',
 });
-async function client(mode = config) {
-  assert.ok(
-    existsSync('src/server/pluggy/client.ts'),
-    'US-04-01: fronteira Pluggy server-only ausente',
-  );
-  return (await import('../../src/server/pluggy/client')).createPluggyClient('A', mode);
+function client(mode = config) {
+  return createPluggyClient('A', mode);
 }
 
 test('US-04-01 / CT-58: mock ignora credenciais residuais e nunca acessa a API externa', async () => {
@@ -32,6 +27,16 @@ test('US-04-01 / CT-58: mock ignora credenciais residuais e nunca acessa a API e
     expect((await api.getConnector(item.connector.id)).isSandbox).toBe(true);
     expect(api).toHaveProperty('listAccounts');
     expect(await api.listAccounts(itemId)).toHaveLength(2);
+    const accounts = await api.listAccounts(itemId);
+    expect((await api.listTransactions(accounts[0].id, { page: 1 })).results).toHaveLength(1);
+    expect((await api.listBills(accounts[1].id, 1)).results).toHaveLength(1);
+    expect(
+      (await api.listTransactions(accounts[0].id, { page: 1, from: '2027-01-01' })).results,
+    ).toEqual([]);
+    await expect(api.listTransactions(accounts[0].id, { page: 2 })).rejects.toThrow(
+      'PROVIDER_UNAVAILABLE',
+    );
+    await expect(api.listBills(accounts[0].id, 1)).rejects.toThrow('PROVIDER_UNAVAILABLE');
     await expect(api.getItem('99999999-9999-4999-8999-999999999999')).rejects.toThrow(
       'PROVIDER_UNAVAILABLE',
     );
@@ -41,7 +46,7 @@ test('US-04-01 / CT-58: mock ignora credenciais residuais e nunca acessa a API e
   }
 });
 
-test('US-04-01: contas para correspondência pertencem ao item e expõem somente metadados necessários', async () => {
+test('US-04-01: contas pertencem ao item e descartam identificação pessoal desnecessária', async () => {
   const account = {
     id: '33333333-3333-4333-8333-333333333333',
     itemId,
@@ -66,7 +71,9 @@ test('US-04-01: contas para correspondência pertencem ao item e expõem somente
   );
   const api = await client();
   expect(api).toHaveProperty('listAccounts');
-  expect(await api.listAccounts(itemId)).toEqual([account]);
+  expect(await api.listAccounts(itemId)).toEqual([
+    { ...account, balance: '800', updatedAt: null, creditData: null },
+  ]);
   server.use(
     http.get('https://api.pluggy.ai/accounts', () =>
       HttpResponse.json({ page: 1, total: 2, totalPages: 2, results: [account] }),
@@ -153,8 +160,7 @@ test('US-04-01: item ausente, resposta malformada e slot sem credencial falham f
     ),
   );
   await expect((await client()).getItem(itemId)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
-  const pluggy = await import('../../src/server/pluggy/client');
-  await expect(pluggy.createPluggyClient('B', config).authenticate()).rejects.toThrow(
+  await expect(createPluggyClient('B', config).authenticate()).rejects.toThrow(
     /^PROVIDER_UNAVAILABLE$/,
   );
 });
@@ -209,4 +215,171 @@ test('US-04-01 / CT-40: transporte e autenticação falham sem seguir redirects 
   const mock = await client(readEnv({}));
   await expect(mock.getConnector(-1)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
   await expect(mock.getConnector(11)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
+});
+
+test('US-04-02: páginas de transações e faturas usam cursor/intervalo e preservam decimais JSON exatos', async () => {
+  const accountId = '33333333-3333-4333-8333-333333333333';
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get('https://api.pluggy.ai/transactions', ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      expect(query.get('accountId')).toBe(accountId);
+      expect(query.get('pageSize')).toBe('500');
+      expect(query.get('from')).toBe('2025-11-09');
+      expect(query.get('to')).toBe('2026-11-09');
+      const page = Number(query.get('page'));
+      return new HttpResponse(
+        `{"page":${page},"total":3,"totalPages":3,"results":[{"id":"txn-${page}","accountId":"${accountId}","description":"Compra sintética","amount":-9999999999999.99,"currencyCode":"BRL","type":"DEBIT","status":"POSTED","date":"2026-11-09"}]}`,
+        { headers: { 'Content-Type': 'application/json' } },
+      );
+    }),
+    http.get('https://api.pluggy.ai/bills', ({ request }) => {
+      expect(new URL(request.url).searchParams.get('page')).toBe('1');
+      return HttpResponse.json({
+        page: 1,
+        total: 1,
+        totalPages: 1,
+        results: [
+          {
+            id: 'bill-1',
+            dueDate: '2026-11-10',
+            totalAmount: 12.34,
+            totalAmountCurrencyCode: 'BRL',
+          },
+        ],
+      });
+    }),
+  );
+  const api = await client();
+  expect(api).toHaveProperty('listTransactions');
+  expect(api).toHaveProperty('listBills');
+  const ids: string[] = [];
+  let page: number | null = 1;
+  while (page !== null) {
+    const value = await api.listTransactions(accountId, {
+      page,
+      from: '2025-11-09',
+      to: '2026-11-09',
+    });
+    expect(value.results[0].amount).toBe('-9999999999999.99');
+    ids.push(...value.results.map((t) => t.id));
+    page = value.nextPage;
+  }
+  expect(ids).toEqual(['txn-1', 'txn-2', 'txn-3']);
+  expect((await api.listBills(accountId, 1)).results[0].totalAmount).toBe('12.34');
+  server.use(
+    http.get(
+      'https://api.pluggy.ai/transactions',
+      () =>
+        new HttpResponse(
+          `{"page":1,"total":1,"totalPages":1,"results":[{"id":"subcentavo","accountId":"${accountId}","description":"Precisão inválida","amount":-9999999999999.991,"currencyCode":"BRL","type":"DEBIT","status":"POSTED","date":"2026-11-09"}]}`,
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
+    ),
+  );
+  await expect(api.listTransactions(accountId, { page: 1 })).rejects.toThrow(
+    /^PROVIDER_UNAVAILABLE$/,
+  );
+});
+
+test('US-04-02: 429 mantém Retry-After sem retry imediato; páginas inválidas falham sem truncar', async () => {
+  const accountId = '33333333-3333-4333-8333-333333333333';
+  let calls = 0;
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get('https://api.pluggy.ai/transactions', () => {
+      calls++;
+      return HttpResponse.json(
+        { message: 'não repassar corpo externo' },
+        { status: 429, headers: { 'Retry-After': '120' } },
+      );
+    }),
+  );
+  const api = await client();
+  expect(api).toHaveProperty('listTransactions');
+  await expect(api.listTransactions(accountId, { page: 1 })).rejects.toMatchObject({
+    message: 'PROVIDER_UNAVAILABLE',
+    retryAfterSeconds: 120,
+  });
+  expect(calls).toBe(1);
+  for (const body of [
+    { page: 2, total: 0, totalPages: 0, results: [] },
+    { page: 1, total: 3, totalPages: 2, results: [] },
+    { page: 1, total: 1, totalPages: 0, results: [{}] },
+  ]) {
+    server.use(http.get('https://api.pluggy.ai/transactions', () => HttpResponse.json(body)));
+    await expect(api.listTransactions(accountId, { page: 1 })).rejects.toThrow(
+      /^PROVIDER_UNAVAILABLE$/,
+    );
+  }
+  await expect(api.listTransactions(accountId, { page: 0 })).rejects.toThrow();
+  await expect(
+    api.listTransactions(accountId, { page: 1, from: '2026-11-10', to: '2026-11-09' }),
+  ).rejects.toThrow();
+});
+
+test('US-04-02: Retry-After HTTP-date e ausente, timeout e resposta de outra conta não escondem perda', async () => {
+  const accountId = '33333333-3333-4333-8333-333333333333';
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-09T12:00:00Z'));
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+  );
+  try {
+    const api = await client();
+    for (const [header, seconds] of [
+      ['Mon, 09 Nov 2026 12:02:00 GMT', 120],
+      ['invalid', null],
+      ['-1', null],
+      [null, null],
+    ] as const) {
+      server.use(
+        http.get(
+          'https://api.pluggy.ai/transactions',
+          () =>
+            new HttpResponse(null, {
+              status: 429,
+              headers: header ? { 'Retry-After': header } : {},
+            }),
+        ),
+      );
+      await expect(api.listTransactions(accountId, { page: 1 })).rejects.toMatchObject({
+        retryAfterSeconds: seconds,
+      });
+    }
+    server.use(
+      http.get('https://api.pluggy.ai/transactions', ({ request }) => {
+        expect(request.signal).toBeDefined();
+        return HttpResponse.json({
+          page: 1,
+          total: 1,
+          totalPages: 1,
+          results: [
+            {
+              id: 'outra-conta',
+              accountId: '55555555-5555-4555-8555-555555555555',
+              description: 'Inválido',
+              amount: -10,
+              currencyCode: 'BRL',
+              type: 'DEBIT',
+              status: 'POSTED',
+              date: '2026-11-09',
+            },
+          ],
+        });
+      }),
+    );
+    await expect(api.listTransactions(accountId, { page: 1 })).rejects.toThrow(
+      /^PROVIDER_UNAVAILABLE$/,
+    );
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    try {
+      await expect(api.listTransactions(accountId, { page: 1 })).rejects.toThrow(
+        /^PROVIDER_UNAVAILABLE$/,
+      );
+    } finally {
+      timeout.mockRestore();
+    }
+  } finally {
+    clock.mockRestore();
+  }
 });

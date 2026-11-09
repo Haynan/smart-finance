@@ -99,6 +99,9 @@ export default async function Connections() {
           {parsed.data.map((connection) => (
             <li key={connection.id} data-testid={`connection-${connection.id}`}>
               <h3>{connection.connector_name ?? 'Nome da integração não informado'}</h3>
+              <Link className="action-link" href={`/app/configuracoes/conexoes/${connection.id}`}>
+                Histórico importado
+              </Link>
               <dl className="purchase-totals">
                 <div>
                   <dt>Titular</dt>

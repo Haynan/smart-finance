@@ -17,6 +17,8 @@ import {
   type CredentialSlot,
 } from '@/domain/connections';
 import { parseResult, commandLog, type CommandResult } from '@/server/commands/result';
+import { importBatchSchema, importCountsSchema, type ImportPageResult } from '@/domain/imports';
+import { normalizeAccount, normalizeBill, normalizeTransaction } from '@/domain/provider-data';
 
 const created = z.object({ id: z.uuid() });
 const envelope = { key: z.uuid(), version: z.literal(0) };
@@ -76,7 +78,8 @@ async function connectionAccounts(id: string) {
   const connector = await api.getConnector(item.connector.id);
   const verified = verifyConnection(env.PLUGGY_MODE, connection.item_id, item, connector);
   if (verified.connectorId !== connection.connector_id) throw new Error('PROVIDER_UNAVAILABLE');
-  const choices = (await api.listAccounts(connection.item_id)).map((account) => {
+  const accounts = await api.listAccounts(connection.item_id);
+  const choices = accounts.map((account) => {
     if (account.type === 'CREDIT' && account.subtype !== 'CREDIT_CARD')
       throw new Error('PROVIDER_UNAVAILABLE');
     return accountChoiceSchema.parse({
@@ -86,7 +89,7 @@ async function connectionAccounts(id: string) {
       currency: account.currencyCode,
     });
   });
-  return { ...session, connection, choices };
+  return { ...session, connection, choices, accounts, api, item };
 }
 
 export async function registerConnection(input: unknown): Promise<CommandResult<{ id: string }>> {
@@ -190,5 +193,84 @@ export async function linkAccount(input: unknown): Promise<CommandResult<{ id: s
       result = failure(error);
     }
   console.info(JSON.stringify(commandLog(result, 'connection.alias')));
+  return result;
+}
+
+export async function importBatch(input: unknown): Promise<CommandResult<ImportPageResult>> {
+  const parsed = importBatchSchema.safeParse(input);
+  let result: CommandResult<ImportPageResult>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise a conta, o intervalo e o motivo.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const values = parsed.data;
+      const session = await connectionAccounts(values.connectionId);
+      assertProductReady(
+        session.item,
+        values.product === 'TRANSACTIONS' ? 'transactions' : 'creditCards',
+      );
+      const response = await session.client
+        .from('external_account_refs_read')
+        .select('*')
+        .eq('household_id', session.membership.household_id)
+        .eq('connection_id', session.connection.id)
+        .eq('id', values.aliasId)
+        .is('valid_until', null)
+        .single();
+      const alias = response.data;
+      if (response.error || !alias?.id || !alias.version || !alias.external_account_id)
+        throw new Error('FORBIDDEN');
+      const account = session.accounts.find((account) => account.id === alias.external_account_id);
+      if (!account || (values.product === 'BILLS' && account.type !== 'CREDIT'))
+        throw new Error('FORBIDDEN');
+      const page =
+        values.product === 'TRANSACTIONS'
+          ? await session.api.listTransactions(account.id, {
+              page: values.page,
+              from: values.from,
+              to: values.to,
+            })
+          : await session.api.listBills(account.id, values.page);
+      const transactions =
+        values.product === 'TRANSACTIONS'
+          ? page.results.map((entry) => normalizeTransaction(entry, account))
+          : [];
+      const bills =
+        values.product === 'BILLS' ? page.results.map((entry) => normalizeBill(entry)) : [];
+      const written = await createServiceClient().rpc('import_connection_batch', {
+        p_actor_user_id: session.membership.user_id,
+        p_session_aal: session.claims.aal ?? '',
+        p_payload: {
+          connectionId: session.connection.id,
+          aliasId: alias.id,
+          aliasVersion: alias.version,
+          mode: session.connection.mode,
+          itemId: session.connection.item_id,
+          connectorId: session.connection.connector_id,
+          isSandbox: session.connection.mode !== 'personal',
+          account: normalizeAccount(account),
+          transactions,
+          bills,
+        },
+        p_version: values.version,
+        p_key: values.key,
+        p_reason: values.reason,
+      });
+      const stored = parseResult(written.error ? null : written.data, importCountsSchema);
+      result = stored.ok
+        ? {
+            ...stored,
+            data: { ...stored.data, page: page.page, nextPage: page.nextPage, total: page.total },
+          }
+        : stored;
+    } catch (error) {
+      result = failure(error);
+    }
+  console.info(JSON.stringify(commandLog(result, 'connection.import')));
   return result;
 }
