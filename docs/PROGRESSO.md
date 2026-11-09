@@ -2,7 +2,13 @@
 
 Escopo autorizado: todas as sprints do PRD, com TDD/Ponytail full, revisão independente por sprint e acompanhamento da PR até merge. Node 24, ambiente local e dados sintéticos; nenhuma conexão bancária pessoal ou produção autorizada.
 
-**Objetivo ativo atualizado pelo proprietário:** concluir somente até a **Sprint 03**, incluindo revisão Astra, PR, CI e merge. Encerrar este objetivo após essa integração; a execução da Sprint 04 aguarda novo pedido.
+**Objetivo ativo atualizado em 09/11/2026:** concluir as **sprints restantes do PRD**, retomando pela Sprint 04, com TDD/Ponytail full, revisão Astra read-only xhigh e PR/CI/merge por sprint. Gates externos e autorizações específicas para contas pessoais/produção continuam obrigatórios. Implementação local e provas determinísticas avançam sem credenciais externas; não declarar smoke externo aprovado sem execução.
+
+**Retomada atual — US-04-01:** branch `codex/sprint-04-integracao-sintetica`, base `e73aa5d`; primeira história liberada e ainda não concluída. Configurar slots do próprio titular, validar item/conector no servidor, modo imutável, aliases e elegibilidade familiar. Pluggy mock continua padrão; nenhum leitor de tela. PRE-25–27/GS permanecem pendentes de prova externa, sem bloquear as partes locais.
+
+**Incremento local da US-04-01:** contrato/autorizações, cliente server-only de autenticação/item/conector e migração 011 de conexões/aliases implementados. RED observado (cinco contratos de domínio, quatro de cliente e sete verificações SQL ausentes); GREEN com **97 Vitest** e **449 pgTAP/14 arquivos**, migração reconstruída e tipos gerados. Escrita de metadados verificados usa RPC restrita ao ingresso de servidor; JWT humano não pode forjar a prova externa. Contexto financeiro é consultado com JWT/RLS antes da chamada ao fornecedor; ator/slot/aceite são revalidados no banco. **Ainda faltam a ligação nas Server Actions, consulta de contas para mapear aliases, interface, E2E/QA e verify completo.** História e sprint permanecem abertas; nenhum push/PR nesta branch.
+
+**Sprint 03 integrada:** [PR #4](https://github.com/Haynan/smart-finance/pull/4), squash `e73aa5d61e4faed3e536d8434a3f0f6f598c3c29`. Astra APPROVED para o head final `2b80294`; CI de push `42633873106`, PR `42633893140` e pós-merge `42635073421` success. Árvore integrada idêntica ao candidato, main sincronizada e limpa na retomada. Os checkpoints abaixo preservam o histórico da execução anterior.
 
 | História | Estado    | Evidência / próximo passo                                                           |
 | -------- | --------- | ----------------------------------------------------------------------------------- |

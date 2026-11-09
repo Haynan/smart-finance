@@ -21,6 +21,12 @@ export type Database = {
       foreignKeyName: "audit_events_household_id_actor_id_fkey"
       columns: ["household_id","actor_id"]
 isOneToOne: false
+      referencedRelation: "connection_context"
+      referencedColumns: ["household_id","member_id"]
+    },{
+      foreignKeyName: "audit_events_household_id_actor_id_fkey"
+      columns: ["household_id","actor_id"]
+isOneToOne: false
       referencedRelation: "household_members"
       referencedColumns: ["household_id","id"]
     },{
@@ -77,14 +83,14 @@ isOneToOne: true
                   ]
                 },"households": {
                   Row: {
-                    "created_at": string,"currency": string,"id": string,"name": string,"shared_policy_version": string,"timezone": string,"updated_at": string,"version": number
+                    "created_at": string,"currency": string,"id": string,"name": string,"pluggy_family_status": string,"shared_policy_version": string,"timezone": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"currency"?: string,"id"?: string,"name": string,"shared_policy_version"?: string,"timezone"?: string,"updated_at"?: string,"version"?: number
+                    "created_at"?: string,"currency"?: string,"id"?: string,"name": string,"pluggy_family_status"?: string,"shared_policy_version"?: string,"timezone"?: string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"shared_policy_version"?: string,"timezone"?: string,"updated_at"?: string,"version"?: number
+                    "created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"pluggy_family_status"?: string,"shared_policy_version"?: string,"timezone"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
 
@@ -102,6 +108,12 @@ isOneToOne: true
                   }
                   Relationships: [
                     {
+      foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
+      columns: ["household_id","member_id"]
+isOneToOne: false
+      referencedRelation: "connection_context"
+      referencedColumns: ["household_id","member_id"]
+    },{
       foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
       columns: ["household_id","member_id"]
 isOneToOne: false
@@ -172,6 +184,20 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"bank_connections_read": {
+                  Row: {
+                    "connector_id": number,"connector_name": string | null,"consent_expires_at": string | null,"created_at": string,"household_id": string,"id": string,"is_sandbox": boolean,"item_id": string,"last_attempt_at": string,"last_success_at": string | null,"mode": string,"owner_id": string,"provider_status": string,"slot": string,"status": string,"updated_at": string,"verified_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "connector_id"?: number | null,"connector_name"?: string | null,"consent_expires_at"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"is_sandbox"?: boolean | null,"item_id"?: string | null,"last_attempt_at"?: string | null,"last_success_at"?: string | null,"mode"?: string | null,"owner_id"?: string | null,"provider_status"?: string | null,"slot"?: string | null,"status"?: string | null,"updated_at"?: string | null,"verified_at"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "connector_id"?: number | null,"connector_name"?: string | null,"consent_expires_at"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"is_sandbox"?: boolean | null,"item_id"?: string | null,"last_attempt_at"?: string | null,"last_success_at"?: string | null,"mode"?: string | null,"owner_id"?: string | null,"provider_status"?: string | null,"slot"?: string | null,"status"?: string | null,"updated_at"?: string | null,"verified_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
                 },"categories_read": {
                   Row: {
                     "archived": boolean,"created_at": string,"household_id": string,"id": string,"kind": string,"name": string,"updated_at": string,"version": number
@@ -182,6 +208,34 @@ isOneToOne: false
                          }
                         Update: {
                            "archived"?: boolean | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"name"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"connection_context": {
+                  Row: {
+                    "has_other_personal_owner": boolean | null,"household_id": string,"member_id": string,"pluggy_family_status": string,"slot": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "household_members_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"external_account_refs_read": {
+                  Row: {
+                    "account_id": string,"connection_id": string,"created_at": string,"external_account_id": string,"household_id": string,"id": string,"updated_at": string,"valid_from": string,"valid_until": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "account_id"?: string | null,"connection_id"?: string | null,"created_at"?: string | null,"external_account_id"?: string | null,"household_id"?: string | null,"id"?: string | null,"updated_at"?: string | null,"valid_from"?: string | null,"valid_until"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "account_id"?: string | null,"connection_id"?: string | null,"created_at"?: string | null,"external_account_id"?: string | null,"household_id"?: string | null,"id"?: string | null,"updated_at"?: string | null,"valid_from"?: string | null,"valid_until"?: string | null,"version"?: number | null
                          }
                         Relationships: [
 
@@ -233,6 +287,12 @@ isOneToOne: true
                          }
                         Relationships: [
                     {
+      foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
+      columns: ["household_id","member_id"]
+isOneToOne: false
+      referencedRelation: "connection_context"
+      referencedColumns: ["household_id","member_id"]
+    },{
       foreignKeyName: "onboarding_progress_household_id_member_id_fkey"
       columns: ["household_id","member_id"]
 isOneToOne: false
@@ -384,6 +444,9 @@ isOneToOne: false
 "create_manual_account":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"link_external_account":
+{ Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
 "preview_commitment":
 { Args: { "p_payload": Json }; Returns: Json
                            },
@@ -404,6 +467,9 @@ isOneToOne: false
                            },
 "record_payment":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"register_bank_connection":
+{ Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "reverse_opening_balance":
 { Args: { "p_date": string,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json
