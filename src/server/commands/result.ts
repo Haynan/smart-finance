@@ -10,6 +10,7 @@ const codes = z.enum([
   'PERIOD_CLOSED',
   'ALLOCATION_EXCEEDS_BALANCE',
   'PROVIDER_UNAVAILABLE',
+  'CONSENT_EXPIRED',
 ]);
 const failureSchema = z.object({
   ok: z.literal(false),

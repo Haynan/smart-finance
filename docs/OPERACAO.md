@@ -50,3 +50,32 @@ QA para uso pessoal: validar os fluxos alterados em Chromium, com teclado, foco 
 PWA: Chrome/Edge oferecem instalação pelo menu do navegador; Safari em iPhone/iPad usa Compartilhar → Adicionar à Tela de Início. No ambiente local, manter o servidor em 127.0.0.1:3000 disponível. A instalação não disponibiliza finanças sem rede. O worker guarda somente offline-v1.html e ícones finance-v1; trocar os nomes/versionamento ao alterar esses recursos e atualizar a allowlist. Nunca adicionar rotas /app, /auth, /api, RSC, anexos ou respostas autenticadas ao cache. Logout limpa storage/cache da origem, e o próximo acesso pode recriar somente o cache público. Se o navegador bloquear service worker, o acesso online continua disponível e a interface informa a indisponibilidade da instalação offline.
 
 GS depende de aplicação de desenvolvimento Pluggy e smoke externo; essa falta não bloqueia a fundação. G1/G2 e produção não foram autorizados. Backup cifrado, restauração, OAuth e webhooks externos serão implementados nas histórias próprias; não declarar operação de produção pronta.
+
+## US-04-01 — configurar conexões sintéticas
+
+O padrão permanece `PLUGGY_MODE=mock`. Em Configurações → Conexões bancárias, cada integrante vincula somente seu próprio espaço. A demonstração usa o identificador exibido na tela: A `11111111-1111-4111-8111-111111111111`, B `22222222-2222-4222-8222-222222222222`. São itens fictícios locais, sem consulta à Pluggy e sem credenciais. As sessões sintéticas de desenvolvimento/E2E mantêm o fluxo privado; não criar login de demonstração público.
+
+Depois de vincular, Consultar contas disponíveis apresenta os metadados da conexão. Escolher a conta correspondente já cadastrada no aplicativo, conferir titularidade, tipo e moeda, informar motivo e revisar/confirmar. Conta individual pertence ao mesmo integrante; conta conjunta exige correspondência explícita. O vínculo prepara as próximas importações e não cria movimentação financeira. Conexões e correspondências têm histórico em Configurações. Conta sem correspondência permanece pendente; nome de usuário de teste não comprova titularidade.
+
+Para **PRE-25–26/GS**, quando houver acesso autorizado ao Dashboard Pluggy:
+
+1. Usar aplicação de desenvolvimento exclusiva para dados sintéticos e conferir acesso/franquia, sem contratar plano ou ativar cobrança. Selecionar Pluggy Bank Sandbox no Dashboard/Demo; não selecionar banco real nem MeuPluggy.
+2. Criar dois itens distintos, identificados ficticiamente como A/B. O guia oficial fornece `user-ok` / `password-ok` e, quando solicitado, MFA de teste `123456`. Copiar cada identificador para seu titular; a mesma aplicação de desenvolvimento pode atender ambos, mediante configuração explícita dos dois espaços.
+3. Guardar Client ID/Secret fora do repositório e configurar `.env.local` ignorado, somente no servidor. O formulário do aplicativo recebe o identificador, nunca Client Secret. Não colar credenciais em conversa, issue, log ou evidência.
+
+```dotenv
+APP_ENV=local
+PLUGGY_MODE=sandbox
+PLUGGY_A_CLIENT_ID=<client-id-da-aplicacao-de-desenvolvimento>
+PLUGGY_A_CLIENT_SECRET=<client-secret-da-aplicacao-de-desenvolvimento>
+PLUGGY_B_CLIENT_ID=<client-id-explicito-do-espaco-b>
+PLUGGY_B_CLIENT_SECRET=<client-secret-explicito-do-espaco-b>
+```
+
+Executar `pnpm env:check` e reiniciar somente o servidor local deste projeto após mudar o ambiente. A configuração de um espaço não é copiada automaticamente para outro. O cadastro verifica item/conector na API oficial e exige `isSandbox=true`; falta dessa prova interrompe a operação. Conexões existentes mantêm seu modo, com origem visível; não promover itens/aliases/dados fictícios para produção pessoal. Em CI/testes, mock é obrigatório.
+
+O cadastro desta história comprova somente o vínculo e os metadados consultados. **PRE-27/GS continua pendente** até a prova externa separada de contas, transações/faturas, persistência/repetição e UI. O smoke completo será conectado ao adaptador da US-04-02, fora de `pnpm verify`. Faturas não disponibilizadas permanecem explicitamente ausentes. Webhook externo exige HTTPS de homologação autorizado; handler local não comprova entrega externa.
+
+Autorização expirada, item em erro/atualização ou produto não atualizado impedem buscar suas contas para correspondência. Corrigir a autorização na jornada oficial e consultar novamente; o histórico local permanece. Em sucesso parcial, somente o produto explicitamente atualizado pode ser lido. O estado de elegibilidade familiar pessoal começa não verificado e só pode ser alterado administrativamente após PRE-15; sandbox não concede elegibilidade, consentimento pessoal ou autorização de produção.
+
+Fontes conferidas: [sandbox](https://docs.pluggy.ai/en/docs/guides/sandbox), [ambientes](https://docs.pluggy.ai/en/docs/connect-widget/environments), [autenticação](https://docs.pluggy.ai/en/docs/authentication), [ciclo de item e sucesso parcial](https://docs.pluggy.ai/en/docs/connections/item-lifecycle) e [OpenAPI](https://docs.pluggy.ai/openapi/pluggy-api.json). Base de API fixa `https://api.pluggy.ai`; não existe base de sandbox distinta. Chave da API fica no servidor por execução, com renovação limitada; redirects de autenticação/leitura não são seguidos.

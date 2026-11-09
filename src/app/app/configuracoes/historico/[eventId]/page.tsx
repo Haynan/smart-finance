@@ -21,6 +21,7 @@ import {
 import { PaymentSummary } from '@/components/payment-summary';
 import { openingSchema } from '@/domain/money/opening';
 import { OpeningSummary } from '@/components/opening-summary';
+import { connectionFields, connectionModeLabels } from '@/domain/connections';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -69,6 +70,16 @@ export default async function AuditDetail({
     }
   const paymentState = z.object({ status: paymentStatusSchema }).safeParse(changes.after);
   const opening = openingSchema.safeParse(changes.after);
+  const connection = connectionFields
+    .extend({
+      mode: z.enum(['mock', 'sandbox', 'personal']),
+      ownerId: z.uuid(),
+      connectorId: z.number().int().nonnegative(),
+    })
+    .safeParse(changes.after);
+  const alias = z
+    .object({ connectionId: z.uuid(), accountId: z.uuid(), externalAccountId: z.string().min(1) })
+    .safeParse(changes.after);
   const reversal = z
     .object({
       date: civilDate,
@@ -78,7 +89,7 @@ export default async function AuditDetail({
     })
     .safeParse(changes.after);
   const catalog =
-    data.action === 'transaction.manual'
+    data.action === 'transaction.manual' || data.action === 'connection.alias'
       ? await readManualCatalog(client, membership.household_id)
       : null;
   const people =
@@ -86,7 +97,8 @@ export default async function AuditDetail({
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
     data.action.startsWith('payment.') ||
-    data.action.startsWith('opening.')
+    data.action.startsWith('opening.') ||
+    data.action === 'connection.register'
       ? await client
           .from('household_members')
           .select('id,profiles!household_members_user_id_fkey(display_name)')
@@ -120,6 +132,44 @@ export default async function AuditDetail({
         </dl>
       ) : data.action === 'sharing.accept' ? (
         <p>O integrante confirmou a política de compartilhamento da família.</p>
+      ) : data.action === 'connection.register' ? (
+        connection.success ? (
+          <div data-testid="connection-audit">
+            <p>
+              Espaço {connection.data.slot} ·{' '}
+              {people?.data?.find((person) => person.id === connection.data.ownerId)?.profiles
+                .display_name ?? 'Integrante indisponível'}
+              .
+            </p>
+            <p>Origem: {connectionModeLabels[connection.data.mode]}.</p>
+            <p>
+              Identificador da conexão: <code className="break-all">{connection.data.itemId}</code>.
+            </p>
+            <p>Conector verificado: {connection.data.connectorId}.</p>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a configuração desta conexão.</p>
+        )
+      ) : data.action === 'connection.alias' ? (
+        alias.success ? (
+          <dl data-testid="connection-alias-audit">
+            <dt>Conta do aplicativo</dt>
+            <dd>
+              {catalog?.accounts.find((account) => account.id === alias.data.accountId)?.name ??
+                'Conta indisponível'}
+            </dd>
+            <dt>Conexão no aplicativo</dt>
+            <dd>
+              <code className="break-all">{alias.data.connectionId}</code>
+            </dd>
+            <dt>Referência externa</dt>
+            <dd>
+              <code className="break-all">{alias.data.externalAccountId}</code>
+            </dd>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler a correspondência desta conta.</p>
+        )
       ) : data.action === 'income.confirm' ? (
         incomeAfter.success && incomeBefore.success ? (
           <dl>

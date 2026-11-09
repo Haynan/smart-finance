@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { test, expect } from 'vitest';
+import { test, expect, vi } from 'vitest';
 
 const itemId = '11111111-1111-4111-8111-111111111111';
 const connector = { id: 10, name: 'Banco sintético', isSandbox: true };
@@ -99,4 +99,42 @@ test('US-04-01: segundo titular pessoal exige elegibilidade confirmada, sem bloq
     expect(() => assertFamilyEligibility('mock', state, true)).not.toThrow();
   }
   expect(() => assertFamilyEligibility('personal', 'APPROVED', true)).not.toThrow();
+});
+
+test('US-04-01 / CT-20: consulta de contas exige produto atualizado e autorização ainda válida', async () => {
+  const { assertProductReady } = await domain();
+  expect(assertProductReady).toBeTypeOf('function');
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-09T12:00:00.000Z'));
+  try {
+    const ready = { ...item, executionStatus: 'SUCCESS' };
+    expect(() => assertProductReady(ready, 'accounts')).not.toThrow();
+    for (const status of ['UPDATING', 'LOGIN_ERROR', 'WAITING_USER_INPUT', 'OUTDATED'])
+      expect(() => assertProductReady({ ...ready, status }, 'accounts')).toThrow(
+        'PROVIDER_UNAVAILABLE',
+      );
+    expect(() => assertProductReady(item, 'accounts')).toThrow('PROVIDER_UNAVAILABLE');
+    expect(() => assertProductReady(null, 'accounts')).toThrow('PROVIDER_UNAVAILABLE');
+    for (const date of ['2026-11-08T12:00:00.000Z', '2026-11-09T12:00:00.000Z'])
+      expect(() => assertProductReady({ ...ready, consentExpiresAt: date }, 'accounts')).toThrow(
+        'CONSENT_EXPIRED',
+      );
+    expect(() =>
+      assertProductReady({ ...ready, consentExpiresAt: '2026-12-01T12:00:00.000Z' }, 'accounts'),
+    ).not.toThrow();
+    const partial = {
+      ...ready,
+      executionStatus: 'PARTIAL_SUCCESS',
+      statusDetail: { accounts: { isUpdated: true }, transactions: { isUpdated: false } },
+    };
+    expect(() => assertProductReady(partial, 'accounts')).not.toThrow();
+    expect(() => assertProductReady(partial, 'transactions')).toThrow('PROVIDER_UNAVAILABLE');
+    expect(() => assertProductReady({ ...partial, statusDetail: null }, 'accounts')).toThrow(
+      'PROVIDER_UNAVAILABLE',
+    );
+    expect(() => assertProductReady({ ...partial, executionStatus: 'ERROR' }, 'accounts')).toThrow(
+      'PROVIDER_UNAVAILABLE',
+    );
+  } finally {
+    clock.mockRestore();
+  }
 });

@@ -1,0 +1,175 @@
+import { z } from 'zod';
+import { privatePage } from '@/server/auth/access';
+import { readManualCatalog } from '@/server/manual-catalog';
+import { env } from '@/lib/env/server';
+import { connectionRecordSchema, connectionModeLabels as modeLabels } from '@/domain/connections';
+import { PrivateLink as Link } from '@/components/private-link';
+import { CollectionState } from '@/components/collection-state';
+import { ConnectionForm, AliasForm } from './connection-forms';
+
+const providerLabels: Record<string, string> = {
+  UPDATED: 'Dados disponíveis na integração',
+  UPDATING: 'Atualizando na integração',
+  WAITING_USER_INPUT: 'Ação necessária no Dashboard',
+  LOGIN_ERROR: 'Autorização a revisar',
+  OUTDATED: 'Dados desatualizados',
+};
+const instant = (value: string | null) =>
+  value
+    ? new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        timeZone: 'America/Fortaleza',
+      }).format(new Date(value))
+    : 'Não informada';
+
+export default async function Connections() {
+  const { client, membership } = await privatePage();
+  const [catalog, context, connections, refs] = await Promise.all([
+    readManualCatalog(client, membership.household_id),
+    client.from('connection_context').select('*').single(),
+    client
+      .from('bank_connections_read')
+      .select('*', { count: 'exact' })
+      .eq('household_id', membership.household_id)
+      .order('created_at')
+      .order('id'),
+    client
+      .from('external_account_refs_read')
+      .select('*', { count: 'exact' })
+      .eq('household_id', membership.household_id)
+      .is('valid_until', null)
+      .order('created_at'),
+  ]);
+  const parsed = z.array(connectionRecordSchema).safeParse(connections.data);
+  const slot = z.enum(['A', 'B']).safeParse(context.data?.slot);
+  if (
+    !catalog ||
+    context.error ||
+    !slot.success ||
+    !context.data?.member_id ||
+    connections.error ||
+    refs.error ||
+    !parsed.success ||
+    connections.count !== parsed.data.length ||
+    refs.count !== refs.data?.length
+  )
+    return (
+      <section>
+        <h2>Conexões bancárias</h2>
+        <CollectionState state="error" />
+        <Link className="action-link" href="/app/configuracoes/conexoes">
+          Tentar novamente
+        </Link>
+      </section>
+    );
+  const configured =
+    env.PLUGGY_MODE === 'mock' ||
+    !!(env[`PLUGGY_${slot.data}_CLIENT_ID`] && env[`PLUGGY_${slot.data}_CLIENT_SECRET`]);
+  const accounts = catalog.accounts
+    .filter(
+      (account) =>
+        account.type !== 'CASH' &&
+        (account.ownership === 'JOINT' || account.ownerId === context.data.member_id),
+    )
+    .map(({ id, name, type }) => ({ id, name, type }));
+  return (
+    <section>
+      <h2>Conexões bancárias</h2>
+      <p>Ambiente: {modeLabels[env.PLUGGY_MODE]}. Cada integrante configura seu próprio espaço.</p>
+      <p>
+        Esta etapa prepara a conexão e a correspondência de contas. As movimentações serão buscadas
+        na importação.
+      </p>
+      <p>
+        Uso familiar de dados pessoais:{' '}
+        {context.data.pluggy_family_status === 'APPROVED'
+          ? 'confirmação administrativa registrada'
+          : context.data.pluggy_family_status === 'DECLINED'
+            ? 'não autorizado'
+            : 'ainda não confirmado'}
+        . O desenvolvimento utiliza dados sintéticos.
+      </p>
+      <ConnectionForm slot={slot.data} mode={env.PLUGGY_MODE} configured={configured} />
+      <h3>Conexões cadastradas</h3>
+      {parsed.data.length === 0 ? (
+        <CollectionState state="empty" />
+      ) : (
+        <ul className="purchase-components">
+          {parsed.data.map((connection) => (
+            <li key={connection.id} data-testid={`connection-${connection.id}`}>
+              <h3>{connection.connector_name ?? 'Nome da integração não informado'}</h3>
+              <dl className="purchase-totals">
+                <div>
+                  <dt>Titular</dt>
+                  <dd>
+                    {catalog.members.find((member) => member.id === connection.owner_id)?.name ??
+                      'Integrante indisponível'}{' '}
+                    · espaço {connection.slot}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Origem</dt>
+                  <dd>{modeLabels[connection.mode]}</dd>
+                </div>
+                <div>
+                  <dt>Situação na integração</dt>
+                  <dd>
+                    {providerLabels[connection.provider_status] ?? 'Situação não reconhecida'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Última verificação</dt>
+                  <dd>{instant(connection.last_attempt_at)}</dd>
+                </div>
+                <div>
+                  <dt>Última importação concluída</dt>
+                  <dd>
+                    {connection.last_success_at
+                      ? instant(connection.last_success_at)
+                      : 'Nenhuma importação concluída'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Validade informada da autorização</dt>
+                  <dd>{instant(connection.consent_expires_at)}</dd>
+                </div>
+              </dl>
+              <p>
+                Identificador: <code className="break-all">{connection.item_id}</code>.
+              </p>
+              <h4>Correspondências atuais</h4>
+              {refs.data?.filter((ref) => ref.connection_id === connection.id).length === 0 ? (
+                <p>Nenhuma conta vinculada.</p>
+              ) : (
+                <ul>
+                  {refs.data
+                    ?.filter((ref) => ref.connection_id === connection.id)
+                    .map((ref) => (
+                      <li key={ref.id}>
+                        {catalog.accounts.find((account) => account.id === ref.account_id)?.name ??
+                          'Conta indisponível'}{' '}
+                        · referência <code className="break-all">{ref.external_account_id}</code>
+                      </li>
+                    ))}
+                </ul>
+              )}
+              {connection.owner_id === context.data.member_id &&
+                connection.mode === env.PLUGGY_MODE &&
+                connection.status === 'ACTIVE' &&
+                configured && <AliasForm connectionId={connection.id} accounts={accounts} />}
+            </li>
+          ))}
+        </ul>
+      )}
+      <nav aria-label="Navegação de conexões" className="flex flex-wrap gap-4">
+        <Link className="action-link" href="/app/contas">
+          Contas e cartões
+        </Link>
+        <Link className="action-link" href="/app/configuracoes">
+          Voltar às configurações
+        </Link>
+      </nav>
+    </section>
+  );
+}

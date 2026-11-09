@@ -1507,15 +1507,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-04-01 — Configuração dos slots e proteção de ambiente
 
-- [ ] **Entregar a história:** Como titular, quero vincular minhas conexões sem expor meus segredos ao navegador.
+- [x] **Entregar a história:** Como titular, quero vincular minhas conexões sem expor meus segredos ao navegador.
 
 **Depende de:** US-01-05, US-02-04. **Skills:** B0 + K02, K03, K06, K10, K11, K15.
 
-- [ ] **RED:** Testar slot de outro usuário, item desconhecido, segredo exposto, combinação de modos inválida e conector real rejeitado em sandbox.
-- [ ] Criar conexões e aliases de conta; cadastrar itemId, titular e slot sem formulário de Client Secret.
-- [ ] Implementar estado de elegibilidade familiar e bloquear segundo titular real sem PRE-15.
-- [ ] Configurar modo mock/sandbox, persistir modo/conector e preparar guia operacional com placeholders para PRE-25–27; documentar MeuPluggy como etapa futura sem conectar contas pessoais.
-- [ ] **GREEN/REFACTOR:** executar CT-20, CT-38, CT-40, CT-57, CT-58, CT-60; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar slot de outro usuário, item desconhecido, segredo exposto, combinação de modos inválida e conector real rejeitado em sandbox.
+- [x] Criar conexões e aliases de conta; cadastrar itemId, titular e slot sem formulário de Client Secret.
+- [x] Implementar estado de elegibilidade familiar e bloquear segundo titular real sem PRE-15.
+- [x] Configurar modo mock/sandbox, persistir modo/conector e preparar guia operacional com placeholders para PRE-25–27; documentar MeuPluggy como etapa futura sem conectar contas pessoais.
+- [x] **GREEN/REFACTOR:** executar CT-20, CT-38, CT-40, CT-57, CT-58, CT-60; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Cada item pertence ao slot correto; credenciais ficam no servidor; sistema não promete cobertura não testada.
 

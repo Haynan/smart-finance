@@ -1,0 +1,194 @@
+'use server';
+import { z } from 'zod';
+import { requireAccess } from '@/server/auth/access';
+import { env } from '@/lib/env/server';
+import { createServiceClient } from '@/server/db/service';
+import { createPluggyClient } from '@/server/pluggy/client';
+import {
+  connectionFormFields,
+  aliasFields,
+  assertConnectionOwner,
+  assertFamilyEligibility,
+  verifyConnection,
+  assertProductReady,
+  connectionRecordSchema,
+  accountChoiceSchema,
+  type AccountChoice,
+  type CredentialSlot,
+} from '@/domain/connections';
+import { parseResult, commandLog, type CommandResult } from '@/server/commands/result';
+
+const created = z.object({ id: z.uuid() });
+const envelope = { key: z.uuid(), version: z.literal(0) };
+const contextSchema = z.object({
+  member_id: z.uuid(),
+  slot: z.enum(['A', 'B']),
+  pluggy_family_status: z.enum(['UNVERIFIED', 'APPROVED', 'DECLINED']),
+  has_other_personal_owner: z.boolean(),
+});
+
+function failure(error: unknown): Extract<CommandResult<never>, { ok: false }> {
+  const parsed = z
+    .enum(['AUTH_REQUIRED', 'MFA_REQUIRED', 'FORBIDDEN', 'CONSENT_EXPIRED'])
+    .safeParse(error instanceof Error ? error.message : null);
+  const code = parsed.success ? parsed.data : 'PROVIDER_UNAVAILABLE';
+  return {
+    ok: false,
+    code,
+    message:
+      code === 'PROVIDER_UNAVAILABLE'
+        ? 'Não foi possível validar a conexão. Seus dados foram preservados.'
+        : code === 'CONSENT_EXPIRED'
+          ? 'Autorização vencida. Renove no Dashboard oficial; o histórico foi preservado.'
+          : 'Configuração indisponível para este titular ou sessão.',
+    correlationId: crypto.randomUUID(),
+  };
+}
+async function connectionAccess(slot?: CredentialSlot) {
+  const session = await requireAccess();
+  const response = await session.client.from('connection_context').select('*').single();
+  if (response.error || !response.data) throw new Error('FORBIDDEN');
+  const context = contextSchema.parse(response.data);
+  assertConnectionOwner(session.membership, slot ?? context.slot);
+  assertFamilyEligibility(
+    env.PLUGGY_MODE,
+    context.pluggy_family_status,
+    context.has_other_personal_owner,
+  );
+  return { ...session, context };
+}
+async function connectionAccounts(id: string) {
+  const session = await connectionAccess();
+  const response = await session.client
+    .from('bank_connections_read')
+    .select('*')
+    .eq('household_id', session.membership.household_id)
+    .eq('owner_id', session.context.member_id)
+    .eq('id', id)
+    .single();
+  if (response.error || !response.data) throw new Error('FORBIDDEN');
+  const connection = connectionRecordSchema.parse(response.data);
+  if (connection.status !== 'ACTIVE' || connection.mode !== env.PLUGGY_MODE)
+    throw new Error('FORBIDDEN');
+  const api = createPluggyClient(session.context.slot, env);
+  const item = await api.getItem(connection.item_id);
+  assertProductReady(item, 'accounts');
+  const connector = await api.getConnector(item.connector.id);
+  const verified = verifyConnection(env.PLUGGY_MODE, connection.item_id, item, connector);
+  if (verified.connectorId !== connection.connector_id) throw new Error('PROVIDER_UNAVAILABLE');
+  const choices = (await api.listAccounts(connection.item_id)).map((account) => {
+    if (account.type === 'CREDIT' && account.subtype !== 'CREDIT_CARD')
+      throw new Error('PROVIDER_UNAVAILABLE');
+    return accountChoiceSchema.parse({
+      id: account.id,
+      name: account.name,
+      type: account.type === 'BANK' ? 'BANK' : 'CREDIT_CARD',
+      currency: account.currencyCode,
+    });
+  });
+  return { ...session, connection, choices };
+}
+
+export async function registerConnection(input: unknown): Promise<CommandResult<{ id: string }>> {
+  const parsed = connectionFormFields.extend(envelope).safeParse(input);
+  let result: CommandResult<{ id: string }>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise o identificador da conexão e o motivo.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const session = await connectionAccess(parsed.data.slot);
+      const api = createPluggyClient(parsed.data.slot, env);
+      const item = await api.getItem(parsed.data.itemId);
+      const connector = await api.getConnector(item.connector.id);
+      const verified = verifyConnection(env.PLUGGY_MODE, parsed.data.itemId, item, connector);
+      const response = await createServiceClient().rpc('register_bank_connection', {
+        p_actor_user_id: session.membership.user_id,
+        p_session_aal: session.claims.aal ?? '',
+        p_payload: {
+          ...verified,
+          slot: parsed.data.slot,
+          mode: env.PLUGGY_MODE,
+          isSandbox: connector.isSandbox,
+        },
+        p_version: parsed.data.version,
+        p_key: parsed.data.key,
+        p_reason: parsed.data.reason,
+      });
+      result = parseResult(response.error ? null : response.data, created);
+    } catch (error) {
+      result = failure(error);
+    }
+  console.info(JSON.stringify(commandLog(result, 'connection.register')));
+  return result;
+}
+
+export async function availableAccounts(input: unknown): Promise<CommandResult<AccountChoice[]>> {
+  const parsed = z.uuid().safeParse(input);
+  let result: CommandResult<AccountChoice[]>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Selecione uma conexão válida.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const { connection, choices } = await connectionAccounts(parsed.data);
+      result = {
+        ok: true,
+        data: choices,
+        version: connection.version,
+        correlationId: crypto.randomUUID(),
+      };
+    } catch (error) {
+      result = failure(error);
+    }
+  console.info(JSON.stringify(commandLog(result, 'connection.accounts')));
+  return result;
+}
+
+export async function linkAccount(input: unknown): Promise<CommandResult<{ id: string }>> {
+  const parsed = aliasFields.extend(envelope).safeParse(input);
+  let result: CommandResult<{ id: string }>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise a correspondência e o motivo.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const session = await connectionAccounts(parsed.data.connectionId);
+      const external = session.choices.find(
+        (account) => account.id === parsed.data.externalAccountId,
+      );
+      if (!external) throw new Error('FORBIDDEN');
+      const response = await createServiceClient().rpc('link_external_account', {
+        p_actor_user_id: session.membership.user_id,
+        p_session_aal: session.claims.aal ?? '',
+        p_payload: {
+          connectionId: session.connection.id,
+          accountId: parsed.data.accountId,
+          externalAccountId: external.id,
+          itemId: session.connection.item_id,
+          type: external.type,
+          currency: external.currency,
+        },
+        p_version: parsed.data.version,
+        p_key: parsed.data.key,
+        p_reason: parsed.data.reason,
+      });
+      result = parseResult(response.error ? null : response.data, created);
+    } catch (error) {
+      result = failure(error);
+    }
+  console.info(JSON.stringify(commandLog(result, 'connection.alias')));
+  return result;
+}

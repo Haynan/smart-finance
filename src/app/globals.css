@@ -421,6 +421,9 @@ img {
   display: grid;
   gap: 4px;
 }
+.history-filters select {
+  min-width: 0;
+}
 .pagination {
   justify-content: space-between;
   padding-top: 16px;

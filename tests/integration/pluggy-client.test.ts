@@ -30,6 +30,8 @@ test('US-04-01 / CT-58: mock ignora credenciais residuais e nunca acessa a API e
     const item = await api.getItem(itemId);
     expect(item.id).toBe(itemId);
     expect((await api.getConnector(item.connector.id)).isSandbox).toBe(true);
+    expect(api).toHaveProperty('listAccounts');
+    expect(await api.listAccounts(itemId)).toHaveLength(2);
     await expect(api.getItem('99999999-9999-4999-8999-999999999999')).rejects.toThrow(
       'PROVIDER_UNAVAILABLE',
     );
@@ -37,6 +39,57 @@ test('US-04-01 / CT-58: mock ignora credenciais residuais e nunca acessa a API e
   } finally {
     fetch.mockRestore();
   }
+});
+
+test('US-04-01: contas para correspondência pertencem ao item e expõem somente metadados necessários', async () => {
+  const account = {
+    id: '33333333-3333-4333-8333-333333333333',
+    itemId,
+    name: 'Conta sintética',
+    type: 'BANK',
+    subtype: 'CHECKING_ACCOUNT',
+    currencyCode: 'BRL',
+  };
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get('https://api.pluggy.ai/accounts', ({ request }) => {
+      expect(new URL(request.url).searchParams.get('itemId')).toBe(itemId);
+      return HttpResponse.json({
+        page: 1,
+        total: 1,
+        totalPages: 1,
+        results: [
+          { ...account, taxNumber: 'dado-descartado', number: 'dado-descartado', balance: 800 },
+        ],
+      });
+    }),
+  );
+  const api = await client();
+  expect(api).toHaveProperty('listAccounts');
+  expect(await api.listAccounts(itemId)).toEqual([account]);
+  server.use(
+    http.get('https://api.pluggy.ai/accounts', () =>
+      HttpResponse.json({ page: 1, total: 2, totalPages: 2, results: [account] }),
+    ),
+  );
+  await expect(api.listAccounts(itemId)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
+  server.use(
+    http.get('https://api.pluggy.ai/accounts', () =>
+      HttpResponse.json({
+        page: 1,
+        total: 1,
+        totalPages: 1,
+        results: [{ ...account, itemId: '99999999-9999-4999-8999-999999999999' }],
+      }),
+    ),
+  );
+  await expect(api.listAccounts(itemId)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
+  server.use(
+    http.get('https://api.pluggy.ai/accounts', () =>
+      HttpResponse.json({ page: 1, total: 0, totalPages: 0, results: [] }),
+    ),
+  );
+  expect(await api.listAccounts(itemId)).toEqual([]);
 });
 
 test('US-04-01: autenticação usa servidor oficial e chave privada é reutilizada por execução', async () => {

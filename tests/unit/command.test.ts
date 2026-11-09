@@ -2,6 +2,17 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { existsSync } from 'node:fs';
 
+it('US-04-01 / CT-20: autorização expirada mantém código próprio no resultado', async () => {
+  const { parseResult } = await import('@/server/commands/result');
+  const result = {
+    ok: false,
+    code: 'CONSENT_EXPIRED',
+    message: 'Renove a autorização no Dashboard oficial.',
+    correlationId: crypto.randomUUID(),
+  };
+  expect(parseResult(result)).toEqual(result);
+});
+
 it('US-03-05: excesso de alocação mantém código e mensagem estáveis', async () => {
   const { parseResult } = await import('@/server/commands/result');
   const failure = {
