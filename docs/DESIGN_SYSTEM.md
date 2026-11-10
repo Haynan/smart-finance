@@ -1,6 +1,6 @@
 # Design system — Finanças do Casal
 
-Estado: pesquisa e direção aprovadas pelo principal; **implementação pendente na US-05-05**, após US-05-01–04. Origem: pedido explícito do proprietário durante a Sprint 05 em 10/11/2026. Este contrato complementa o PRD; os tokens finais de §6 serão atualizados quando implementados e validados.
+Estado: pesquisa e direção aprovadas pelo principal; **US-05-05 em implementação**, após concluir US-05-01–04 no commit `8277fcb`. Origem: pedido explícito do proprietário durante a Sprint 05 em 10/11/2026. Este contrato complementa o PRD; os tokens finais de §6 serão atualizados quando implementados e validados. A revisão independente final de toda a sprint permanece pendente.
 
 ## Direção
 
@@ -38,6 +38,10 @@ Privacidade, precisão de centavos, estados independentes e confirmação financ
 As capturas verificadas da US-05-03 confirmam o diagnóstico também nos vínculos: confirmações e bases históricas acumulam molduras/padding em vários níveis, estreitando excessivamente o texto de 360 px; a classificação proposta chega depois de muitos metadados. A reformulação precisa remover essas superfícies aninhadas e antecipar valor, finalidade e efeito após confirmar, conservando a memória completa em divulgação progressiva. A prova funcional anterior não representa aceite do visual final.
 
 Esses pontos foram observados no código e nas capturas, não inferidos como opiniões dos integrantes.
+
+O baseline final da US-05-04 foi registrado pelo principal fora da limpeza de coverage, em `%TEMP%/smart-finance-design-baseline`, com dados sintéticos e hashes financeiros inalterados. Na fila de1440×900 nenhum movimento aparece na primeira tela; em 360×800 o conteúdo começa abaixo do cabeçalho de399,125px. A confirmação mobile quebra palavras comuns e estreita bases internas. A jornada nova `tests/e2e/design-system.spec.ts`, executada contra a build otimizada do candidato funcional, confirmou RED por cabeçalho 399,125px acima do teto 240px; as demais asserções só serão consideradas comprovadas quando executadas. O teto deixa espaço útil para a tarefa e preserva os cinco destinos, privacidade e acesso aos controles de contexto. Não é um snapshot de classes nem uma certificação universal de layout.
+
+Implementação dividida sem escritores concorrentes: componentes compartilhados/tokens/shell; coleções e filtros; detalhes/formulários/resumos/acesso/offline. O principal mantém documentos, revisão integrada, banco e QA. Dados, ações financeiras, versões e cálculos não mudam por conveniência visual. Problemas concretos de apresentação, como data ISO sem rótulo de origem na lista de fontes associadas, usam os formatadores existentes.
 
 ## Tokens propostos
 

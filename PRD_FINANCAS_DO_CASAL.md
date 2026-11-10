@@ -1659,7 +1659,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Criar revisão de possível duplicidade com valores, datas, descrições e proveniência lado a lado.
 - [x] Mesclar identidades somente após confirmação, preservando links e histórico.
 - [x] Reverter merges incorretos de forma auditável; bloquear ação que viole pagamento já encerrado.
-- [x] **GREEN/REFACTOR:** executar CT-15, CT-35, CT-56; aplicar a Definition of Done e registrar evidências. `pnpm verify`81505 aprovado; 416 Vitest, 1.409 pgTAP e46 E2E, corrida real e QA desktop/mobile com hashes inalterados. Detalhes e falhas corrigidas em `docs/VALIDACAO.md`.
+- [x] **GREEN/REFACTOR:** executar CT-15, CT-35, CT-56; aplicar a Definition of Done e registrar evidências. `pnpm verify` 81505 aprovado; 416 Vitest, 1.409 pgTAP e 46 E2E, corrida real e QA desktop/mobile com hashes inalterados. Detalhes e falhas corrigidas em `docs/VALIDACAO.md`.
 
 **Aceite verificável:** Usuário pode confirmar que registros iguais são distintos; nenhum histórico é apagado silenciosamente.
 
