@@ -35,6 +35,8 @@ Privacidade, precisão de centavos, estados independentes e confirmação financ
 5. A confirmação repete superfícies internas e textos, exigindo rolagem sem uma distinção visual suficiente entre resumo e memória de cálculo.
 6. Formulários de criação abertos entre coleções dificultam a consulta. Recolhê-los exige conservar rascunhos e tornar erros acessíveis.
 
+As capturas verificadas da US-05-03 confirmam o diagnóstico também nos vínculos: confirmações e bases históricas acumulam molduras/padding em vários níveis, estreitando excessivamente o texto de 360 px; a classificação proposta chega depois de muitos metadados. A reformulação precisa remover essas superfícies aninhadas e antecipar valor, finalidade e efeito após confirmar, conservando a memória completa em divulgação progressiva. A prova funcional anterior não representa aceite do visual final.
+
 Esses pontos foram observados no código e nas capturas, não inferidos como opiniões dos integrantes.
 
 ## Tokens propostos
@@ -92,6 +94,8 @@ Banco, revisão e pagamento têm rótulos próprios. Revisão confirmada não re
 ### Cobertura do sistema
 
 Aplicar os mesmos padrões em home, lançamentos, compromissos, contas/categorias, acerto/pagamentos, importações, conexões, rendas, regras, configurações/histórico, login, onboarding, MFA, loading, erro e offline. Telas futuras ainda não implementadas continuam honestas; não preencher a home com indicadores ou gráficos fictícios. Não alterar contratos, cálculos, versões, regras ou autorizações durante o trabalho visual.
+
+O fallback público `offline-v1.html` também precisa de apresentação coerente, independente de dados privados e recursos remotos. Ao alterar esse artefato, atualizar a versão do cache público do service worker para que uma instalação existente receba o visual novo; manter allowlist restrita a artefatos públicos e todas as provas de logout/offline. Não armazenar CSS/HTML privado nem dados financeiros para conseguir consistência visual.
 
 ## Implementação e aceite — pendentes
 
