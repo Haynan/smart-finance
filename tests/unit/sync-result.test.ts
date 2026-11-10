@@ -10,6 +10,8 @@ test('US-04-04: comandos preservam conflito de lease e limites sem expor payload
     'MAPPING_REQUIRED',
     'CREDENTIALS_REQUIRED',
     'AUTHORIZATION_REQUIRED',
+    'PROVIDER_REJECTED',
+    'QUOTA_BLOCKED',
   ]) {
     const result = parseResult({
       ok: false,

@@ -87,3 +87,12 @@ it('US-04-03: histórico filtra reconexão preservando paginação e privacidade
   expect(query.action).toBe('connection.reconnect');
   expect(auditHref(query, 2)).toContain('ocultar=1&tipo=connection.reconnect');
 });
+
+it('US-04-05: histórico reconhece pausa, verificação e retomada sem perder privacidade', async () => {
+  const { auditQuery, auditHref } = await import('@/domain/audit');
+  for (const action of ['connection.pause', 'connection.verify', 'connection.resume']) {
+    const query = auditQuery({ tipo: action, ocultar: '1' });
+    expect(query.action).toBe(action);
+    expect(auditHref(query, 2)).toContain(`ocultar=1&tipo=${action}`);
+  }
+});

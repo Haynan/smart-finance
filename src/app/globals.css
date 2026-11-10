@@ -484,9 +484,12 @@ img {
   min-height: 48px;
 }
 @media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
   .workspace {
     display: block;
-    padding-bottom: 112px;
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
   }
   .desktop-sidebar {
     display: none;

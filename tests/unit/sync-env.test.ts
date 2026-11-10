@@ -24,3 +24,14 @@ test('US-04-04: webhooks e cron são opcionais localmente, privados e isolados p
   ])
     expect(() => readEnv(source)).toThrow();
 });
+
+test('US-04-05: orçamento é guardrail privado opcional; somente inteiro positivo explícito', () => {
+  expect(readEnv({}).PLUGGY_DAILY_CALL_LIMIT).toBeUndefined();
+  expect(readEnv({ PLUGGY_DAILY_CALL_LIMIT: '100' }).PLUGGY_DAILY_CALL_LIMIT).toBe(100);
+  expect(readEnv({ PLUGGY_DAILY_CALL_LIMIT: '2147483647' }).PLUGGY_DAILY_CALL_LIMIT).toBe(
+    2147483647,
+  );
+  for (const limit of ['0', '-1', '1.5', '', 'NaN', '2147483648', '9007199254740992'])
+    expect(() => readEnv({ PLUGGY_DAILY_CALL_LIMIT: limit })).toThrow();
+  expect(() => readEnv({ NEXT_PUBLIC_PLUGGY_DAILY_CALL_LIMIT: '100' })).toThrow();
+});

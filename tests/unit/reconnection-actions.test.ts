@@ -5,7 +5,13 @@ const mocks = vi.hoisted(() => ({ access: vi.fn(), rpc: vi.fn(), api: vi.fn() })
 vi.mock('server-only', () => ({}));
 vi.mock('@/server/auth/access', () => ({ requireAccess: mocks.access }));
 vi.mock('@/server/db/service', () => ({ createServiceClient: () => ({ rpc: mocks.rpc }) }));
-vi.mock('@/server/pluggy/client', () => ({ createPluggyClient: mocks.api }));
+vi.mock('@/server/pluggy/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/server/pluggy/client')>()),
+  createPluggyClient: mocks.api,
+}));
+vi.mock('@/server/pluggy/budget', () => ({
+  createPluggyBudget: () => ({ reserve: vi.fn(), defer: vi.fn() }),
+}));
 vi.mock('@/lib/env/server', () => ({ env: { PLUGGY_MODE: 'mock' } }));
 
 const id = '11111111-1111-4111-8111-111111111111';
@@ -34,6 +40,8 @@ const connection = {
   consent_expires_at: null,
   last_attempt_at: '2026-11-09T00:00:00Z',
   last_success_at: null,
+  last_error_code: null,
+  failure_kind: null,
   version: 3,
 };
 let foreignOld = false;

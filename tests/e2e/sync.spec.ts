@@ -171,13 +171,15 @@ test('US-04-04: busca em segundo plano conclui e webhook repetido conserva o his
         response.url().endsWith(`/api/sync/connections/${connection.id}/request`) &&
         response.request().method() === 'POST',
     );
-    await page.getByRole('button', { name: 'Agendar busca', exact: true }).click();
+    await page.getByRole('button', { name: 'Buscar dados disponíveis', exact: true }).click();
     const response = await pending;
     if (!before) expect(response.status()).toBe(202);
     else expect([202, 429]).toContain(response.status());
     if (response.status() === 429) {
       expect(response.headers()['retry-after']).toMatch(/^[1-9]\d*$/);
-      await expect(page.getByRole('alert')).toContainText('consulta já foi solicitada');
+      await expect(
+        page.getByRole('alert').filter({ hasText: 'consulta já foi solicitada' }),
+      ).toContainText('consulta já foi solicitada');
     } else {
       expect(await response.json()).toMatchObject({ ok: true });
       await expect(page.getByRole('status').filter({ hasText: 'Busca agendada.' })).toBeVisible();

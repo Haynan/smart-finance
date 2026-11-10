@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { runSyncSlice } from '@/server/pluggy/worker';
-import { PluggyRateLimitError } from '@/server/pluggy/client';
+import { PluggyError, PluggyRateLimitError } from '@/server/pluggy/client';
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), api: vi.fn() }));
 vi.mock('server-only', () => ({}));
@@ -82,7 +82,7 @@ beforeEach(() => {
   mocks.rpc.mockImplementation((name: string) => ({
     abortSignal: async () =>
       envelope(
-        name === 'claim_sync_job'
+        name === 'claim_sync_job' || name === 'observe_sync_connection'
           ? context
           : name === 'commit_sync_batch'
             ? nextContext
@@ -101,7 +101,7 @@ test('US-04-04: worker importa lote e avança cursor somente pelo commit atômic
   mocks.rpc.mockImplementation((name: string) => ({
     abortSignal: async () =>
       envelope(
-        name === 'claim_sync_job'
+        name === 'claim_sync_job' || name === 'observe_sync_connection'
           ? context
           : name === 'commit_sync_batch' && commits++ === 0
             ? continued
@@ -163,7 +163,7 @@ test('US-04-04: fatia de vinte lotes cede lease sem consumir orçamento de falha
   mocks.rpc.mockImplementation((name: string) => ({
     abortSignal: async () =>
       envelope(
-        name === 'claim_sync_job'
+        name === 'claim_sync_job' || name === 'observe_sync_connection'
           ? context
           : name === 'commit_sync_batch'
             ? {
@@ -191,7 +191,7 @@ test('US-04-04: ausência observada por IDs é entregue ao commit final sem apag
   mocks.rpc.mockImplementation((name: string) => ({
     abortSignal: async () =>
       envelope(
-        name === 'claim_sync_job'
+        name === 'claim_sync_job' || name === 'observe_sync_connection'
           ? {
               ...context,
               task: {
@@ -226,16 +226,20 @@ test('US-04-04: cron avança entre jobs sem reiniciar o orçamento global de tem
     task: { ...context.task, id: secondId, externalAccountId: secondAccountId },
   };
   let claims = 0;
-  mocks.rpc.mockImplementation((name: string) => ({
+  mocks.rpc.mockImplementation((name: string, args: { p_job_id?: string }) => ({
     abortSignal: async () =>
       envelope(
-        name === 'claim_sync_job'
-          ? claims++ === 0
-            ? context
-            : claims === 2
-              ? second
-              : null
-          : null,
+        name === 'observe_sync_connection'
+          ? args.p_job_id === secondId
+            ? second
+            : context
+          : name === 'claim_sync_job'
+            ? claims++ === 0
+              ? context
+              : claims === 2
+                ? second
+                : null
+            : null,
       ),
   }));
   api.getItem.mockImplementation(async (itemId: string) => ({
@@ -264,4 +268,136 @@ test('US-04-04: cron avança entre jobs sem reiniciar o orçamento global de tem
   } finally {
     clock.mockRestore();
   }
+});
+
+test('US-04-05 / CT-20: observa consentimento vencido antes de contas vazias e preserva dados financeiros', async () => {
+  api.getItem.mockResolvedValue({
+    id,
+    connector: { id: 10 },
+    status: 'UPDATED',
+    executionStatus: 'SUCCESS',
+    consentExpiresAt: '2020-01-01T00:00:00Z',
+  });
+  api.listAccounts.mockResolvedValue([]);
+  expect(await runSyncSlice(id)).toEqual({ batches: 0, finished: false });
+  expect(mocks.rpc).toHaveBeenCalledWith('observe_sync_connection', {
+    p_job_id: id,
+    p_lease_token: id,
+    p_version: 1,
+    p_proof: {
+      connectionId: id,
+      slot: 'A',
+      mode: 'mock',
+      itemId: id,
+      connectorId: 10,
+      isSandbox: true,
+      status: 'UPDATED',
+      executionStatus: 'SUCCESS',
+      accountsUpdated: false,
+      consentExpiresAt: '2020-01-01T00:00:00Z',
+    },
+  });
+  expect(api.listAccounts).not.toHaveBeenCalled();
+  expect(mocks.rpc.mock.calls.some(([name]) => name === 'commit_sync_batch')).toBe(false);
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    'release_sync_job',
+    expect.objectContaining({ p_error_code: 'CONSENT_EXPIRED' }),
+  );
+});
+
+test('US-04-05: observação retorna versão atual e não fabrica sessão humana', async () => {
+  mocks.rpc.mockImplementation((name: string) => ({
+    abortSignal: async () =>
+      envelope(
+        name === 'claim_sync_job'
+          ? context
+          : name === 'observe_sync_connection'
+            ? { ...context, version: 2, connection: { ...context.connection, version: 2 } }
+            : null,
+      ),
+  }));
+  expect(await runSyncSlice(id)).toEqual({ batches: 1, finished: true });
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    'commit_sync_batch',
+    expect.objectContaining({ p_version: 2 }),
+  );
+  const observed = mocks.rpc.mock.calls.find(([name]) => name === 'observe_sync_connection')![1];
+  expect(observed).not.toHaveProperty('p_session_aal');
+  expect(observed).not.toHaveProperty('p_actor_user_id');
+});
+
+test('US-04-05: indisponibilidade do banco, consentimento revogado e quota nunca escrevem lote', async () => {
+  for (const [status, executionStatus, code] of [
+    ['OUTDATED', 'SITE_NOT_AVAILABLE', 'PROVIDER_UNAVAILABLE'],
+    ['LOGIN_ERROR', 'INVALID_CREDENTIALS', 'AUTHORIZATION_REQUIRED'],
+    ['OUTDATED', 'USER_AUTHORIZATION_REVOKED', 'AUTHORIZATION_REQUIRED'],
+  ] as const) {
+    mocks.rpc.mockClear();
+    api.getItem.mockResolvedValue({ id, connector: { id: 10 }, status, executionStatus });
+    await runSyncSlice(id);
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      'release_sync_job',
+      expect.objectContaining({ p_error_code: code }),
+    );
+    expect(mocks.rpc.mock.calls.some(([name]) => name === 'commit_sync_batch')).toBe(false);
+  }
+  for (const seconds of [null, 3600]) {
+    api.getItem.mockRejectedValue(new PluggyError('QUOTA_BLOCKED', seconds));
+    await runSyncSlice(id);
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      'release_sync_job',
+      expect.objectContaining({
+        p_error_code: 'QUOTA_BLOCKED',
+        p_retry_after_seconds: seconds ?? undefined,
+      }),
+    );
+  }
+  for (const code of ['CREDENTIALS_REQUIRED', 'PROVIDER_REJECTED'] as const) {
+    api.getItem.mockRejectedValue(new PluggyError(code));
+    await runSyncSlice(id);
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      'release_sync_job',
+      expect.objectContaining({ p_error_code: code }),
+    );
+  }
+  expect(api.listAccounts).not.toHaveBeenCalled();
+});
+
+test('US-04-05: margem menor que trinta segundos cede antes de nova chamada sem marcar falha', async () => {
+  let elapsed = 0;
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => elapsed);
+  api.getItem.mockImplementation(async () => {
+    elapsed = 211000;
+    await mocks.api.mock.calls.at(-1)![2].reserve();
+    return { id, connector: { id: 10 }, status: 'UPDATED', executionStatus: 'SUCCESS' };
+  });
+  try {
+    expect(await runSyncSlice(id)).toEqual({ batches: 0, finished: false });
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      'release_sync_job',
+      expect.objectContaining({ p_error_code: undefined, p_retry_after_seconds: undefined }),
+    );
+    expect(api.getConnector).not.toHaveBeenCalled();
+    expect(api.listAccounts).not.toHaveBeenCalled();
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+test('US-04-05: lease perdida na reserva encerra sem liberar posse de outro worker', async () => {
+  api.getItem.mockRejectedValue(new Error('LEASE_LOST'));
+  expect(await runSyncSlice(id)).toEqual({ batches: 0, finished: false });
+  expect(mocks.rpc.mock.calls.some(([name]) => name === 'release_sync_job')).toBe(false);
+  expect(api.listAccounts).not.toHaveBeenCalled();
+});
+
+test('US-04-05: 429 encerra a fatia sem adquirir outro job do mesmo slot', async () => {
+  api.getItem.mockRejectedValue(new PluggyRateLimitError(7200));
+  expect(await runSyncSlice()).toEqual({ batches: 0, finished: false });
+  expect(api.getItem).toHaveBeenCalledTimes(1);
+  expect(mocks.rpc.mock.calls.filter(([name]) => name === 'claim_sync_job')).toHaveLength(1);
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    'release_sync_job',
+    expect.objectContaining({ p_error_code: 'RATE_LIMITED', p_retry_after_seconds: 7200 }),
+  );
 });

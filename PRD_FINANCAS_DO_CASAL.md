@@ -1563,15 +1563,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-04-05 — Consentimento, erros e limites
 
-- [ ] **Entregar a história:** Como integrante, quero saber quando o histórico está desatualizado e como corrigir.
+- [x] **Entregar a história:** Como integrante, quero saber quando o histórico está desatualizado e como corrigir.
 
 **Depende de:** US-04-04, US-02-03. **Skills:** B0 + K04, K06, K07.
 
-- [ ] **RED:** Simular autorização vencida com lista vazia, banco indisponível e quota bloqueada.
-- [ ] Criar indicadores de última tentativa/sucesso e avisos de autorização.
-- [ ] Implementar pausa, reconexão, retomada e botão Buscar dados disponíveis sem refresh bancário forçado.
-- [ ] Adicionar orçamento de chamadas e distinguir bloqueio permanente de falha transitória.
-- [ ] **GREEN/REFACTOR:** executar CT-20, CT-52; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Simular autorização vencida com lista vazia, banco indisponível e quota bloqueada.
+- [x] Criar indicadores de última tentativa/sucesso e avisos de autorização.
+- [x] Implementar pausa, reconexão, retomada e botão Buscar dados disponíveis sem refresh bancário forçado.
+- [x] Adicionar orçamento de chamadas e distinguir bloqueio permanente de falha transitória.
+- [x] **GREEN/REFACTOR:** executar CT-20, CT-52; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Erro não zera saldo nem apaga histórico; usuário entende que dados não são instantâneos.
 

@@ -90,6 +90,14 @@ export default async function AuditDetail({
     })
     .safeParse(changes.before);
   const imported = importCountsSchema.safeParse(changes.after);
+  const connectionStateSchema = z.object({
+    status: z.enum(['ACTIVE', 'PAUSED']),
+    consentExpiresAt: z.iso.datetime({ offset: true }).nullable().optional(),
+    lastErrorCode: z.string().nullable().optional(),
+    failureKind: z.enum(['BLOCKED', 'TRANSIENT']).nullable().optional(),
+  });
+  const connectionBefore = connectionStateSchema.safeParse(changes.before);
+  const connectionAfter = connectionStateSchema.safeParse(changes.after);
   const reversal = z
     .object({
       date: civilDate,
@@ -161,6 +169,48 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler a configuração desta conexão.</p>
+        )
+      ) : ['connection.pause', 'connection.verify', 'connection.resume'].includes(data.action) ? (
+        connectionBefore.success && connectionAfter.success ? (
+          <div data-testid="connection-state-audit">
+            <dl>
+              <dt>Situação anterior no aplicativo</dt>
+              <dd>{connectionBefore.data.status === 'ACTIVE' ? 'Ativa' : 'Pausada'}</dd>
+              <dt>Situação após a alteração</dt>
+              <dd>{connectionAfter.data.status === 'ACTIVE' ? 'Ativa' : 'Pausada'}</dd>
+              {connectionAfter.data.consentExpiresAt !== undefined && (
+                <>
+                  <dt>Validade informada da autorização</dt>
+                  <dd>
+                    {connectionAfter.data.consentExpiresAt
+                      ? new Intl.DateTimeFormat('pt-BR', {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                          timeZone: 'America/Fortaleza',
+                        }).format(new Date(connectionAfter.data.consentExpiresAt))
+                      : 'Não informada'}
+                  </dd>
+                </>
+              )}
+              {connectionAfter.data.lastErrorCode !== undefined && (
+                <>
+                  <dt>Resultado observado</dt>
+                  <dd>
+                    {connectionAfter.data.lastErrorCode
+                      ? connectionAfter.data.failureKind === 'TRANSIENT'
+                        ? 'Falha temporária; aguarde nova tentativa.'
+                        : 'Ação necessária antes de buscar dados.'
+                      : 'Sem impedimento registrado nesta verificação.'}
+                  </dd>
+                </>
+              )}
+            </dl>
+            <p>
+              O histórico foi preservado. Pausar no aplicativo não revoga a autorização externa.
+            </p>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a situação registrada desta conexão.</p>
         )
       ) : data.action === 'connection.alias' ? (
         alias.success ? (

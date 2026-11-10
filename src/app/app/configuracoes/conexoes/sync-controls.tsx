@@ -19,17 +19,23 @@ const errors: Record<string, string> = {
   CREDENTIALS_REQUIRED: 'Configuração da integração necessária.',
   MAPPING_REQUIRED: 'Confira a correspondência das contas antes de retomar.',
   RATE_LIMITED: 'A integração limitou as chamadas. Aguarde a próxima tentativa.',
+  QUOTA_BLOCKED:
+    'O orçamento local de chamadas está bloqueado. Confira a configuração ou aguarde a próxima janela.',
+  PROVIDER_REJECTED: 'A integração recusou a consulta. Confira a conexão no Dashboard oficial.',
+  PROVIDER_UNAVAILABLE: 'Falha temporária na integração. O histórico permanece disponível.',
   RETRY_EXHAUSTED: 'Três tentativas sem progresso. Confira a conexão antes de retomar.',
 };
 export function SyncControls({
   connectionId,
   version,
   canRequest,
+  canResume,
   jobs,
 }: {
   connectionId: string;
   version: number;
   canRequest: boolean;
+  canResume: boolean;
   jobs: z.infer<typeof syncJobReadSchema>[];
 }) {
   const router = useRouter();
@@ -84,9 +90,9 @@ export function SyncControls({
     <div>
       <h3>Sincronização em segundo plano</h3>
       <p>
-        A busca lê dados já disponíveis na integração. O ponto salvo permite continuar depois;
-        fechar a página não apaga a solicitação. A execução pode aguardar uma retomada ou a rotina
-        diária.
+        A busca lê dados já disponíveis na integração e não força atualização bancária. Os dados não
+        são instantâneos. O ponto salvo permite continuar depois; fechar a página não apaga a
+        solicitação. A execução pode aguardar uma retomada ou a rotina diária.
       </p>
       <div className="flex flex-wrap gap-4">
         {canRequest && (
@@ -95,7 +101,7 @@ export function SyncControls({
             disabled={busy}
             onClick={() => void send('connections', connectionId, version)}
           >
-            Agendar busca
+            Buscar dados disponíveis
           </Button>
         )}
         <Button type="button" variant="outline" disabled={busy} onClick={() => router.refresh()}>
@@ -128,7 +134,7 @@ export function SyncControls({
                 (Fortaleza).
               </p>
             )}
-            {job.state !== 'COMPLETE' && (
+            {canResume && job.state !== 'COMPLETE' && (
               <Button
                 type="button"
                 disabled={busy}

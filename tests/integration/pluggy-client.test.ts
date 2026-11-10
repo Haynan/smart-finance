@@ -2,7 +2,7 @@ import { test, expect, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from '../setup';
 import { readEnv } from '../../src/lib/env/schema';
-import { createPluggyClient } from '../../src/server/pluggy/client';
+import { createPluggyClient, type PluggyCallBudget } from '../../src/server/pluggy/client';
 
 vi.mock('server-only', () => ({}));
 const itemId = '11111111-1111-4111-8111-111111111111';
@@ -11,9 +11,247 @@ const config = readEnv({
   PLUGGY_A_CLIENT_ID: 'synthetic-id',
   PLUGGY_A_CLIENT_SECRET: 'synthetic-secret',
 });
-function client(mode = config) {
-  return createPluggyClient('A', mode);
+const allowedBudget = { reserve: async () => {}, defer: async () => {} };
+function client(mode = config, budget: PluggyCallBudget = allowedBudget) {
+  return createPluggyClient('A', mode, budget);
 }
+
+test('US-04-05 / CT-20: fixture expirada é somente sintética e mock ignora orçamento e credenciais', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  const reserve = vi.fn(async () => {
+    throw new Error('must not call');
+  });
+  const defer = vi.fn(async () => {
+    throw new Error('must not call');
+  });
+  try {
+    const api = client({ ...config, PLUGGY_MODE: 'mock' }, { reserve, defer });
+    const expired = '33333333-3333-4333-8333-333333333331';
+    expect(await api.getItem(expired)).toMatchObject({
+      id: expired,
+      status: 'UPDATED',
+      executionStatus: 'SUCCESS',
+      consentExpiresAt: '2020-01-01T00:00:00Z',
+    });
+    expect(await api.listAccounts(expired)).toEqual([]);
+    await expect(
+      createPluggyClient('B', { ...config, PLUGGY_MODE: 'mock' }, { reserve, defer }).getItem(
+        expired,
+      ),
+    ).rejects.toThrow('PROVIDER_UNAVAILABLE');
+    await api.authenticate();
+    await api.getItem(itemId);
+    await api.getConnector(10);
+    const accounts = await api.listAccounts(itemId);
+    await api.listTransactions(accounts[0].id, {});
+    await api.listBills(accounts[1].id, 1);
+    expect(reserve).not.toHaveBeenCalled();
+    expect(defer).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+test('US-04-05: reserva cada HTTP antes de autenticar, ler e reautenticar uma única vez', async () => {
+  const calls: string[] = [];
+  let reads = 0;
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => {
+      calls.push('auth');
+      return HttpResponse.json({ apiKey: 'synthetic-key' });
+    }),
+    http.get(`https://api.pluggy.ai/items/${itemId}`, () => {
+      calls.push('item');
+      return ++reads === 1
+        ? new HttpResponse(null, { status: 401 })
+        : HttpResponse.json({ id: itemId, connector: { id: 10 }, status: 'UPDATED' });
+    }),
+  );
+  const api = client(config, {
+    reserve: async () => {
+      calls.push('reserve');
+    },
+    defer: async () => {},
+  });
+  expect((await api.getItem(itemId)).id).toBe(itemId);
+  expect(calls).toEqual([
+    'reserve',
+    'auth',
+    'reserve',
+    'item',
+    'reserve',
+    'auth',
+    'reserve',
+    'item',
+  ]);
+});
+
+test('US-04-05: reserva negada impede HTTP inclusive na reautenticação', async () => {
+  let authCalls = 0;
+  let reads = 0;
+  let reservations = 0;
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => {
+      authCalls++;
+      return HttpResponse.json({ apiKey: 'synthetic-key' });
+    }),
+    http.get(`https://api.pluggy.ai/items/${itemId}`, () => {
+      reads++;
+      return new HttpResponse(null, { status: 401 });
+    }),
+  );
+  const denied = new Error('QUOTA_BLOCKED');
+  await expect(
+    client(config, {
+      reserve: async () => {
+        if (++reservations === 3) throw denied;
+      },
+      defer: async () => {},
+    }).getItem(itemId),
+  ).rejects.toBe(denied);
+  expect(authCalls).toBe(1);
+  expect(reads).toBe(1);
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  try {
+    // @ts-expect-error orçamento ausente em um chamador antigo deve falhar fechado também em runtime.
+    await expect(createPluggyClient('A', config).getItem(itemId)).rejects.toMatchObject({
+      code: 'QUOTA_BLOCKED',
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+test('US-04-05: 429 persiste maior cooldown documentado antes de devolver erro neutro', async () => {
+  const deferred: number[] = [];
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+  );
+  const api = client(config, {
+    reserve: async () => {},
+    defer: async (seconds) => {
+      deferred.push(seconds);
+    },
+  });
+  for (const [headers, seconds] of [
+    [{ 'Retry-After': '60', 'RateLimit-Reset': '120' }, 120],
+    [{ 'Retry-After': '120', 'RateLimit-Reset': '60' }, 120],
+    [{ 'Retry-After': 'invalid', 'RateLimit-Reset': 'invalid' }, 60],
+    [{}, 60],
+  ] as const) {
+    server.use(
+      http.get(
+        `https://api.pluggy.ai/items/${itemId}`,
+        () => new HttpResponse(null, { status: 429, headers }),
+      ),
+    );
+    await expect(api.getItem(itemId)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+      retryable: true,
+      retryAfterSeconds: seconds,
+      message: 'PROVIDER_UNAVAILABLE',
+    });
+    expect(deferred.at(-1)).toBe(seconds);
+  }
+  expect(deferred).toEqual([120, 120, 60, 60]);
+});
+
+test('US-04-05: falha ao persistir cooldown conserva 429 e não repete HTTP', async () => {
+  let reads = 0;
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get(`https://api.pluggy.ai/items/${itemId}`, () => {
+      reads++;
+      return new HttpResponse(null, { status: 429, headers: { 'Retry-After': '7200' } });
+    }),
+  );
+  const defer = vi.fn(async () => {
+    throw new Error('synthetic-private-database-detail');
+  });
+  await expect(
+    client(config, { reserve: async () => {}, defer }).getItem(itemId),
+  ).rejects.toMatchObject({
+    code: 'RATE_LIMITED',
+    retryAfterSeconds: 7200,
+    message: 'PROVIDER_UNAVAILABLE',
+  });
+  expect(defer).toHaveBeenCalledWith(7200);
+  expect(reads).toBe(1);
+});
+
+test('US-04-05: hints fora do int32 são descartados sem truncar o limite válido', async () => {
+  const now = Date.parse('2026-11-10T12:00:00Z');
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+  const beyondInt32 = new Date(now + 2147483648 * 1000).toUTCString();
+  const defer = vi.fn(async () => {});
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+  );
+  const api = client(config, { reserve: async () => {}, defer });
+  try {
+    for (const [headers, expected] of [
+      [{ 'Retry-After': '2147483648', 'RateLimit-Reset': '120' }, 120],
+      [{ 'Retry-After': '9007199254740991', 'RateLimit-Reset': '2147483648' }, 60],
+      [{ 'Retry-After': '2147483647' }, 2147483647],
+      [{ 'Retry-After': beyondInt32, 'RateLimit-Reset': '180' }, 180],
+      [{ 'Retry-After': beyondInt32 }, 60],
+    ] as const) {
+      server.use(
+        http.get(
+          `https://api.pluggy.ai/items/${itemId}`,
+          () => new HttpResponse(null, { status: 429, headers }),
+        ),
+      );
+      await expect(api.getItem(itemId)).rejects.toMatchObject({
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: expected,
+      });
+      expect(defer).toHaveBeenLastCalledWith(expected);
+    }
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+test('US-04-05: autenticação, rejeição permanente e indisponibilidade têm códigos sem conteúdo externo', async () => {
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+  );
+  for (const [status, code, retryable] of [
+    [401, 'CREDENTIALS_REQUIRED', false],
+    [403, 'AUTHORIZATION_REQUIRED', false],
+    [400, 'PROVIDER_REJECTED', false],
+    [404, 'PROVIDER_REJECTED', false],
+    [500, 'PROVIDER_UNAVAILABLE', true],
+    [503, 'PROVIDER_UNAVAILABLE', true],
+  ] as const) {
+    server.use(
+      http.get(`https://api.pluggy.ai/items/${itemId}`, () =>
+        HttpResponse.json({ message: 'synthetic-secret-PAN-no-log' }, { status }),
+      ),
+    );
+    await expect(client().getItem(itemId)).rejects.toMatchObject({
+      code,
+      retryable,
+      message: 'PROVIDER_UNAVAILABLE',
+    });
+  }
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () =>
+      HttpResponse.json(
+        { codeDescription: 'CLIENT_KEYS_UNAUTHORIZED', message: 'synthetic-secret' },
+        { status: 401 },
+      ),
+    ),
+  );
+  await expect(client().authenticate()).rejects.toMatchObject({
+    code: 'CREDENTIALS_REQUIRED',
+    retryable: false,
+    message: 'PROVIDER_UNAVAILABLE',
+  });
+});
 
 test('US-04-04: IDs válidos removidos retornam lista vazia no mock sem HTTP', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch');
@@ -188,7 +426,7 @@ test('US-04-03: mock de reconexão muda IDs externos e preserva identidade banc�
   const fetch = vi.spyOn(globalThis, 'fetch');
   try {
     for (const slot of ['A', 'B'] as const) {
-      const api = createPluggyClient(slot, readEnv({ PLUGGY_MODE: 'mock' }));
+      const api = createPluggyClient(slot, readEnv({ PLUGGY_MODE: 'mock' }), allowedBudget);
       const originalId = slot === 'A' ? itemId : '22222222-2222-4222-8222-222222222222';
       const original = await api.listAccounts(originalId);
       const renewedItem = await api.getItem(mockReconnectionItems[slot]);
@@ -375,7 +613,7 @@ test('US-04-01: item ausente, resposta malformada e slot sem credencial falham f
     ),
   );
   await expect((await client()).getItem(itemId)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
-  await expect(createPluggyClient('B', config).authenticate()).rejects.toThrow(
+  await expect(createPluggyClient('B', config, allowedBudget).authenticate()).rejects.toThrow(
     /^PROVIDER_UNAVAILABLE$/,
   );
 });
@@ -510,9 +748,9 @@ test('US-04-02: Retry-After HTTP-date e ausente, timeout e resposta de outra con
     const api = await client();
     for (const [header, seconds] of [
       ['Mon, 09 Nov 2026 12:02:00 GMT', 120],
-      ['invalid', null],
-      ['-1', null],
-      [null, null],
+      ['invalid', 60],
+      ['-1', 60],
+      [null, 60],
     ] as const) {
       server.use(
         http.get(

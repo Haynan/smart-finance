@@ -17,6 +17,7 @@ import {
 } from '@/domain/provider-data';
 
 const base = 'https://api.pluggy.ai';
+const expiredMockItem = '33333333-3333-4333-8333-333333333331';
 const authSchema = z.object({ apiKey: z.string().min(1) });
 const accountSchema = providerAccountSchema;
 const accountsSchema = z.object({
@@ -64,9 +65,35 @@ const moneyKeys = new Set([
   'availableCreditLimit',
   'creditLimit',
 ]);
-export class PluggyRateLimitError extends Error {
-  constructor(readonly retryAfterSeconds: number | null) {
+export interface PluggyCallBudget {
+  reserve(): Promise<void>;
+  defer(seconds: number): Promise<void>;
+}
+type PluggyErrorCode =
+  | 'CREDENTIALS_REQUIRED'
+  | 'AUTHORIZATION_REQUIRED'
+  | 'PROVIDER_REJECTED'
+  | 'PROVIDER_UNAVAILABLE'
+  | 'QUOTA_BLOCKED'
+  | 'RATE_LIMITED';
+export class PluggyError extends Error {
+  constructor(
+    readonly code: PluggyErrorCode,
+    readonly retryAfterSeconds: number | null = null,
+  ) {
     super('PROVIDER_UNAVAILABLE');
+  }
+  get retryable() {
+    return (
+      this.code === 'PROVIDER_UNAVAILABLE' ||
+      this.code === 'RATE_LIMITED' ||
+      (this.code === 'QUOTA_BLOCKED' && this.retryAfterSeconds !== null)
+    );
+  }
+}
+export class PluggyRateLimitError extends PluggyError {
+  constructor(retryAfterSeconds: number | null) {
+    super('RATE_LIMITED', retryAfterSeconds);
   }
 }
 function retryAfter(raw: string | null) {
@@ -74,10 +101,14 @@ function retryAfter(raw: string | null) {
   const seconds = /^\d+$/.test(raw)
     ? Number(raw)
     : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
-  return Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : null;
+  return Number.isSafeInteger(seconds) && seconds >= 0 && seconds <= 2147483647 ? seconds : null;
 }
 
-export function createPluggyClient(slot: CredentialSlot, config: ReturnType<typeof readEnv>) {
+export function createPluggyClient(
+  slot: CredentialSlot,
+  config: ReturnType<typeof readEnv>,
+  budget: PluggyCallBudget,
+) {
   const mock = config.PLUGGY_MODE === 'mock';
   const mockItemId = mockConnectionItems[slot];
   const renewedItemId = mockReconnectionItems[slot];
@@ -85,6 +116,7 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
   let expiresAt = 0;
 
   function mockAccounts(itemId: string) {
+    if (slot === 'A' && itemId === expiredMockItem) return [];
     if (itemId !== mockItemId && itemId !== renewedItemId) throw new Error('PROVIDER_UNAVAILABLE');
     const renewed = itemId === renewedItemId;
     const ids =
@@ -117,6 +149,9 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
   }
 
   async function send(path: string, init: RequestInit = {}) {
+    if (!budget || typeof budget.reserve !== 'function' || typeof budget.defer !== 'function')
+      throw new PluggyError('QUOTA_BLOCKED');
+    await budget.reserve();
     try {
       return await fetch(`${base}${path}`, {
         ...init,
@@ -125,13 +160,27 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
         signal: AbortSignal.timeout(10000),
       });
     } catch {
-      throw new Error('PROVIDER_UNAVAILABLE');
+      throw new PluggyError('PROVIDER_UNAVAILABLE');
     }
   }
   async function decode<T extends z.ZodType>(response: Response, schema: T): Promise<z.output<T>> {
-    if (response.status === 429)
-      throw new PluggyRateLimitError(retryAfter(response.headers.get('Retry-After')));
-    if (!response.ok) throw new Error('PROVIDER_UNAVAILABLE');
+    if (response.status === 429) {
+      const seconds =
+        Math.max(
+          retryAfter(response.headers.get('Retry-After')) ?? 0,
+          retryAfter(response.headers.get('RateLimit-Reset')) ?? 0,
+        ) || 60;
+      try {
+        await budget.defer(seconds);
+      } finally {
+        throw new PluggyRateLimitError(seconds);
+      }
+    }
+    if (response.status === 401) throw new PluggyError('CREDENTIALS_REQUIRED');
+    if (response.status === 403) throw new PluggyError('AUTHORIZATION_REQUIRED');
+    if (response.status === 400 || response.status === 404)
+      throw new PluggyError('PROVIDER_REJECTED');
+    if (!response.ok) throw new PluggyError('PROVIDER_UNAVAILABLE');
     try {
       // Node 24 preserva o token decimal antes da conversão imprecisa de JSON para Number.
       const data: unknown = JSON.parse(
@@ -144,14 +193,14 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
       );
       return schema.parse(data);
     } catch {
-      throw new Error('PROVIDER_UNAVAILABLE');
+      throw new PluggyError('PROVIDER_UNAVAILABLE');
     }
   }
   async function authenticate() {
     if (mock) return;
     const clientId = config[`PLUGGY_${slot}_CLIENT_ID`];
     const clientSecret = config[`PLUGGY_${slot}_CLIENT_SECRET`];
-    if (!clientId?.trim() || !clientSecret?.trim()) throw new Error('PROVIDER_UNAVAILABLE');
+    if (!clientId?.trim() || !clientSecret?.trim()) throw new PluggyError('CREDENTIALS_REQUIRED');
     const response = await send('/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -193,12 +242,15 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
     authenticate,
     async getItem(id: string) {
       if (mock) {
-        if (id !== mockItemId && id !== renewedItemId) throw new Error('PROVIDER_UNAVAILABLE');
+        const expired = slot === 'A' && id === expiredMockItem;
+        if (id !== mockItemId && id !== renewedItemId && !expired)
+          throw new Error('PROVIDER_UNAVAILABLE');
         return itemSchema.parse({
           id,
           connector: { id: 10 },
           status: 'UPDATED',
           executionStatus: 'SUCCESS',
+          ...(expired ? { consentExpiresAt: '2020-01-01T00:00:00Z' } : {}),
         });
       }
       return request(`/items/${encodeURIComponent(id)}`, itemSchema);

@@ -18,6 +18,8 @@ import { CollectionState } from '@/components/collection-state';
 import { ImportForm } from '../import-form';
 import { SyncControls } from '../sync-controls';
 import { syncJobReadSchema } from '@/domain/sync';
+import { ConnectionStatus } from '../connection-status';
+import { ConnectionStateForm } from '../connection-state-form';
 
 function pageNumber(raw: unknown) {
   return typeof raw === 'string' && /^[1-9]\d{0,4}$/.test(raw) ? Number(raw) : 1;
@@ -185,6 +187,11 @@ export default async function ImportedHistory({
   const accountName = (id: string) =>
     catalog.accounts.find((account) => account.id === id)?.name ?? 'Conta indisponível';
   const syncJobs = z.array(syncJobReadSchema).safeParse(jobs.data);
+  const canRead =
+    owner.data.status === 'ACTIVE' &&
+    owner.data.failure_kind !== 'BLOCKED' &&
+    (!owner.data.consent_expires_at || Date.parse(owner.data.consent_expires_at) > now.getTime()) &&
+    !['LOGIN_ERROR', 'WAITING_USER_INPUT'].includes(owner.data.provider_status);
   return (
     <section>
       <h2>Histórico da conexão</h2>
@@ -196,8 +203,19 @@ export default async function ImportedHistory({
         Histórico guardado no aplicativo. Dados ausentes ou fora da janela consultada não apagam
         registros anteriores. Importação não classifica compras nem concilia pagamentos.
       </p>
+      <ConnectionStatus connection={owner.data} now={now.getTime()} />
       {owner.data.owner_id === membership.member_id &&
-        owner.data.status === 'ACTIVE' &&
+        owner.data.mode === env.PLUGGY_MODE &&
+        owner.data.status !== 'ARCHIVED' && (
+          <ConnectionStateForm
+            connectionId={connectionId}
+            version={owner.data.version}
+            status={owner.data.status}
+            configured={configured}
+          />
+        )}
+      {owner.data.owner_id === membership.member_id &&
+        canRead &&
         owner.data.mode === env.PLUGGY_MODE &&
         configured && (
           <ImportForm
@@ -215,12 +233,13 @@ export default async function ImportedHistory({
           />
         )}
       {owner.data.mode === env.PLUGGY_MODE &&
-        owner.data.status === 'ACTIVE' &&
+        owner.data.status !== 'ARCHIVED' &&
         (!jobs.error && syncJobs.success ? (
           <SyncControls
             connectionId={connectionId}
             version={owner.data.version}
-            canRequest={owner.data.owner_id === membership.member_id && configured}
+            canRequest={owner.data.owner_id === membership.member_id && configured && canRead}
+            canResume={owner.data.owner_id === membership.member_id && configured && canRead}
             jobs={syncJobs.data}
           />
         ) : (

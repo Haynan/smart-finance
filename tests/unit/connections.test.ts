@@ -131,7 +131,7 @@ test('US-04-01 / CT-20: consulta de contas exige produto atualizado e autorizaç
   try {
     const ready = { ...item, executionStatus: 'SUCCESS' };
     expect(() => assertProductReady(ready, 'accounts')).not.toThrow();
-    for (const status of ['UPDATING', 'LOGIN_ERROR', 'WAITING_USER_INPUT', 'OUTDATED'])
+    for (const status of ['UPDATING', 'OUTDATED'])
       expect(() => assertProductReady({ ...ready, status }, 'accounts')).toThrow(
         'PROVIDER_UNAVAILABLE',
       );
@@ -160,4 +160,17 @@ test('US-04-01 / CT-20: consulta de contas exige produto atualizado e autorizaç
   } finally {
     clock.mockRestore();
   }
+});
+
+test('US-04-05: autorização revogada ou ação no Dashboard bloqueia leitura antes de listar contas', async () => {
+  const { assertProductReady } = await domain();
+  const ready = { ...item, executionStatus: 'SUCCESS' };
+  for (const executionStatus of ['USER_AUTHORIZATION_REVOKED', 'USER_AUTHORIZATION_NOT_GRANTED'])
+    expect(() => assertProductReady({ ...ready, executionStatus }, 'accounts')).toThrow(
+      'AUTHORIZATION_REQUIRED',
+    );
+  for (const status of ['LOGIN_ERROR', 'WAITING_USER_INPUT'])
+    expect(() => assertProductReady({ ...ready, status }, 'accounts')).toThrow(
+      'AUTHORIZATION_REQUIRED',
+    );
 });

@@ -186,14 +186,14 @@ isOneToOne: false
                   ]
                 },"bank_connections_read": {
                   Row: {
-                    "connector_id": number,"connector_name": string | null,"consent_expires_at": string | null,"created_at": string,"household_id": string,"id": string,"is_sandbox": boolean,"item_id": string,"last_attempt_at": string,"last_success_at": string | null,"mode": string,"owner_id": string,"provider_status": string,"slot": string,"status": string,"updated_at": string,"verified_at": string,"version": number
+                    "connector_id": number,"connector_name": string | null,"consent_expires_at": string | null,"created_at": string,"failure_kind": string | null,"household_id": string,"id": string,"is_sandbox": boolean,"item_id": string,"last_attempt_at": string,"last_error_code": string | null,"last_success_at": string | null,"mode": string,"owner_id": string,"provider_status": string,"slot": string,"status": string,"updated_at": string,"verified_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                           "connector_id"?: number | null,"connector_name"?: string | null,"consent_expires_at"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"is_sandbox"?: boolean | null,"item_id"?: string | null,"last_attempt_at"?: string | null,"last_success_at"?: string | null,"mode"?: string | null,"owner_id"?: string | null,"provider_status"?: string | null,"slot"?: string | null,"status"?: string | null,"updated_at"?: string | null,"verified_at"?: string | null,"version"?: number | null
+                           "connector_id"?: number | null,"connector_name"?: string | null,"consent_expires_at"?: string | null,"created_at"?: string | null,"failure_kind"?: string | null,"household_id"?: string | null,"id"?: string | null,"is_sandbox"?: boolean | null,"item_id"?: string | null,"last_attempt_at"?: string | null,"last_error_code"?: string | null,"last_success_at"?: string | null,"mode"?: string | null,"owner_id"?: string | null,"provider_status"?: string | null,"slot"?: string | null,"status"?: string | null,"updated_at"?: string | null,"verified_at"?: string | null,"version"?: number | null
                          }
                         Update: {
-                           "connector_id"?: number | null,"connector_name"?: string | null,"consent_expires_at"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"is_sandbox"?: boolean | null,"item_id"?: string | null,"last_attempt_at"?: string | null,"last_success_at"?: string | null,"mode"?: string | null,"owner_id"?: string | null,"provider_status"?: string | null,"slot"?: string | null,"status"?: string | null,"updated_at"?: string | null,"verified_at"?: string | null,"version"?: number | null
+                           "connector_id"?: number | null,"connector_name"?: string | null,"consent_expires_at"?: string | null,"created_at"?: string | null,"failure_kind"?: string | null,"household_id"?: string | null,"id"?: string | null,"is_sandbox"?: boolean | null,"item_id"?: string | null,"last_attempt_at"?: string | null,"last_error_code"?: string | null,"last_success_at"?: string | null,"mode"?: string | null,"owner_id"?: string | null,"provider_status"?: string | null,"slot"?: string | null,"status"?: string | null,"updated_at"?: string | null,"verified_at"?: string | null,"version"?: number | null
                          }
                         Relationships: [
 
@@ -488,6 +488,9 @@ isOneToOne: false
 "create_manual_account":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"defer_pluggy_calls":
+{ Args: { "p_mode": string,"p_retry_after_seconds": number,"p_slot": string }; Returns: Json
+                           },
 "enqueue_daily_sync":
 { Args: { "p_mode": string }; Returns: Json
                            },
@@ -496,6 +499,12 @@ isOneToOne: false
                            },
 "link_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
+"observe_sync_connection":
+{ Args: { "p_job_id": string,"p_lease_token": string,"p_proof": Json,"p_version": number }; Returns: Json
+                           },
+"pause_bank_connection":
+{ Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "preview_commitment":
 { Args: { "p_payload": Json }; Returns: Json
@@ -508,6 +517,9 @@ isOneToOne: false
                            },
 "propose_opening_balance":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"read_cached_connection_refresh":
+{ Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_resume": boolean,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
@@ -524,6 +536,9 @@ isOneToOne: false
 "record_payment":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"refresh_bank_connection":
+{ Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_resume"?: boolean,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
 "register_bank_connection":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
@@ -532,6 +547,9 @@ isOneToOne: false
                            },
 "request_connection_sync":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_from"?: string,"p_key": string,"p_session_aal": string,"p_to"?: string,"p_version": number }; Returns: Json
+                           },
+"reserve_pluggy_call":
+{ Args: { "p_daily_limit": number,"p_job_id"?: string,"p_lease_token"?: string,"p_mode": string,"p_slot": string,"p_version"?: number }; Returns: Json
                            },
 "resume_sync_job":
 { Args: { "p_actor_user_id": string,"p_job_id": string,"p_key": string,"p_session_aal": string,"p_version": number }; Returns: Json

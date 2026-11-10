@@ -7,7 +7,8 @@ import { parseResult, type CommandResult } from '@/server/commands/result';
 import { syncContextSchema, type SyncContext } from '@/domain/sync';
 import { verifyConnection, assertProductReady, itemSchema } from '@/domain/connections';
 import { normalizeAccount, normalizeBill, normalizeTransaction } from '@/domain/provider-data';
-import { createPluggyClient, PluggyRateLimitError } from './client';
+import { createPluggyClient, PluggyError } from './client';
+import { createPluggyBudget, PluggyBudgetYield } from './budget';
 
 export async function runSyncSlice(jobId?: string) {
   const deadline = Date.now() + 240000;
@@ -31,15 +32,54 @@ export async function runSyncSlice(jobId?: string) {
         (!env[`PLUGGY_${slot}_CLIENT_ID`] || !env[`PLUGGY_${slot}_CLIENT_SECRET`])
       )
         throw new Error('CREDENTIALS_REQUIRED');
-      const api = createPluggyClient(slot, env);
+      const api = createPluggyClient(
+        slot,
+        env,
+        createPluggyBudget(slot, env, db, () =>
+          current && Date.now() <= deadline - 30000
+            ? { jobId: current.id, leaseToken: current.leaseToken, version: current.version }
+            : null,
+        ),
+      );
       const item = itemSchema.parse(await api.getItem(current.connection.itemId));
       const connector = await api.getConnector(item.connector.id);
       const proof = verifyConnection(env.PLUGGY_MODE, current.connection.itemId, item, connector);
       if (proof.connectorId !== current.connection.connectorId)
         throw new Error('AUTHORIZATION_REQUIRED');
-      if (['LOGIN_ERROR', 'WAITING_USER_INPUT'].includes(item.status))
-        throw new Error('AUTHORIZATION_REQUIRED');
-      assertProductReady(item, 'accounts');
+      let accountsUpdated = false;
+      let accountsError: unknown;
+      try {
+        assertProductReady(item, 'accounts');
+        accountsUpdated = true;
+      } catch (error) {
+        accountsError = error;
+      }
+      const observedResponse: PostgrestSingleResponse<Json> = await db
+        .rpc('observe_sync_connection', {
+          p_job_id: current.id,
+          p_lease_token: current.leaseToken,
+          p_version: current.version,
+          p_proof: {
+            connectionId: current.connection.id,
+            slot,
+            mode: current.connection.mode,
+            itemId: proof.itemId,
+            connectorId: proof.connectorId,
+            isSandbox: connector.isSandbox,
+            status: proof.status,
+            consentExpiresAt: proof.consentExpiresAt,
+            executionStatus: item.executionStatus,
+            accountsUpdated,
+          },
+        })
+        .abortSignal(AbortSignal.timeout(5000));
+      const observed = parseResult(
+        observedResponse.error ? null : observedResponse.data,
+        syncContextSchema,
+      );
+      if (!observed.ok) throw new Error(observed.code);
+      current = observed.data;
+      if (accountsError) throw accountsError;
       const accounts = await api.listAccounts(current.connection.itemId);
       while (current && batches < 20 && Date.now() < deadline - 45000) {
         const task: SyncContext['task'] = current.task;
@@ -119,16 +159,21 @@ export async function runSyncSlice(jobId?: string) {
           .abortSignal(AbortSignal.timeout(5000));
       if (jobId || current) return { batches, finished: current === null };
     } catch (error) {
+      if (error instanceof Error && ['LEASE_LOST', 'VERSION_CONFLICT'].includes(error.message))
+        return { batches, finished: false };
+      const yielded = error instanceof PluggyBudgetYield;
       if (current) {
-        const code =
-          error instanceof PluggyRateLimitError
-            ? 'RATE_LIMITED'
+        const code = yielded
+          ? undefined
+          : error instanceof PluggyError
+            ? error.code
             : error instanceof Error &&
                 [
                   'CONSENT_EXPIRED',
                   'CREDENTIALS_REQUIRED',
                   'AUTHORIZATION_REQUIRED',
                   'MAPPING_REQUIRED',
+                  'FORBIDDEN',
                 ].includes(error.message)
               ? error.message
               : 'PROVIDER_UNAVAILABLE';
@@ -139,13 +184,16 @@ export async function runSyncSlice(jobId?: string) {
             p_version: current.version,
             p_error_code: code,
             p_retry_after_seconds:
-              error instanceof PluggyRateLimitError
-                ? (error.retryAfterSeconds ?? undefined)
-                : undefined,
+              error instanceof PluggyError ? (error.retryAfterSeconds ?? undefined) : undefined,
           })
           .abortSignal(AbortSignal.timeout(5000));
       }
-      if (jobId) return { batches, finished: false };
+      if (
+        jobId ||
+        yielded ||
+        (error instanceof PluggyError && ['RATE_LIMITED', 'QUOTA_BLOCKED'].includes(error.code))
+      )
+        return { batches, finished: false };
     }
   }
   return { batches, finished: false };

@@ -27,9 +27,9 @@ test('US-04-04: agendamento explícito e retomada usam versões, sem disparar po
     }),
   );
   vi.stubGlobal('fetch', fetch);
-  render(<SyncControls connectionId={id} version={4} canRequest jobs={[job]} />);
+  render(<SyncControls connectionId={id} version={4} canRequest canResume jobs={[job]} />);
   expect(fetch).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Agendar busca' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Buscar dados disponíveis' }));
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
   expect(fetch.mock.calls[0][0]).toBe(`/api/sync/connections/${id}/request`);
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({
@@ -64,6 +64,7 @@ test('US-04-04: falha preserva chave para repetição e Retry-After permanece vi
       connectionId={id}
       version={4}
       canRequest={false}
+      canResume
       jobs={[
         {
           ...job,
@@ -74,11 +75,31 @@ test('US-04-04: falha preserva chave para repetição e Retry-After permanece vi
       ]}
     />,
   );
-  expect(screen.queryByRole('button', { name: 'Agendar busca' })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Buscar dados disponíveis' }),
+  ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Retomar sincronização' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('não confirmado');
   fireEvent.click(screen.getByRole('button', { name: 'Retomar sincronização' }));
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   expect(fetch.mock.calls[1][1].body).toBe(fetch.mock.calls[0][1].body);
   expect(await screen.findByRole('alert')).toHaveTextContent('120 segundos');
+});
+
+test('US-04-05: pausa mantém o acompanhamento sem permitir buscar ou retomar jobs', () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  render(
+    <SyncControls
+      connectionId={id}
+      version={4}
+      canRequest={false}
+      canResume={false}
+      jobs={[job]}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'Retomar sincronização' })).not.toBeInTheDocument();
+  expect(screen.getByText(/não força atualização bancária/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Atualizar situação' })).toBeVisible();
+  expect(fetch).not.toHaveBeenCalled();
 });

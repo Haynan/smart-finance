@@ -3,9 +3,12 @@ import { z } from 'zod';
 import { requireAccess } from '@/server/auth/access';
 import { env } from '@/lib/env/server';
 import { createServiceClient } from '@/server/db/service';
-import { createPluggyClient } from '@/server/pluggy/client';
+import { createPluggyClient, PluggyError } from '@/server/pluggy/client';
+import { createPluggyBudget } from '@/server/pluggy/budget';
 import {
   connectionFormFields,
+  connectionStateFields,
+  connectionStateResultSchema,
   aliasFields,
   reconnectFields,
   assertConnectionOwner,
@@ -32,19 +35,45 @@ const contextSchema = z.object({
 
 function failure(error: unknown): Extract<CommandResult<never>, { ok: false }> {
   const parsed = z
-    .enum(['AUTH_REQUIRED', 'MFA_REQUIRED', 'FORBIDDEN', 'CONSENT_EXPIRED'])
+    .enum([
+      'AUTH_REQUIRED',
+      'MFA_REQUIRED',
+      'FORBIDDEN',
+      'CONSENT_EXPIRED',
+      'AUTHORIZATION_REQUIRED',
+      'VERSION_CONFLICT',
+    ])
     .safeParse(error instanceof Error ? error.message : null);
-  const code = parsed.success ? parsed.data : 'PROVIDER_UNAVAILABLE';
+  const code =
+    error instanceof PluggyError
+      ? error.code
+      : parsed.success
+        ? parsed.data
+        : 'PROVIDER_UNAVAILABLE';
+  const messages: Partial<Record<typeof code, string>> = {
+    CONSENT_EXPIRED:
+      'Autorização vencida. Renove no Dashboard oficial; o histórico foi preservado.',
+    AUTHORIZATION_REQUIRED:
+      'Confira a autorização no Dashboard oficial. Seu histórico foi preservado.',
+    CREDENTIALS_REQUIRED: 'A configuração privada da integração precisa ser revisada.',
+    QUOTA_BLOCKED:
+      'O orçamento local de chamadas está bloqueado. Confira a configuração ou aguarde a próxima janela.',
+    RATE_LIMITED: 'A integração limitou as chamadas. Aguarde a próxima tentativa.',
+    PROVIDER_REJECTED: 'A integração recusou a consulta. Confira a conexão no Dashboard oficial.',
+    VERSION_CONFLICT: 'A conexão mudou. Atualize a página antes de tentar novamente.',
+  };
   return {
     ok: false,
     code,
     message:
-      code === 'PROVIDER_UNAVAILABLE'
+      messages[code] ??
+      (code === 'PROVIDER_UNAVAILABLE'
         ? 'Não foi possível validar a conexão. Seus dados foram preservados.'
-        : code === 'CONSENT_EXPIRED'
-          ? 'Autorização vencida. Renove no Dashboard oficial; o histórico foi preservado.'
-          : 'Configuração indisponível para este titular ou sessão.',
+        : 'Configuração indisponível para este titular ou sessão.'),
     correlationId: crypto.randomUUID(),
+    ...(error instanceof PluggyError && error.retryAfterSeconds !== null
+      ? { retryAfterSeconds: error.retryAfterSeconds }
+      : {}),
   };
 }
 async function connectionAccess(slot?: CredentialSlot) {
@@ -60,10 +89,7 @@ async function connectionAccess(slot?: CredentialSlot) {
   );
   return { ...session, context };
 }
-async function connectionAccounts(
-  id: string,
-  access?: Awaited<ReturnType<typeof connectionAccess>>,
-) {
+async function ownedConnection(id: string, access?: Awaited<ReturnType<typeof connectionAccess>>) {
   const session = access ?? (await connectionAccess());
   const response = await session.client
     .from('bank_connections_read')
@@ -74,9 +100,27 @@ async function connectionAccounts(
     .single();
   if (response.error || !response.data) throw new Error('FORBIDDEN');
   const connection = connectionRecordSchema.parse(response.data);
-  if (connection.status !== 'ACTIVE' || connection.mode !== env.PLUGGY_MODE)
+  if (
+    connection.mode !== env.PLUGGY_MODE ||
+    connection.slot !== session.context.slot ||
+    connection.owner_id !== session.context.member_id ||
+    connection.household_id !== session.membership.household_id
+  )
     throw new Error('FORBIDDEN');
-  const api = createPluggyClient(session.context.slot, env);
+  return { ...session, connection };
+}
+async function connectionAccounts(
+  id: string,
+  access?: Awaited<ReturnType<typeof connectionAccess>>,
+) {
+  const session = await ownedConnection(id, access);
+  const { connection } = session;
+  if (connection.status !== 'ACTIVE') throw new Error('FORBIDDEN');
+  const api = createPluggyClient(
+    session.context.slot,
+    env,
+    createPluggyBudget(session.context.slot, env),
+  );
   const item = await api.getItem(connection.item_id);
   assertProductReady(item, 'accounts');
   const connector = await api.getConnector(item.connector.id);
@@ -109,7 +153,11 @@ export async function registerConnection(input: unknown): Promise<CommandResult<
   else
     try {
       const session = await connectionAccess(parsed.data.slot);
-      const api = createPluggyClient(parsed.data.slot, env);
+      const api = createPluggyClient(
+        parsed.data.slot,
+        env,
+        createPluggyBudget(parsed.data.slot, env),
+      );
       const item = await api.getItem(parsed.data.itemId);
       const connector = await api.getConnector(item.connector.id);
       const verified = verifyConnection(env.PLUGGY_MODE, parsed.data.itemId, item, connector);
@@ -266,6 +314,145 @@ export async function reconnectAccount(input: unknown): Promise<CommandResult<{ 
       result = failure(error);
     }
   console.info(JSON.stringify(commandLog(result, 'connection.reconnect')));
+  return result;
+}
+
+const stateEnvelope = { key: z.uuid(), version: z.number().int().positive() };
+type ConnectionStateResult = z.output<typeof connectionStateResultSchema>;
+
+export async function pauseConnection(
+  input: unknown,
+): Promise<CommandResult<ConnectionStateResult>> {
+  const parsed = connectionStateFields.extend(stateEnvelope).safeParse(input);
+  let result: CommandResult<ConnectionStateResult>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise a conexão e o motivo.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const session = await ownedConnection(parsed.data.connectionId);
+      const response = await createServiceClient().rpc('pause_bank_connection', {
+        p_actor_user_id: session.membership.user_id,
+        p_session_aal: session.claims.aal ?? '',
+        p_connection_id: session.connection.id,
+        p_version: parsed.data.version,
+        p_key: parsed.data.key,
+        p_reason: parsed.data.reason,
+      });
+      result = parseResult(response.error ? null : response.data, connectionStateResultSchema);
+    } catch (error) {
+      result = failure(error);
+    }
+  console.info(JSON.stringify(commandLog(result, 'connection.pause')));
+  return result;
+}
+
+export async function refreshConnection(
+  input: unknown,
+): Promise<CommandResult<ConnectionStateResult>> {
+  const parsed = connectionStateFields
+    .extend({ ...stateEnvelope, resume: z.boolean() })
+    .safeParse(input);
+  let result: CommandResult<ConnectionStateResult>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise a conexão e o motivo.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const values = parsed.data;
+      const session = await ownedConnection(values.connectionId);
+      const cached = await createServiceClient().rpc('read_cached_connection_refresh', {
+        p_actor_user_id: session.membership.user_id,
+        p_session_aal: session.claims.aal ?? '',
+        p_connection_id: session.connection.id,
+        p_version: values.version,
+        p_key: values.key,
+        p_reason: values.reason,
+        p_resume: values.resume,
+      });
+      if (cached.error) throw new Error('PROVIDER_UNAVAILABLE');
+      if (cached.data !== null) {
+        result = parseResult(cached.data, connectionStateResultSchema);
+        console.info(
+          JSON.stringify(
+            commandLog(result, values.resume ? 'connection.resume' : 'connection.verify'),
+          ),
+        );
+        return result;
+      }
+      if (session.connection.status === 'ARCHIVED') throw new Error('FORBIDDEN');
+      if (session.connection.version !== values.version) throw new Error('VERSION_CONFLICT');
+      const { connection } = session;
+      let payload: Record<string, string | number | boolean | null>;
+      try {
+        const api = createPluggyClient(
+          session.context.slot,
+          env,
+          createPluggyBudget(session.context.slot, env),
+        );
+        const item = await api.getItem(connection.item_id);
+        const connector = await api.getConnector(item.connector.id);
+        const verified = verifyConnection(env.PLUGGY_MODE, connection.item_id, item, connector);
+        if (verified.connectorId !== connection.connector_id)
+          throw new Error('PROVIDER_UNAVAILABLE');
+        let accountsUpdated = false;
+        try {
+          assertProductReady(item, 'accounts');
+          accountsUpdated = true;
+        } catch {
+          /* A observação registra o impedimento sem autorizar a retomada. */
+        }
+        payload = {
+          connectionId: connection.id,
+          slot: connection.slot,
+          mode: connection.mode,
+          itemId: verified.itemId,
+          connectorId: verified.connectorId,
+          isSandbox: connector.isSandbox,
+          status: verified.status,
+          consentExpiresAt: verified.consentExpiresAt,
+          executionStatus: item.executionStatus,
+          accountsUpdated,
+        };
+      } catch (error) {
+        if (error instanceof Error && error.message === 'FORBIDDEN') throw error;
+        payload = {
+          connectionId: connection.id,
+          errorCode: failure(error).code,
+          ...(error instanceof PluggyError && error.retryAfterSeconds !== null
+            ? { retryAfterSeconds: error.retryAfterSeconds }
+            : {}),
+        };
+      }
+      const response = await createServiceClient().rpc('refresh_bank_connection', {
+        p_actor_user_id: session.membership.user_id,
+        p_session_aal: session.claims.aal ?? '',
+        p_payload: payload,
+        p_version: values.version,
+        p_key: values.key,
+        p_reason: values.reason,
+        p_resume: values.resume,
+      });
+      result = parseResult(response.error ? null : response.data, connectionStateResultSchema);
+    } catch (error) {
+      result = failure(error);
+    }
+  console.info(
+    JSON.stringify(
+      commandLog(
+        result,
+        parsed.success && parsed.data.resume ? 'connection.resume' : 'connection.verify',
+      ),
+    ),
+  );
   return result;
 }
 

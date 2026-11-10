@@ -18,6 +18,9 @@ export const auditActions: Readonly<Record<string, string>> = {
   'connection.alias': 'Correspondência de conta configurada',
   'connection.reconnect': 'Conta bancária reconectada',
   'connection.import': 'Lote de dados importado',
+  'connection.pause': 'Conexão pausada no aplicativo',
+  'connection.verify': 'Autorização da conexão verificada',
+  'connection.resume': 'Conexão retomada no aplicativo',
 };
 export function auditQuery(input: Search) {
   const page =

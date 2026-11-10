@@ -7,22 +7,8 @@ import { PrivateLink as Link } from '@/components/private-link';
 import { CollectionState } from '@/components/collection-state';
 import { ConnectionForm, AliasForm } from './connection-forms';
 import { ReconnectionForm } from './reconnection-form';
-
-const providerLabels: Record<string, string> = {
-  UPDATED: 'Dados disponíveis na integração',
-  UPDATING: 'Atualizando na integração',
-  WAITING_USER_INPUT: 'Ação necessária no Dashboard',
-  LOGIN_ERROR: 'Autorização a revisar',
-  OUTDATED: 'Dados desatualizados',
-};
-const instant = (value: string | null) =>
-  value
-    ? new Intl.DateTimeFormat('pt-BR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'America/Fortaleza',
-      }).format(new Date(value))
-    : 'Não informada';
+import { ConnectionStatus } from './connection-status';
+import { ConnectionStateForm } from './connection-state-form';
 
 export default async function Connections() {
   const { client, membership } = await privatePage();
@@ -95,6 +81,7 @@ export default async function Connections() {
         ]
       : [];
   });
+  const now = new Date().getTime();
   return (
     <section>
       <h2>Conexões bancárias</h2>
@@ -137,42 +124,21 @@ export default async function Connections() {
                   <dt>Origem</dt>
                   <dd>{modeLabels[connection.mode]}</dd>
                 </div>
-                <div>
-                  <dt>Situação no aplicativo</dt>
-                  <dd>
-                    {
-                      { ACTIVE: 'Ativa', PAUSED: 'Pausada', ARCHIVED: 'Arquivada' }[
-                        connection.status
-                      ]
-                    }
-                  </dd>
-                </div>
-                <div>
-                  <dt>Situação na integração</dt>
-                  <dd>
-                    {providerLabels[connection.provider_status] ?? 'Situação não reconhecida'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Última verificação</dt>
-                  <dd>{instant(connection.last_attempt_at)}</dd>
-                </div>
-                <div>
-                  <dt>Última importação concluída</dt>
-                  <dd>
-                    {connection.last_success_at
-                      ? instant(connection.last_success_at)
-                      : 'Nenhuma importação concluída'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Validade informada da autorização</dt>
-                  <dd>{instant(connection.consent_expires_at)}</dd>
-                </div>
               </dl>
+              <ConnectionStatus connection={connection} now={now} />
               <p>
                 Identificador: <code className="break-all">{connection.item_id}</code>.
               </p>
+              {connection.owner_id === context.data.member_id &&
+                connection.mode === env.PLUGGY_MODE &&
+                connection.status !== 'ARCHIVED' && (
+                  <ConnectionStateForm
+                    connectionId={connection.id}
+                    version={connection.version}
+                    status={connection.status}
+                    configured={configured}
+                  />
+                )}
               <h4>Correspondências atuais</h4>
               {refs.data?.filter((ref) => ref.connection_id === connection.id).length === 0 ? (
                 <p>Nenhuma conta vinculada.</p>

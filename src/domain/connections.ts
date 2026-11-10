@@ -26,6 +26,12 @@ const reason = z
   .min(3, 'Explique o motivo com pelo menos três caracteres.')
   .max(500, 'Use até 500 caracteres.');
 export const connectionFormFields = connectionFields.extend({ reason });
+export const connectionStateFields = z.strictObject({ connectionId: z.uuid(), reason });
+export const connectionStateResultSchema = z.object({
+  id: z.uuid(),
+  status: z.enum(['ACTIVE', 'PAUSED']),
+  blockedCode: z.string().nullable(),
+});
 export const aliasFields = z.strictObject({
   connectionId: z.uuid(),
   accountId: z.uuid({ error: 'Selecione a conta do aplicativo.' }),
@@ -57,6 +63,8 @@ export const connectionRecordSchema = z.object({
   consent_expires_at: z.string().nullable(),
   last_attempt_at: z.string(),
   last_success_at: z.string().nullable(),
+  last_error_code: z.string().nullable(),
+  failure_kind: z.enum(['BLOCKED', 'TRANSIENT']).nullable(),
   version: z.number().int().positive(),
 });
 
@@ -104,6 +112,13 @@ export function assertProductReady(
   const value = parsed.data;
   if (value.consentExpiresAt && Date.parse(value.consentExpiresAt) <= Date.now())
     throw new Error('CONSENT_EXPIRED');
+  if (
+    ['USER_AUTHORIZATION_REVOKED', 'USER_AUTHORIZATION_NOT_GRANTED'].includes(
+      value.executionStatus ?? '',
+    ) ||
+    ['LOGIN_ERROR', 'WAITING_USER_INPUT'].includes(value.status)
+  )
+    throw new Error('AUTHORIZATION_REQUIRED');
   if (value.status !== 'UPDATED') throw new Error('PROVIDER_UNAVAILABLE');
   if (value.executionStatus === 'SUCCESS') return;
   if (

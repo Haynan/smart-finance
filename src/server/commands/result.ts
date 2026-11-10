@@ -17,6 +17,8 @@ const codes = z.enum([
   'MAPPING_REQUIRED',
   'CREDENTIALS_REQUIRED',
   'AUTHORIZATION_REQUIRED',
+  'PROVIDER_REJECTED',
+  'QUOTA_BLOCKED',
 ]);
 const failureSchema = z.object({
   ok: z.literal(false),
