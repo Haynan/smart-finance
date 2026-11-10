@@ -109,3 +109,13 @@ Automação é opt-in para novos registros elegíveis, somente de classificaçã
 Para aplicar a registros anteriores, abrir a regra, escolher a aplicação explícita, selecionar somente os lançamentos desejados e conferir a prévia. Desligar a regra afeta somente o futuro. No detalhe de uma aplicação, desfazer exige motivo e nova prévia; edições posteriores, fechamento ou pagamento ativo podem impedir a ação. A compra gerada fica inativa, conservando sua composição e os detalhes históricos, inclusive de pagamentos já revertidos. Para corrigir uma decisão posterior, revisar as dependências indicadas; não apagar evidências.
 
 Identificação da contraparte usa HMAC com chave aleatória privada por família; documento bruto é transitório no servidor e não entra em auditoria, UI ou DTO de persistência. A futura implementação de backup/restauração da Sprint 11 deverá preservar essa chave privada com proteção adequada para manter a continuidade dos critérios. Isso não implementa nem valida backup nesta sprint.
+
+## US-05-03 — identificar operação e contraparte
+
+No detalhe de um movimento, abrir Identificar operação e contraparte. Escolher a finalidade explicitamente: transferência própria/patrimonial da família, pagamento de fatura ou acerto entre integrantes. Banco, revisão e vínculo têm estados separados. Identificar a operação não confirma quitação, gera pagamento ou baixa o saldo do acerto; esses efeitos continuam nos fluxos financeiros próprios.
+
+Localizar a outra ponta por busca/conta/mês, com 50 registros por página; o mês da contraparte é independente do filtro da fila. Somente contas distintas, direções opostas e mesmo valor positivo conhecido em BRL podem formar o par. Se a outra ponta ainda não apareceu, marcar a pendência; nenhum movimento é inventado. Quando localizada, completar a mesma operação existente, sem criar uma segunda.
+
+Acerto exige declarar quem financia e quem recebe. Titularidade fica visível e eventual divergência tem aviso na prévia; uma conta conjunta não presume metade para cada integrante. Conferir a classificação e revisão após confirmar, as origens e o motivo. Conflito exige recarregar mantendo a edição e revisar novamente, sem sobrescrever o outro integrante.
+
+Desfazer vínculo exige motivo e prévia; mantém classificação, originais e memória. Fechamento e dependências podem impedir a reversão. Desfazer regra ou arquivo usado requer antes liberar o vínculo. O histórico mostra a base aprovada separadamente dos dados atuais; valor atual desconhecido continua Não disponível, preservando a base positiva aprovada e a pendência de revisão.

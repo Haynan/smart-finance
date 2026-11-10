@@ -11,18 +11,22 @@ import { economicLabels } from '@/components/manual-summary';
 import { PrivateLink as Link } from '@/components/private-link';
 import { ReviewEditor } from './review-editor';
 import { sourceLabels, reviewLabels, responsibilityNames } from './review-labels';
+import type { TransferRecord } from '@/domain/transfers';
+import { TransferNotice } from './transfer-summary';
 export function ReviewQueue({
   rows,
   catalog,
   query,
   applications = [],
   rule = null,
+  transfers = [],
 }: {
   rows: ReviewTransaction[];
   catalog: ManualCatalog;
   query: string;
   applications?: RuleApplication[];
   rule?: RuleRecord | null;
+  transfers?: TransferRecord[];
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const selection = rows.filter((row) => selected.includes(row.id));
@@ -91,6 +95,15 @@ export function ReviewQueue({
                 detailHref={`/app/lancamentos/${row.id}?${query}`}
               />
             )}
+            {transfers
+              .filter((transfer) => [transfer.outgoing?.id, transfer.incoming?.id].includes(row.id))
+              .map((transfer) => (
+                <TransferNotice
+                  key={transfer.id}
+                  value={transfer}
+                  href={`/app/lancamentos/${row.id}/vinculo?${query}`}
+                />
+              ))}
             <Link className="action-link" href={`/app/lancamentos/${row.id}?${query}`}>
               Ver movimento<span className="sr-only">: {row.description}</span>
             </Link>

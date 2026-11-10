@@ -538,6 +538,22 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"transfer_links_read": {
+                  Row: {
+                    "cash_effects": Json | null,"cents": string | null,"consumption_delta": string | null,"created_at": string,"created_by": string,"from_member_id": string | null,"household_id": string,"id": string,"income_delta": string | null,"incoming": Json | null,"incoming_basis": Json | null,"incoming_transaction_id": string | null,"kind": string,"needs_review": boolean | null,"outgoing": Json | null,"outgoing_basis": Json | null,"outgoing_transaction_id": string | null,"reversed_at": string | null,"state": string,"to_member_id": string | null,"updated_at": string,"version": number,"warnings": Json | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"transfer_transactions_read": {
+                  Row: {
+                    "account_id": string,"account_name": string,"account_type": string,"active_transfer_id": string | null,"category_id": string | null,"cents": string | null,"civil_date": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"currency": string,"date_semantic": string,"description": string,"direction": string,"economic_type": string,"has_counterparty": boolean | null,"has_obligation": boolean | null,"has_payment": boolean | null,"household_id": string,"id": string,"import_undone_at": string | null,"needs_review": boolean | null,"obligation_id": string | null,"obligation_version": number | null,"operational_member_id": string | null,"original_cents": string | null,"original_currency": string | null,"owner_id": string | null,"ownership": string,"payer_id": string | null,"period": string | null,"period_closed": boolean | null,"reported_by": string,"responsibility": string | null,"review_state": string,"reviewed_at": string | null,"reviewed_by": string | null,"source": string,"source_date_raw": string,"source_instant": string | null,"status": string,"transfer_needs_review": boolean | null,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 }
           }
           Functions: {
@@ -610,6 +626,12 @@ isOneToOne: false
 "preview_transaction_classification":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"preview_transfer_link":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_transfer_reversal":
+{ Args: { "p_id": string,"p_version": number }; Returns: Json
+                           },
 "preview_undo_classification_rule_application":
 { Args: { "p_id": string }; Returns: Json
                            },
@@ -661,11 +683,17 @@ isOneToOne: false
 "reverse_payment":
 { Args: { "p_date": string,"p_id": string,"p_key": string,"p_preview"?: Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"reverse_transfer_link":
+{ Args: { "p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "save_classification_rule":
 { Args: { "p_id"?: string,"p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "save_onboarding":
 { Args: { "p_cutoff"?: string,"p_income"?: string,"p_key"?: string,"p_name": string,"p_period"?: string,"p_step"?: string,"p_version"?: number }; Returns: Json
+                           },
+"save_transfer_link":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "set_category_archived":
 { Args: { "p_archived": boolean,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json

@@ -21,6 +21,8 @@ import { ReviewOriginal } from '../review-summary';
 import { readRuleApplications, readClassificationRule } from '@/server/classification-rules';
 import { RuleApplicationNotice } from '../../configuracoes/regras/rule-summary';
 import { RuleApplyForm } from '../../configuracoes/regras/rule-controls';
+import { readCurrentTransfers, readTransferLinks } from '@/server/transfers';
+import { TransferNotice } from '../transfer-summary';
 
 function pageNumber(value: unknown) {
   return typeof value === 'string' && /^[1-9]\d{0,4}$/.test(value) ? Number(value) : 1;
@@ -38,38 +40,42 @@ export default async function TransactionDetail({
   const search = await searchParams;
   const linkPage = pageNumber(search.vinculosPagina),
     historyPage = pageNumber(search.historicoPagina),
-    purchasePage = pageNumber(search.comprasPagina);
-  const [row, links, catalog, payment, history, applications] = await Promise.all([
-    client
-      .from('review_transactions_read')
-      .select('*')
-      .eq('household_id', membership.household_id)
-      .eq('id', transactionId)
-      .maybeSingle(),
-    client
-      .from('transaction_obligation_links_read')
-      .select('obligation_id,cents', { count: 'exact' })
-      .eq('household_id', membership.household_id)
-      .eq('transaction_id', transactionId)
-      .order('obligation_id')
-      .range((linkPage - 1) * 50, linkPage * 50 - 1),
-    readManualCatalog(client, membership.household_id),
-    client
-      .from('payments_read')
-      .select('id,status,version,posting_date')
-      .eq('household_id', membership.household_id)
-      .eq('transaction_id', transactionId)
-      .maybeSingle(),
-    client
-      .from('audit_events')
-      .select('id,action,reason,created_at', { count: 'exact' })
-      .eq('household_id', membership.household_id)
-      .eq('entity_id', transactionId)
-      .order('created_at', { ascending: false })
-      .order('id')
-      .range((historyPage - 1) * 5, historyPage * 5 - 1),
-    readRuleApplications(client, membership.household_id, [transactionId]),
-  ]);
+    purchasePage = pageNumber(search.comprasPagina),
+    operationPage = pageNumber(search.operacoesPagina);
+  const [row, links, catalog, payment, history, applications, transfers, transferHistory] =
+    await Promise.all([
+      client
+        .from('review_transactions_read')
+        .select('*')
+        .eq('household_id', membership.household_id)
+        .eq('id', transactionId)
+        .maybeSingle(),
+      client
+        .from('transaction_obligation_links_read')
+        .select('obligation_id,cents', { count: 'exact' })
+        .eq('household_id', membership.household_id)
+        .eq('transaction_id', transactionId)
+        .order('obligation_id')
+        .range((linkPage - 1) * 50, linkPage * 50 - 1),
+      readManualCatalog(client, membership.household_id),
+      client
+        .from('payments_read')
+        .select('id,status,version,posting_date')
+        .eq('household_id', membership.household_id)
+        .eq('transaction_id', transactionId)
+        .maybeSingle(),
+      client
+        .from('audit_events')
+        .select('id,action,reason,created_at', { count: 'exact' })
+        .eq('household_id', membership.household_id)
+        .eq('entity_id', transactionId)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range((historyPage - 1) * 5, historyPage * 5 - 1),
+      readRuleApplications(client, membership.household_id, [transactionId]),
+      readCurrentTransfers(client, membership.household_id, [transactionId]),
+      readTransferLinks(client, membership.household_id, { transactionId, page: operationPage }),
+    ]);
   if (!row.error && !row.data) notFound();
   const record = row.data ? reviewTransaction(row.data) : null;
   const parsed = parseReviewFilters(
@@ -84,7 +90,13 @@ export default async function TransactionDetail({
     for (const [key, value] of new URLSearchParams(reviewQuery(parsed.data))) query.set(key, value);
   const detailHref = (extra: Record<string, string>) => {
     const params = new URLSearchParams(query);
-    for (const key of ['vinculosPagina', 'historicoPagina', 'comprasPagina', 'comprasPeriodo'])
+    for (const key of [
+      'vinculosPagina',
+      'historicoPagina',
+      'comprasPagina',
+      'comprasPeriodo',
+      'operacoesPagina',
+    ])
       if (typeof search[key] === 'string') params.set(key, search[key]);
     for (const [key, value] of Object.entries(extra)) params.set(key, value);
     return `/app/lancamentos/${transactionId}?${params}`;
@@ -209,6 +221,80 @@ export default async function TransactionDetail({
             </Link>
           )}
           {rule && <RuleApplyForm rule={rule} rows={[record.data]} catalog={catalog} />}
+          <h3>Vínculo entre movimentos</h3>
+          {transfers === null ? (
+            <CollectionState state="error" />
+          ) : transfers.length ? (
+            transfers.map((transfer) => (
+              <TransferNotice
+                key={transfer.id}
+                value={transfer}
+                href={`/app/lancamentos/${transactionId}/vinculo?${query}`}
+              />
+            ))
+          ) : (
+            <p>
+              Sem vínculo bilateral identificado. Nome e descrição não definem a finalidade da
+              operação.
+            </p>
+          )}
+          {!record.data.importUndoneAt && (
+            <Link
+              className="action-link"
+              href={`/app/lancamentos/${transactionId}/vinculo?${query}`}
+            >
+              {transfers?.length
+                ? 'Conferir operação identificada'
+                : 'Identificar operação e contraparte'}
+            </Link>
+          )}
+          {transferHistory === null ? (
+            <CollectionState state="error" />
+          ) : (
+            transferHistory.count > 0 && (
+              <details>
+                <summary>Histórico de vínculos entre movimentos</summary>
+                <ul className="purchase-list">
+                  {transferHistory.rows.map((transfer) => (
+                    <li key={transfer.id}>
+                      <TransferNotice
+                        value={transfer}
+                        href={`/app/lancamentos/${transactionId}/vinculo?${query}&vinculo=${transfer.id}`}
+                      />
+                      <Link
+                        className="action-link"
+                        href={`/app/configuracoes?tipo=transfer.save&${shell}`}
+                      >
+                        Histórico de identificação de operações
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <nav aria-label="Histórico de operações">
+                  <p>
+                    Página {operationPage} de {transferHistory.lastPage} · {transferHistory.count}{' '}
+                    operações
+                  </p>
+                  {operationPage > 1 && (
+                    <Link
+                      className="action-link"
+                      href={detailHref({ operacoesPagina: String(operationPage - 1) })}
+                    >
+                      Operações anteriores
+                    </Link>
+                  )}
+                  {operationPage < transferHistory.lastPage && (
+                    <Link
+                      className="action-link"
+                      href={detailHref({ operacoesPagina: String(operationPage + 1) })}
+                    >
+                      Próximas operações
+                    </Link>
+                  )}
+                </nav>
+              </details>
+            )
+          )}
           <h3>Componentes, rateios e vínculos</h3>
           {!links.count && (
             <p>

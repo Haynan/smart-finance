@@ -1633,17 +1633,19 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-05-03 — Transferências e vínculos bilaterais
 
-- [ ] **Entregar a história:** Como casal, queremos que movimentar dinheiro entre contas não distorça renda e gasto.
+- [x] **Entregar a história:** Como casal, queremos que movimentar dinheiro entre contas não distorça renda e gasto.
 
 **Depende de:** US-05-01, US-03-05. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar dois lados de transferência, apenas um lado importado e propósitos distintos.
-- [ ] Criar classificação de transferência própria, pagamento de fatura e acerto, com vínculo entre lados.
-- [ ] Permitir correspondência manual e pendência de contraparte sem criar receita fictícia.
-- [ ] Excluir transferências próprias dos totais de consumo/renda; preservar fluxo individual por conta.
-- [ ] **GREEN/REFACTOR:** executar CT-26, CT-46; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar dois lados de transferência, apenas um lado importado e propósitos distintos.
+- [x] Criar classificação de transferência própria, pagamento de fatura e acerto, com vínculo entre lados.
+- [x] Permitir correspondência manual e pendência de contraparte sem criar receita fictícia.
+- [x] Excluir transferências próprias dos totais de consumo/renda; preservar fluxo individual por conta.
+- [x] **GREEN/REFACTOR:** executar CT-26, CT-46; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Os dois lados representam uma operação; nome do destinatário não define o propósito automaticamente.
+
+**Validada nesta camada:** `pnpm verify` 43136 exit 0: 372 Vitest, 1.247 pgTAP e 41 E2E Chromium; corrida real, revisão e QA desktop/mobile do principal. Consumo/renda, pagamentos e postings permanecem inalterados; CT-26/46 integrais de quitação/baixa ficam nas US-06-03/10-02 conforme §11.1. Evidências em `docs/VALIDACAO.md`.
 
 #### US-05-04 — Duplicados, correções e origem manual
 

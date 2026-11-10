@@ -11,6 +11,7 @@ import { ReviewFilterForm } from './review-filters';
 import { ReviewQueue } from './review-queue';
 import { z } from 'zod';
 import { readClassificationRule, readRuleApplications } from '@/server/classification-rules';
+import { readCurrentTransfers } from '@/server/transfers';
 
 export default async function Transactions({
   searchParams,
@@ -51,7 +52,7 @@ export default async function Transactions({
   ]);
   if (records && filters.page > records.lastPage)
     redirect(`/app/lancamentos?${query(records.lastPage)}`);
-  const [applications, rule] = await Promise.all([
+  const [applications, rule, transfers] = await Promise.all([
     records
       ? readRuleApplications(
           client,
@@ -61,6 +62,13 @@ export default async function Transactions({
       : null,
     typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success
       ? readClassificationRule(client, membership.household_id, search.regra)
+      : null,
+    records
+      ? readCurrentTransfers(
+          client,
+          membership.household_id,
+          records.rows.map((row) => row.id),
+        )
       : null,
   ]);
   return (
@@ -103,6 +111,12 @@ export default async function Transactions({
               permanece preservado.
             </p>
           )}
+          {transfers === null && (
+            <p role="alert">
+              Não foi possível consultar os vínculos entre movimentos. Os originais permanecem
+              preservados.
+            </p>
+          )}
           {search.regra !== undefined && !rule && (
             <p role="alert">
               A regra selecionada não está disponível. Escolha uma regra válida antes de aplicar.
@@ -127,6 +141,7 @@ export default async function Transactions({
               catalog={catalog}
               query={query(filters.page)}
               applications={applications ?? []}
+              transfers={transfers ?? []}
               rule={rule}
             />
           ) : (

@@ -1,0 +1,109 @@
+import { notFound } from 'next/navigation';
+import { z } from 'zod';
+import { privatePage } from '@/server/auth/access';
+import { readManualCatalog } from '@/server/manual-catalog';
+import { reviewTransaction } from '@/server/transaction-review';
+import { readCurrentTransfers, readTransferLegs, readTransferLink } from '@/server/transfers';
+import { parseReviewFilters, reviewQuery } from '@/domain/transaction-review';
+import { shellQuery } from '@/domain/navigation';
+import { PrivateLink as Link } from '@/components/private-link';
+import { ReviewOriginal } from '../../review-summary';
+import { TransferEditor } from '../../transfer-editor';
+import { TransferSummary } from '../../transfer-summary';
+import { CollectionState } from '@/components/collection-state';
+
+export default async function TransferPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ transactionId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { client, membership } = await privatePage();
+  const { transactionId } = await params;
+  if (!z.uuid().safeParse(transactionId).success) notFound();
+  const search = await searchParams;
+  const historical =
+    typeof search.vinculo === 'string' && z.uuid().safeParse(search.vinculo).success
+      ? search.vinculo
+      : null;
+  const [row, catalog, legs, current, history] = await Promise.all([
+    client
+      .from('review_transactions_read')
+      .select('*')
+      .eq('household_id', membership.household_id)
+      .eq('id', transactionId)
+      .maybeSingle(),
+    readManualCatalog(client, membership.household_id),
+    readTransferLegs(client, membership.household_id, [transactionId]),
+    readCurrentTransfers(client, membership.household_id, [transactionId]),
+    historical
+      ? readTransferLink(client, membership.household_id, historical)
+      : Promise.resolve(null),
+  ]);
+  if (!row.error && !row.data) notFound();
+  if (
+    historical &&
+    (!history || ![history.outgoing?.id, history.incoming?.id].includes(transactionId))
+  )
+    notFound();
+  const original = reviewTransaction(row.data ?? {});
+  const filters = parseReviewFilters(
+    search,
+    original.success ? original.data.period.slice(0, 7) : '2026-11',
+  );
+  const query = new URLSearchParams(shellQuery(search));
+  if (filters.success)
+    for (const [key, value] of new URLSearchParams(reviewQuery(filters.data)))
+      query.set(key, value);
+  if (typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success)
+    query.set('regra', search.regra);
+  const record = history ?? current?.[0] ?? null;
+  return (
+    <section>
+      <h2>Vínculo entre movimentos</h2>
+      <p>
+        Escolha a finalidade e confira as duas origens. Identificar esta operação não confirma
+        quitação nem baixa o saldo entre integrantes.
+      </p>
+      {original.success && catalog ? (
+        <ReviewOriginal row={original.data} catalog={catalog} />
+      ) : (
+        <CollectionState state="error" />
+      )}
+      {search.vinculo !== undefined && !historical ? (
+        <p role="alert">
+          O identificador do vínculo é inválido. Volte ao movimento para escolher uma operação.
+        </p>
+      ) : historical && record && catalog ? (
+        <>
+          <p>
+            Consulta do histórico preservado. O estado abaixo corresponde à operação registrada.
+          </p>
+          <TransferSummary value={record} catalog={catalog} shell={query.toString()} />
+        </>
+      ) : !filters.success || !catalog || !current || row.error || !original.success ? (
+        <CollectionState state="error" />
+      ) : !legs?.[0] ? (
+        <p role="alert">
+          Não foi possível conferir a elegibilidade desta origem. O original permanece preservado;
+          confira importações desfeitas e pendências antes de tentar novamente.
+        </p>
+      ) : (
+        <TransferEditor
+          key={transactionId}
+          source={legs[0]}
+          record={record}
+          catalog={catalog}
+          query={query.toString()}
+        />
+      )}
+      <Link className="action-link" href={`/app/lancamentos/${transactionId}?${query}`}>
+        Voltar ao movimento
+      </Link>
+      <Link className="action-link" href={`/app/lancamentos?${query}`}>
+        Voltar aos lançamentos filtrados
+      </Link>
+    </section>
+  );
+}

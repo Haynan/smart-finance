@@ -10,6 +10,8 @@ export const auditActions: Readonly<Record<string, string>> = {
   'category.archive': 'Categoria arquivada / reativada',
   'transaction.manual': 'Movimento manual registrado',
   'transaction.classify': 'Lançamento classificado',
+  'transfer.save': 'Vínculo entre movimentos identificado',
+  'transfer.reverse': 'Vínculo entre movimentos desfeito',
   'classification_rule.save': 'Regra de classificação salva',
   'classification_rule.active': 'Regra de classificação ativada / desligada',
   'classification_rule.apply': 'Regra aplicada a lançamentos selecionados',

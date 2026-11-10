@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
+it('US-05-03: histórico reconhece identificar e desfazer vínculo bilateral', async () => {
+  const { auditQuery, auditLabel } = await import('@/domain/audit');
+  for (const action of ['transfer.save', 'transfer.reverse']) {
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+    expect(auditLabel(action)).not.toBe('Alteração registrada');
+  }
+});
 it('US-05-02: histórico reconhece salvar, ativar, aplicar e desfazer regras', async () => {
   const { auditQuery, auditLabel } = await import('@/domain/audit');
   for (const action of [
