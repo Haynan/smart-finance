@@ -1,5 +1,16 @@
 import { expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
+it('US-05-04: histórico reconhece distinção, mesclagem e desfazimento de identidades', async () => {
+  const { auditQuery, auditLabel } = await import('@/domain/audit');
+  for (const action of [
+    'transaction.merge',
+    'transaction.duplicate_distinct',
+    'transaction.merge_reverse',
+  ]) {
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+    expect(auditLabel(action)).not.toBe('Alteração registrada');
+  }
+});
 it('US-05-03: histórico reconhece identificar e desfazer vínculo bilateral', async () => {
   const { auditQuery, auditLabel } = await import('@/domain/audit');
   for (const action of ['transfer.save', 'transfer.reverse']) {

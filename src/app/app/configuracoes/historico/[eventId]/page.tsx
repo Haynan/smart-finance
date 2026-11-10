@@ -26,6 +26,7 @@ import { importCountsSchema } from '@/domain/imports';
 import { ReviewAudit } from '@/app/app/lancamentos/review-summary';
 import { RuleAudit } from '@/app/app/configuracoes/regras/rule-summary';
 import { TransferAudit } from '@/app/app/lancamentos/transfer-summary';
+import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -125,6 +126,9 @@ export default async function AuditDetail({
     data.action === 'transaction.classify' ||
     data.action.startsWith('classification_rule.') ||
     data.action.startsWith('transfer.') ||
+    ['transaction.merge', 'transaction.duplicate_distinct', 'transaction.merge_reverse'].includes(
+      data.action,
+    ) ||
     data.action === 'connection.alias' ||
     data.action === 'connection.reconnect' ||
     data.action === 'import.file' ||
@@ -169,6 +173,18 @@ export default async function AuditDetail({
           <dt>Nome depois da alteração</dt>
           <dd>{name(changes.after)}</dd>
         </dl>
+      ) : [
+          'transaction.merge',
+          'transaction.duplicate_distinct',
+          'transaction.merge_reverse',
+        ].includes(data.action) ? (
+        <DuplicateAudit
+          action={data.action}
+          changes={data.changes}
+          entityId={data.entity_id}
+          catalog={catalog}
+          query=""
+        />
       ) : data.action.startsWith('transfer.') ? (
         <TransferAudit changes={data.changes} catalog={catalog} shell="" />
       ) : data.action.startsWith('classification_rule.') ? (

@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/server/db/database.types';
 import {
   readTransferLegs,
+  readTransferHistoryLegs,
   readTransferLink,
   readTransferLinks,
   readCurrentTransfers,
@@ -101,6 +102,16 @@ test('leitura exata preserva ordem/versões e falha sem publicar seleção parci
   expect(
     await readTransferLegs(db.client, transferMemberA, [transferOutId, transferOutId]),
   ).toBeNull();
+});
+
+test('consulta histórica busca a ponta física antiga sem resolver para outro ID', async () => {
+  const db = fixture();
+  db.queue({ data: [{ ...outgoingTransferRow, cents: null }], count: 1, error: null });
+  expect(await readTransferHistoryLegs(db.client, transferMemberA, [transferOutId])).toMatchObject([
+    { id: transferOutId, cents: null },
+  ]);
+  expect(db.calls).toContainEqual(['from', 'transfer_transactions_history_read']);
+  expect(db.calls).toContainEqual(['in', 'id', [transferOutId]]);
 });
 
 test('vínculo e histórico usam família, filtros e 50 registros sem esconder reversão', async () => {

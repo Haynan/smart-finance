@@ -99,12 +99,14 @@ export function RuleApplicationNotice({
   shell,
   detailHref,
   detailed = false,
+  readOnly = false,
 }: {
   application: RuleApplication;
   catalog: ManualCatalog;
   shell: string;
   detailHref?: string;
   detailed?: boolean;
+  readOnly?: boolean;
 }) {
   const rule = application.ruleSnapshot;
   const reasons = {
@@ -163,7 +165,7 @@ export function RuleApplicationNotice({
           <RuleSummary rule={rule} catalog={catalog} />
         </details>
       )}
-      {detailed && application.state === 'APPLIED' && (
+      {detailed && !readOnly && application.state === 'APPLIED' && (
         <RuleUndoControl application={application} catalog={catalog} />
       )}
       {detailed && application.state === 'UNDONE' && application.generatedObligationId && (

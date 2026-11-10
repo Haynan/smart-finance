@@ -89,15 +89,45 @@ export default async function FileImportSummary({
       )}
       <UndoImportForm batchId={batchId} state={current.state} />
       <h3>Registros do arquivo</h3>
+      <Link
+        className="action-link"
+        href={`/app/lancamentos/duplicados?${shell}&conta=${current.account_id}`}
+      >
+        Revisar possíveis duplicados desta conta
+      </Link>
       {entries.data.length === 0 ? (
         <CollectionState state="empty" />
       ) : (
         <ol className="purchase-list" start={(page - 1) * 20 + 1}>
           {entries.data.map((entry) => (
             <li key={entry.id} data-testid={`file-row-${entry.ordinal}`}>
-              <h4>{entry.canonical.description}</h4>
+              <h4>{entry.data.description}</h4>
               <p>
-                Registro {entry.ordinal} · {formatCivil(entry.canonical.civilDate)} ·{' '}
+                Origem física preservada · versão {entry.origin_version}
+                {entry.origin_transaction_id !== entry.canonical_id
+                  ? ' · Associada a outra identidade ativa'
+                  : ''}
+              </p>
+              <Link
+                className="action-link"
+                href={`/app/lancamentos/${entry.origin_transaction_id}?${shell}`}
+              >
+                Ver origem física
+              </Link>
+              {entry.canonical_id !== entry.origin_transaction_id && (
+                <Link
+                  className="action-link"
+                  href={`/app/lancamentos/${entry.canonical_id}?${shell}`}
+                >
+                  Ver identidade ativa
+                </Link>
+              )}
+              {entry.data.description !== entry.canonical.description && (
+                <p>Descrição da identidade ativa: {entry.canonical.description}</p>
+              )}
+              <p>
+                Registro {entry.ordinal} · Data da identidade ativa{' '}
+                {formatCivil(entry.canonical.civilDate)} ·{' '}
                 {entry.canonical.direction === 'OUT' ? 'Saída' : 'Entrada'} ·{' '}
                 {
                   {

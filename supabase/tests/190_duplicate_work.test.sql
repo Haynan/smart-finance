@@ -1,0 +1,64 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+select has_function('public','preview_duplicate_merge',array['jsonb'],'US-05-04: associação explícita exige prévia');
+update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
+create temp table merge_case(a uuid,account_id uuid default gen_random_uuid(),canonical uuid default gen_random_uuid(),shadow uuid default gen_random_uuid(),third uuid default gen_random_uuid(),candidate uuid,other_candidate uuid,merge_id uuid,payload jsonb,preview jsonb,result jsonb,receipt jsonb,key uuid default gen_random_uuid());
+insert into merge_case(a) select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+insert into private.accounts(id,household_id,name,type,ownership,owner_id) select account_id,'11111111-1111-4111-8111-111111111111','Sobreposição sintética '||account_id,'BANK','INDIVIDUAL',a from merge_case;
+create temp table workload_ids(n int,id uuid default gen_random_uuid());
+insert into workload_ids(n) select generate_series(1,1050);
+insert into private.bank_transactions(id,household_id,account_id,source,source_date_raw,civil_date,original_description,cents,direction,economic_type,status,reported_by)
+ select w.id,'11111111-1111-4111-8111-111111111111',c.account_id,'MANUAL','2056-04-15','2056-04-15',case when n<=50 then 'Página alvo ' else 'Candidatura não relacionada ' end||n,1000,'OUT','UNCLASSIFIED','PENDING',c.a from workload_ids w cross join merge_case c;
+insert into private.duplicate_candidates(household_id,account_id,first_transaction_id,second_transaction_id,match_kind)
+ select '11111111-1111-4111-8111-111111111111',c.account_id,least(a.id,b.id),greatest(a.id,b.id),'ATTRIBUTES' from workload_ids a join workload_ids b on b.n=a.n+1 cross join merge_case c where a.n>50 and a.n%2=1;
+-- Associações ativas externas à página tornam a prova independente de seed limpo/E2E anteriores.
+grant select on merge_case to authenticated;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
+set local role authenticated;
+do $$declare d private.duplicate_candidates;payload jsonb;preview jsonb;result jsonb;begin
+ for d in select * from private.duplicate_candidates where account_id=(select account_id from merge_case) order by id limit 8 loop
+  payload:=jsonb_build_object('candidateId',d.id,'first',jsonb_build_object('id',d.first_transaction_id,'version',1),'second',jsonb_build_object('id',d.second_transaction_id,'version',1),
+   'effectiveFirst',jsonb_build_object('id',d.first_transaction_id,'version',1),'effectiveSecond',jsonb_build_object('id',d.second_transaction_id,'version',1),'canonicalId',d.first_transaction_id);
+  preview:=public.preview_duplicate_merge(payload);
+  result:=public.merge_duplicate_transactions(payload,preview->'data',1,gen_random_uuid(),'Associação sintética externa à página medida');
+  if result->>'ok' is distinct from 'true' then raise exception 'Fixture de associações externas recusada';end if;
+ end loop;
+end$$;
+reset role;
+set local track_functions='all';
+create temp table duplicate_work(before_calls bigint,calls bigint,seen int,pending int,before_authorizations bigint,authorizations bigint);
+insert into duplicate_work default values;
+grant select,update on duplicate_work to authenticated;
+grant select on workload_ids to authenticated;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
+set local role authenticated;
+update duplicate_work set before_calls=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.effective_transaction_id(uuid,uuid)'::regprocedure),0),before_authorizations=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.financial_member(uuid)'::regprocedure),0);
+update duplicate_work set seen=(select count(*) from private.identity_group('11111111-1111-4111-8111-111111111111',(select id from workload_ids where n=1)));
+update duplicate_work set calls=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.effective_transaction_id(uuid,uuid)'::regprocedure),0)-before_calls;
+update duplicate_work set authorizations=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.financial_member(uuid)'::regprocedure),0)-before_authorizations;
+select is(authorizations,0::bigint,format('Grupo sem associação não reautoriza associações alheias: %s',authorizations)) from duplicate_work;
+select is(seen,1,'Grupo não relacionado às associações ativas mantém uma identidade física') from duplicate_work;
+select is(calls,1::bigint,format('Resolver grupo exige uma resolução canônica, independentemente das associações externas: %s',calls)) from duplicate_work;
+update duplicate_work set before_calls=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.duplicate_effective_state(private.duplicate_candidates)'::regprocedure),0);
+update duplicate_work set (seen,pending)=(select count(*)::int,count(*) filter(where needs_review)::int from(select id,needs_review from public.review_transactions_read where description like 'Página alvo %' and period='2056-04-01' order by id limit 50) page);
+update duplicate_work set calls=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.duplicate_effective_state(private.duplicate_candidates)'::regprocedure),0)-before_calls;
+select is(seen,50,'Página autenticada lê cinquenta movimentos com quinhentos candidatos físicos na família') from duplicate_work;
+select is(pending,0,'Candidatos não relacionados não causam pendência na página') from duplicate_work;
+select is(calls,0::bigint,format('Trabalho localizado: %s avaliações de candidatos externos ao grupo',calls)) from duplicate_work;
+reset role;
+insert into workload_ids(n) select generate_series(1051,1100);
+insert into private.bank_transactions(id,household_id,account_id,source,source_date_raw,civil_date,original_description,cents,direction,economic_type,status,reported_by)
+ select w.id,'11111111-1111-4111-8111-111111111111',c.account_id,'MANUAL','2056-04-15','2056-04-15','Par alvo '||n,1000,'OUT','UNCLASSIFIED','PENDING',c.a from workload_ids w cross join merge_case c where n>1050;
+update private.duplicate_candidates set state='DISTINCT',decided_by=(select a from merge_case),decided_at=now(),decision_reason='Pares externos distintos' where account_id=(select account_id from merge_case);
+insert into private.duplicate_candidates(household_id,account_id,first_transaction_id,second_transaction_id,match_kind)
+ select '11111111-1111-4111-8111-111111111111',c.account_id,least(a.id,b.id),greatest(a.id,b.id),'ATTRIBUTES' from workload_ids a join workload_ids b on b.n=a.n+1050 cross join merge_case c where a.n<=50;
+set local role authenticated;
+update duplicate_work set before_calls=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.effective_transaction_id(uuid,uuid)'::regprocedure),0);
+update duplicate_work set (seen,pending)=(select count(*)::int,count(*) filter(where needs_review)::int from(select id,needs_review from public.review_transactions_read where description like 'Página alvo %' and period='2056-04-01' order by id limit 50) page);
+update duplicate_work set calls=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.effective_transaction_id(uuid,uuid)'::regprocedure),0)-before_calls;
+select is(pending,50,'Cinquenta candidatos relacionados continuam pendentes entre quinhentas decisões DISTINCT externas') from duplicate_work;
+select cmp_ok(calls,'<=',40::bigint*seen,format('Resolução localizada: %s chamadas para %s linhas e 500 DISTINCT externos',calls,seen)) from duplicate_work;
+reset role;
+select * from finish();
+rollback;

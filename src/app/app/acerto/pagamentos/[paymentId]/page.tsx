@@ -12,6 +12,8 @@ import { shellQuery } from '@/domain/navigation';
 import { PaymentSummary } from '@/components/payment-summary';
 import { CollectionState } from '@/components/collection-state';
 import { ReversalEditor } from '../../reversal-editor';
+import { readTransactionIdentity } from '@/server/transaction-duplicates';
+import { DuplicateIdentityNotice } from '../../../lancamentos/duplicate-summary';
 
 export default async function PaymentDetail({
   params,
@@ -40,10 +42,10 @@ export default async function PaymentDetail({
   const payment = record.data;
   const status = paymentStatusSchema.safeParse(payment.status);
   const generation = payment.status === 'REVERSED' ? payment.version - 1 : payment.version;
-  const [catalog, source, contributions, allocations] = await Promise.all([
+  const [catalog, source, contributions, allocations, identityDetail] = await Promise.all([
     readManualCatalog(client, membership.household_id),
     client
-      .from('transactions_read')
+      .from('review_transactions_history_read')
       .select('account_id')
       .eq('household_id', membership.household_id)
       .eq('id', payment.transaction_id)
@@ -61,6 +63,7 @@ export default async function PaymentDetail({
       .eq('payment_id', paymentId)
       .eq('payment_version', generation)
       .order('obligation_id'),
+    readTransactionIdentity(client, membership.household_id, payment.transaction_id),
   ]);
   const labels = allocations.data?.length
     ? await client
@@ -105,6 +108,9 @@ export default async function PaymentDetail({
   return (
     <section>
       <h2>Detalhe do pagamento</h2>
+      {identityDetail && (
+        <DuplicateIdentityNotice identity={identityDetail.identity} query={shell} />
+      )}
       {!breakdown || !status.success ? (
         <CollectionState state="error" />
       ) : (
@@ -117,18 +123,20 @@ export default async function PaymentDetail({
               pagamento ativo.
             </p>
           )}
-          {status.data !== 'REVERSED' && (
-            <ReversalEditor
-              key={`${paymentId}:${payment.version}`}
-              id={paymentId}
-              version={payment.version}
-              transactionId={payment.transaction_id}
-              value={breakdown}
-              names={names}
-              shell={shell}
-              provisional={status.data === 'PROVISIONAL'}
-            />
-          )}
+          {identityDetail &&
+            identityDetail.identity.transactionId === identityDetail.identity.canonicalId &&
+            status.data !== 'REVERSED' && (
+              <ReversalEditor
+                key={`${paymentId}:${payment.version}`}
+                id={paymentId}
+                version={payment.version}
+                transactionId={payment.transaction_id}
+                value={breakdown}
+                names={names}
+                shell={shell}
+                provisional={status.data === 'PROVISIONAL'}
+              />
+            )}
         </>
       )}
       <Link className="action-link" href={`/app/lancamentos/${payment.transaction_id}?${shell}`}>

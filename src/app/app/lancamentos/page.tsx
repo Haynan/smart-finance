@@ -79,6 +79,9 @@ export default async function Transactions({
         consumo. Estado bancário, classificação e pagamento são conferências separadas.
       </p>
       <div className="flex flex-wrap gap-4">
+        <Link className="action-link" href={`/app/lancamentos/duplicados?${query(filters.page)}`}>
+          Revisar possíveis duplicados
+        </Link>
         <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
           Regras locais de classificação
         </Link>

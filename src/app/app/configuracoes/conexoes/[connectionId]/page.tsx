@@ -70,6 +70,7 @@ export default async function ImportedHistory({
   const { connectionId } = await params;
   if (!z.uuid().safeParse(connectionId).success) notFound();
   const search = await searchParams;
+  const shell = shellQuery(search);
   const page = pageNumber(search.pagina),
     billsPage = pageNumber(search.paginaFaturas),
     candidatesPage = pageNumber(search.paginaCoincidencias);
@@ -258,6 +259,26 @@ export default async function ImportedHistory({
             <li key={entry.transaction_id}>
               <h4>{entry.description}</h4>
               <p>
+                Origem física preservada · versão {entry.origin_version}
+                {entry.origin_transaction_id !== entry.canonical_id
+                  ? ' · Associada a outra identidade ativa'
+                  : ''}
+              </p>
+              <Link
+                className="action-link"
+                href={`/app/lancamentos/${entry.origin_transaction_id}?${shell}`}
+              >
+                Ver origem física
+              </Link>
+              {entry.canonical_id !== entry.origin_transaction_id && (
+                <Link
+                  className="action-link"
+                  href={`/app/lancamentos/${entry.canonical_id}?${shell}`}
+                >
+                  Ver identidade ativa
+                </Link>
+              )}
+              <p>
                 {accountName(entry.account_id)} · {formatCivil(entry.civil_date)} ·{' '}
                 {entry.direction === 'OUT' ? 'Saída' : 'Entrada'}.
               </p>
@@ -353,6 +374,12 @@ export default async function ImportedHistory({
         <ul className="purchase-list" data-testid="duplicate-candidates">
           {coincidences.data.map((candidate) => (
             <li key={candidate.id}>
+              <Link
+                className="action-link"
+                href={`/app/lancamentos/duplicados/${candidate.id}?${shell}`}
+              >
+                Comparar e decidir sobre estes registros
+              </Link>
               <h4>{accountName(candidate.account_id)}</h4>
               <p>
                 {candidate.match_kind === 'ATTRIBUTES'

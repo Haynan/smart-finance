@@ -23,6 +23,13 @@ import { RuleApplicationNotice } from '../../configuracoes/regras/rule-summary';
 import { RuleApplyForm } from '../../configuracoes/regras/rule-controls';
 import { readCurrentTransfers, readTransferLinks } from '@/server/transfers';
 import { TransferNotice } from '../transfer-summary';
+import {
+  readTransactionIdentity,
+  readIdentityOrigins,
+  readDuplicateCandidates,
+  readDuplicateMerges,
+} from '@/server/transaction-duplicates';
+import { DuplicateIdentityNotice, duplicateStateLabels } from '../duplicate-summary';
 
 function pageNumber(value: unknown) {
   return typeof value === 'string' && /^[1-9]\d{0,4}$/.test(value) ? Number(value) : 1;
@@ -41,43 +48,68 @@ export default async function TransactionDetail({
   const linkPage = pageNumber(search.vinculosPagina),
     historyPage = pageNumber(search.historicoPagina),
     purchasePage = pageNumber(search.comprasPagina),
-    operationPage = pageNumber(search.operacoesPagina);
-  const [row, links, catalog, payment, history, applications, transfers, transferHistory] =
-    await Promise.all([
-      client
-        .from('review_transactions_read')
-        .select('*')
-        .eq('household_id', membership.household_id)
-        .eq('id', transactionId)
-        .maybeSingle(),
-      client
-        .from('transaction_obligation_links_read')
-        .select('obligation_id,cents', { count: 'exact' })
-        .eq('household_id', membership.household_id)
-        .eq('transaction_id', transactionId)
-        .order('obligation_id')
-        .range((linkPage - 1) * 50, linkPage * 50 - 1),
-      readManualCatalog(client, membership.household_id),
-      client
-        .from('payments_read')
-        .select('id,status,version,posting_date')
-        .eq('household_id', membership.household_id)
-        .eq('transaction_id', transactionId)
-        .maybeSingle(),
-      client
-        .from('audit_events')
-        .select('id,action,reason,created_at', { count: 'exact' })
-        .eq('household_id', membership.household_id)
-        .eq('entity_id', transactionId)
-        .order('created_at', { ascending: false })
-        .order('id')
-        .range((historyPage - 1) * 5, historyPage * 5 - 1),
-      readRuleApplications(client, membership.household_id, [transactionId]),
-      readCurrentTransfers(client, membership.household_id, [transactionId]),
-      readTransferLinks(client, membership.household_id, { transactionId, page: operationPage }),
-    ]);
+    operationPage = pageNumber(search.operacoesPagina),
+    originPage = pageNumber(search.origensPagina);
+  const [
+    row,
+    links,
+    catalog,
+    payment,
+    history,
+    applications,
+    transfers,
+    transferHistory,
+    identityDetail,
+    duplicateCandidates,
+    duplicateMerges,
+  ] = await Promise.all([
+    client
+      .from('review_transactions_history_read')
+      .select('*')
+      .eq('household_id', membership.household_id)
+      .eq('id', transactionId)
+      .maybeSingle(),
+    client
+      .from('transaction_obligation_links_history_read')
+      .select('obligation_id,cents', { count: 'exact' })
+      .eq('household_id', membership.household_id)
+      .eq('transaction_id', transactionId)
+      .order('obligation_id')
+      .range((linkPage - 1) * 50, linkPage * 50 - 1),
+    readManualCatalog(client, membership.household_id),
+    client
+      .from('payments_read')
+      .select('id,status,version,posting_date')
+      .eq('household_id', membership.household_id)
+      .eq('transaction_id', transactionId)
+      .maybeSingle(),
+    client
+      .from('audit_events')
+      .select('id,action,reason,created_at', { count: 'exact' })
+      .eq('household_id', membership.household_id)
+      .eq('entity_id', transactionId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range((historyPage - 1) * 5, historyPage * 5 - 1),
+    readRuleApplications(client, membership.household_id, [transactionId]),
+    readCurrentTransfers(client, membership.household_id, [transactionId]),
+    readTransferLinks(client, membership.household_id, { transactionId, page: operationPage }),
+    readTransactionIdentity(client, membership.household_id, transactionId),
+    readDuplicateCandidates(client, membership.household_id, { transactionId, page: 1 }),
+    readDuplicateMerges(client, membership.household_id, { transactionId, page: 1 }),
+  ]);
   if (!row.error && !row.data) notFound();
   const record = row.data ? reviewTransaction(row.data) : null;
+  const readOnly =
+    !identityDetail ||
+    identityDetail.identity.transactionId !== identityDetail.identity.canonicalId;
+  const origins =
+    identityDetail && !readOnly
+      ? await readIdentityOrigins(client, membership.household_id, {
+          canonicalId: transactionId,
+          page: originPage,
+        })
+      : null;
   const parsed = parseReviewFilters(
     search,
     record?.success ? record.data.period.slice(0, 7) : '2026-11',
@@ -96,6 +128,7 @@ export default async function TransactionDetail({
       'comprasPagina',
       'comprasPeriodo',
       'operacoesPagina',
+      'origensPagina',
     ])
       if (typeof search[key] === 'string') params.set(key, search[key]);
     for (const [key, value] of Object.entries(extra)) params.set(key, value);
@@ -105,7 +138,7 @@ export default async function TransactionDetail({
     links.data?.map((link) => link.obligation_id).filter((id): id is string => id !== null) ?? [];
   const linked = ids.length
     ? await client
-        .from('obligations_read')
+        .from('obligations_history_read')
         .select('id,snapshot')
         .eq('household_id', membership.household_id)
         .in('id', ids)
@@ -118,7 +151,7 @@ export default async function TransactionDetail({
     `${typeof search.comprasPeriodo === 'string' ? search.comprasPeriodo : record?.success ? record.data.period.slice(0, 7) : '2026-11'}-01`,
   );
   const options =
-    record?.success && !record.data.hasObligation && purchasesPeriod.success
+    !readOnly && record?.success && !record.data.hasObligation && purchasesPeriod.success
       ? await client
           .from('obligations_read')
           .select('id,version,description,total', { count: 'exact' })
@@ -188,6 +221,15 @@ export default async function TransactionDetail({
         <CollectionState state="error" />
       ) : (
         <>
+          {identityDetail && (
+            <DuplicateIdentityNotice identity={identityDetail.identity} query={query.toString()} />
+          )}
+          {!identityDetail && (
+            <p role="alert">
+              Não foi possível conferir a identidade atual. O original permanece legível; edição e
+              novos comandos estão indisponíveis.
+            </p>
+          )}
           {manual?.success ? (
             <ManualSummary entry={manual.data} catalog={catalog} status={manual.data.status} />
           ) : (
@@ -209,10 +251,11 @@ export default async function TransactionDetail({
                 catalog={catalog}
                 shell={shell}
                 detailed
+                readOnly={readOnly}
               />
             )
           )}
-          {!record.data.importUndoneAt && (
+          {!readOnly && !record.data.importUndoneAt && (
             <Link
               className="action-link"
               href={`/app/configuracoes/regras/nova?${shell}&lancamento=${transactionId}`}
@@ -220,7 +263,107 @@ export default async function TransactionDetail({
               Criar regra deste lançamento
             </Link>
           )}
-          {rule && <RuleApplyForm rule={rule} rows={[record.data]} catalog={catalog} />}
+          {!readOnly && rule && (
+            <RuleApplyForm rule={rule} rows={[record.data]} catalog={catalog} />
+          )}
+          <h3>Revisão de identidade e possíveis duplicados</h3>
+          {duplicateCandidates === null ? (
+            <CollectionState state="error" />
+          ) : !duplicateCandidates.count ? (
+            <p>Sem coincidências registradas para esta origem.</p>
+          ) : (
+            <>
+              <ul>
+                {duplicateCandidates.rows.map((candidate) => (
+                  <li key={candidate.id}>
+                    <Link
+                      className="action-link"
+                      href={`/app/lancamentos/duplicados/${candidate.id}?${query}`}
+                    >
+                      {duplicateStateLabels[candidate.effectiveState]}:{' '}
+                      {candidate.first.transaction.description} /{' '}
+                      {candidate.second.transaction.description}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                className="action-link"
+                href={`/app/lancamentos/duplicados?${query}&lancamento=${transactionId}`}
+              >
+                Ver todas as coincidências desta origem
+              </Link>
+            </>
+          )}
+          {duplicateMerges?.count ? (
+            <details>
+              <summary>Histórico de mesclagens desta origem</summary>
+              <ul>
+                {duplicateMerges.rows.map((merge) => (
+                  <li key={merge.id}>
+                    <Link
+                      className="action-link"
+                      href={`/app/lancamentos/duplicados/${merge.candidateId}?${query}&mesclagem=${merge.id}`}
+                    >
+                      {merge.state === 'ACTIVE' ? 'Associação ativa' : 'Mesclagem desfeita'} ·{' '}
+                      {merge.reason}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : duplicateMerges === null ? (
+            <CollectionState state="error" />
+          ) : null}
+          {!readOnly && origins === null ? (
+            <CollectionState state="error" />
+          ) : origins && origins.count > 1 ? (
+            <details>
+              <summary>Origens associadas a esta identidade ({origins.count})</summary>
+              <ul className="purchase-list">
+                {origins.rows.map((origin) => (
+                  <li key={origin.transaction.id}>
+                    <h4>{origin.transaction.description}</h4>
+                    <p>
+                      {origin.transaction.date} · {origin.transaction.accountName} ·{' '}
+                      {origin.transaction.source} ·{' '}
+                      {origin.identity.transactionId === origin.identity.canonicalId
+                        ? 'Identidade ativa'
+                        : 'Origem histórica somente leitura'}
+                    </p>
+                    <MoneyValue cents={origin.transaction.cents} />
+                    <Link
+                      className="action-link"
+                      href={`/app/lancamentos/${origin.transaction.id}?${query}`}
+                    >
+                      Ver origem preservada
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <nav aria-label="Origens associadas">
+                <p>
+                  Página {originPage} de {origins.lastPage}
+                </p>
+                {originPage > 1 && (
+                  <Link
+                    className="action-link"
+                    href={detailHref({ origensPagina: String(originPage - 1) })}
+                  >
+                    Origens anteriores
+                  </Link>
+                )}
+                {originPage < origins.lastPage && (
+                  <Link
+                    className="action-link"
+                    href={detailHref({ origensPagina: String(originPage + 1) })}
+                  >
+                    Próximas origens
+                  </Link>
+                )}
+              </nav>
+            </details>
+          ) : null}
           <h3>Vínculo entre movimentos</h3>
           {transfers === null ? (
             <CollectionState state="error" />
@@ -238,7 +381,7 @@ export default async function TransactionDetail({
               operação.
             </p>
           )}
-          {!record.data.importUndoneAt && (
+          {!readOnly && !record.data.importUndoneAt && (
             <Link
               className="action-link"
               href={`/app/lancamentos/${transactionId}/vinculo?${query}`}
@@ -357,7 +500,7 @@ export default async function TransactionDetail({
               )}
             </nav>
           )}
-          {record.data.cents !== null && !record.data.importUndoneAt && (
+          {!readOnly && record.data.cents !== null && !record.data.importUndoneAt && (
             <>
               {!record.data.hasObligation && (
                 <>
@@ -454,7 +597,9 @@ export default async function TransactionDetail({
                   </Link>
                 </section>
               )}
-              {account &&
+              {!readOnly &&
+                record.data.source === 'MANUAL' &&
+                account &&
                 account.type !== 'CREDIT_CARD' &&
                 record.data.direction === 'OUT' &&
                 ['EXPENSE', 'FEE'].includes(record.data.economicType) &&

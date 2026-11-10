@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import TransactionDetail from '@/app/app/lancamentos/[transactionId]/page';
+import { approvePurchase } from '@/domain/money/responsibility';
+import { reviewTransaction } from '@/server/transaction-review';
+import { reviewRow, reviewId, reviewOtherId } from '../fixtures/transaction-review';
+const mocks = vi.hoisted(() => ({ source: 'MANUAL', shadow: false, identityUnavailable: false }));
+vi.mock('server-only', () => ({}));
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NOT_FOUND');
+  },
+}));
+vi.mock('@/server/auth/access', () => ({
+  privatePage: async () => ({
+    client: { from: query },
+    membership: { household_id: reviewOtherId },
+  }),
+}));
+vi.mock('@/server/manual-catalog', () => ({ readManualCatalog: async () => catalog }));
+vi.mock('@/server/classification-rules', () => ({
+  readRuleApplications: async () => [],
+  readClassificationRule: async () => null,
+}));
+vi.mock('@/server/transfers', () => ({
+  readCurrentTransfers: async () => [],
+  readTransferLinks: async () => ({ rows: [], count: 0, lastPage: 1 }),
+}));
+vi.mock('@/server/transaction-duplicates', () => ({
+  readTransactionIdentity: async () =>
+    mocks.identityUnavailable
+      ? null
+      : {
+          transaction: reviewTransaction(raw()).data,
+          identity: {
+            transactionId: reviewId,
+            canonicalId: mocks.shadow ? reviewOtherId : reviewId,
+            shadowMergeId: mocks.shadow ? reviewOtherId : null,
+            shadowMergeVersion: mocks.shadow ? 1 : null,
+          },
+        },
+  readIdentityOrigins: async () => ({ rows: [], count: 0, lastPage: 1 }),
+  readDuplicateCandidates: async () => ({ rows: [], count: 0, lastPage: 1 }),
+  readDuplicateMerges: async () => ({ rows: [], count: 0, lastPage: 1 }),
+}));
+vi.mock('@/app/app/acerto/payment-editor', () => ({
+  PaymentEditor: ({ initial }: { initial: unknown }) => (
+    <button data-initial={JSON.stringify(initial)}>Editar pagamento sintético</button>
+  ),
+}));
+vi.mock('@/app/app/lancamentos/review-editor', () => ({
+  ReviewEditor: () => <button>Editar classificação sintética</button>,
+}));
+vi.mock('@/app/app/configuracoes/regras/rule-summary', () => ({
+  RuleApplicationNotice: () => null,
+}));
+vi.mock('@/app/app/configuracoes/regras/rule-controls', () => ({ RuleApplyForm: () => null }));
+const a = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  b = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const catalog = {
+  accounts: [
+    {
+      id: reviewOtherId,
+      name: 'Conta sintética',
+      type: 'BANK',
+      ownership: 'JOINT',
+      ownerId: null,
+      version: 1,
+      balanceCents: null,
+      balanceDate: null,
+    },
+  ],
+  categories: [],
+  members: [
+    { id: a, name: 'Pessoa A' },
+    { id: b, name: 'Pessoa B' },
+  ],
+};
+const approval = approvePurchase(
+  {
+    description: 'Compra sintética',
+    period: '2026-11-01',
+    dueDate: '2026-11-15',
+    total: '10000',
+    components: [
+      { description: 'Consumo', kind: 'BASE', cents: '10000', policy: { mode: 'HALF' } },
+    ],
+  },
+  { status: 'unavailable', period: '2026-11-01', sourcePeriod: null, reason: 'MISSING' },
+  [a, b],
+);
+function raw() {
+  return {
+    ...reviewRow,
+    source: mocks.source,
+    description: 'Movimento sintético',
+    cents: '10000',
+    needs_review: false,
+    economic_type: 'EXPENSE',
+    review_state: 'CONFIRMED',
+    has_obligation: true,
+    obligation_id: reviewOtherId,
+    obligation_version: 1,
+  };
+}
+function query(table: string) {
+  const single = () => ({ data: table === 'payments_read' ? null : raw(), error: null });
+  const multiple = () => ({
+    data: table.startsWith('transaction_obligation_links')
+      ? [{ obligation_id: reviewOtherId, cents: '10000' }]
+      : table.startsWith('obligations')
+        ? [{ id: reviewOtherId, snapshot: approval }]
+        : [],
+    count: table.startsWith('transaction_obligation_links') ? 1 : 0,
+    error: null,
+  });
+  const q = {
+    select: () => q,
+    eq: () => q,
+    in: () => q,
+    order: () => q,
+    range: () => q,
+    maybeSingle: async () => single(),
+    then: (resolve: (value: ReturnType<typeof multiple>) => unknown) =>
+      Promise.resolve(multiple()).then(resolve),
+  };
+  return q;
+}
+beforeEach(() => {
+  mocks.source = 'MANUAL';
+  mocks.shadow = false;
+  mocks.identityUnavailable = false;
+});
+afterEach(cleanup);
+async function page() {
+  render(
+    await TransactionDetail({
+      params: Promise.resolve({ transactionId: reviewId }),
+      searchParams: Promise.resolve({ periodo: '2026-11' }),
+    }),
+  );
+}
+test('US-05-04: manual classificado sem pagador relatado oferece contribuições explícitas', async () => {
+  await page();
+  expect(screen.getByRole('button', { name: 'Editar pagamento sintético' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Editar pagamento sintético' })).toHaveAttribute(
+    'data-initial',
+    '["0","0"]',
+  );
+  for (const label of screen.getAllByText('Pagador relatado'))
+    expect(label.nextElementSibling).toHaveTextContent('Não informado');
+});
+test.each(['CSV', 'OFX', 'PLUGGY'])(
+  'US-05-04: origem %s preserva dados sem oferecer pagamento manual impossível',
+  async (source) => {
+    mocks.source = source;
+    await page();
+    expect(
+      screen.queryByRole('button', { name: 'Editar pagamento sintético' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Detalhe do movimento' })).toBeVisible();
+    expect(screen.getByText('Original preservado')).toBeVisible();
+  },
+);
+test('US-05-04: origem shadow abre leitura física sem classificar, pagar, criar regra ou vincular', async () => {
+  mocks.shadow = true;
+  await page();
+  expect(
+    screen.getByRole('link', { name: 'Ver identidade ativa deste movimento' }),
+  ).toHaveAttribute('href', `/app/lancamentos/${reviewOtherId}?periodo=2026-11`);
+  expect(
+    screen.queryByRole('button', { name: 'Editar classificação sintética' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Editar pagamento sintético' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('link', { name: 'Criar regra deste lançamento' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('link', { name: 'Identificar operação e contraparte' }),
+  ).not.toBeInTheDocument();
+});
+
+test('US-05-04: falha na identidade mantém original legível e fecha controles financeiros', async () => {
+  mocks.identityUnavailable = true;
+  await page();
+  expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível conferir a identidade');
+  expect(screen.getAllByText('Original preservado').length).toBeGreaterThan(0);
+  expect(
+    screen.queryByRole('button', { name: 'Editar classificação sintética' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Editar pagamento sintético' }),
+  ).not.toBeInTheDocument();
+});

@@ -3,7 +3,13 @@ import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
 import { reviewTransaction } from '@/server/transaction-review';
-import { readCurrentTransfers, readTransferLegs, readTransferLink } from '@/server/transfers';
+import {
+  readCurrentTransfers,
+  readTransferHistoryLegs,
+  readTransferLink,
+} from '@/server/transfers';
+import { readTransactionIdentity } from '@/server/transaction-duplicates';
+import { DuplicateIdentityNotice } from '../../duplicate-summary';
 import { parseReviewFilters, reviewQuery } from '@/domain/transaction-review';
 import { shellQuery } from '@/domain/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
@@ -27,19 +33,20 @@ export default async function TransferPage({
     typeof search.vinculo === 'string' && z.uuid().safeParse(search.vinculo).success
       ? search.vinculo
       : null;
-  const [row, catalog, legs, current, history] = await Promise.all([
+  const [row, catalog, legs, current, history, identityDetail] = await Promise.all([
     client
-      .from('review_transactions_read')
+      .from('review_transactions_history_read')
       .select('*')
       .eq('household_id', membership.household_id)
       .eq('id', transactionId)
       .maybeSingle(),
     readManualCatalog(client, membership.household_id),
-    readTransferLegs(client, membership.household_id, [transactionId]),
+    readTransferHistoryLegs(client, membership.household_id, [transactionId]),
     readCurrentTransfers(client, membership.household_id, [transactionId]),
     historical
       ? readTransferLink(client, membership.household_id, historical)
       : Promise.resolve(null),
+    readTransactionIdentity(client, membership.household_id, transactionId),
   ]);
   if (!row.error && !row.data) notFound();
   if (
@@ -59,6 +66,9 @@ export default async function TransferPage({
   if (typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success)
     query.set('regra', search.regra);
   const record = history ?? current?.[0] ?? null;
+  const readOnly =
+    !identityDetail ||
+    identityDetail.identity.transactionId !== identityDetail.identity.canonicalId;
   return (
     <section>
       <h2>Vínculo entre movimentos</h2>
@@ -71,6 +81,9 @@ export default async function TransferPage({
       ) : (
         <CollectionState state="error" />
       )}
+      {identityDetail && (
+        <DuplicateIdentityNotice identity={identityDetail.identity} query={query.toString()} />
+      )}
       {search.vinculo !== undefined && !historical ? (
         <p role="alert">
           O identificador do vínculo é inválido. Volte ao movimento para escolher uma operação.
@@ -81,6 +94,17 @@ export default async function TransferPage({
             Consulta do histórico preservado. O estado abaixo corresponde à operação registrada.
           </p>
           <TransferSummary value={record} catalog={catalog} shell={query.toString()} />
+        </>
+      ) : readOnly ? (
+        <>
+          <p>
+            {identityDetail
+              ? 'Consulta da origem histórica. Novos vínculos e desfazimentos devem ser revistos na identidade ativa.'
+              : 'Não foi possível conferir a identidade atual. O original permanece legível; novos vínculos e desfazimentos estão indisponíveis.'}
+          </p>
+          {record && catalog && (
+            <TransferSummary value={record} catalog={catalog} shell={query.toString()} />
+          )}
         </>
       ) : !filters.success || !catalog || !current || row.error || !original.success ? (
         <CollectionState state="error" />

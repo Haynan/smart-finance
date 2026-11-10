@@ -1651,15 +1651,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-05-04 — Duplicados, correções e origem manual
 
-- [ ] **Entregar a história:** Como integrante, quero corrigir coincidências sem perder evidências.
+- [x] **Entregar a história:** Como integrante, quero corrigir coincidências sem perder evidências.
 
 **Depende de:** US-05-01, US-04-06, US-01-05. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar manual+importado, duas compras iguais e mudança de ID conciliado.
-- [ ] Criar revisão de possível duplicidade com valores, datas, descrições e proveniência lado a lado.
-- [ ] Mesclar identidades somente após confirmação, preservando links e histórico.
-- [ ] Reverter merges incorretos de forma auditável; bloquear ação que viole pagamento já encerrado.
-- [ ] **GREEN/REFACTOR:** executar CT-15, CT-35, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar manual+importado, duas compras iguais e mudança de ID conciliado.
+- [x] Criar revisão de possível duplicidade com valores, datas, descrições e proveniência lado a lado.
+- [x] Mesclar identidades somente após confirmação, preservando links e histórico.
+- [x] Reverter merges incorretos de forma auditável; bloquear ação que viole pagamento já encerrado.
+- [x] **GREEN/REFACTOR:** executar CT-15, CT-35, CT-56; aplicar a Definition of Done e registrar evidências. `pnpm verify`81505 aprovado; 416 Vitest, 1.409 pgTAP e46 E2E, corrida real e QA desktop/mobile com hashes inalterados. Detalhes e falhas corrigidas em `docs/VALIDACAO.md`.
 
 **Aceite verificável:** Usuário pode confirmar que registros iguais são distintos; nenhum histórico é apagado silenciosamente.
 

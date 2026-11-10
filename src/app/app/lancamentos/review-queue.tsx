@@ -107,6 +107,12 @@ export function ReviewQueue({
             <Link className="action-link" href={`/app/lancamentos/${row.id}?${query}`}>
               Ver movimento<span className="sr-only">: {row.description}</span>
             </Link>
+            <Link
+              className="action-link"
+              href={`/app/lancamentos/duplicados?${query}&lancamento=${row.id}`}
+            >
+              Revisar coincidências deste movimento
+            </Link>
           </li>
         ))}
       </ul>

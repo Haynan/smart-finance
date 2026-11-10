@@ -83,15 +83,30 @@ function readRecords(raw: Record<string, unknown>[]): TransferRecord[] | null {
 function sourceFilter(ids: string[]) {
   return `outgoing_transaction_id.in.(${ids.join(',')}),incoming_transaction_id.in.(${ids.join(',')})`;
 }
+export async function readTransferHistoryLegs(
+  client: SupabaseClient<Database>,
+  householdId: string,
+  ids: string[],
+): Promise<TransferLeg[] | null> {
+  return readLegs(client, householdId, ids, 'transfer_transactions_history_read');
+}
 export async function readTransferLegs(
   client: SupabaseClient<Database>,
   householdId: string,
   ids: string[],
 ): Promise<TransferLeg[] | null> {
+  return readLegs(client, householdId, ids, 'transfer_transactions_read');
+}
+async function readLegs(
+  client: SupabaseClient<Database>,
+  householdId: string,
+  ids: string[],
+  view: 'transfer_transactions_read' | 'transfer_transactions_history_read',
+): Promise<TransferLeg[] | null> {
   if (!idsSchema.safeParse(ids).success) return null;
   if (!ids.length) return [];
   const response = await client
-    .from('transfer_transactions_read')
+    .from(view)
     .select('*', { count: 'exact' })
     .eq('household_id', householdId)
     .in('id', ids);
