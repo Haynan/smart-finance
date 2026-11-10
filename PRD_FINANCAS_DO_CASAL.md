@@ -40,7 +40,7 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo atual:** o proprietário autorizou em 10/11/2026 a **Sprint 05** no repositório `Haynan/smart-finance`, com TDD/Ponytail full, revisão, PR/CI/merge e verificação pós-merge. Esse novo pedido sucede a entrega da Sprint 04 e não antecipa a Sprint 06. O proprietário também autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+**Escopo atual:** o proprietário autorizou em 10/11/2026 a **Sprint 05** no repositório `Haynan/smart-finance`, com TDD/Ponytail full, revisão, PR/CI/merge e verificação pós-merge. Esse novo pedido sucede a entrega da Sprint 04 e não antecipa a Sprint 06. Em novo pedido na mesma sessão, o proprietário acrescentou a **US-05-05**, reformulação visual de todo o sistema no fim da sprint: pesquisar profundamente os padrões atuais de mercado, definir um design system moderno e implementá-lo nas telas existentes antes da PR. Essa autorização permite revisar a direção e os tokens visuais anteriores, preservando stack, tema claro, segurança e regras financeiras. O proprietário também autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -1593,9 +1593,9 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 ---
 
-### Sprint 05 — Revisão de lançamentos e transferências
+### Sprint 05 — Revisão de lançamentos, transferências e reformulação visual
 
-**Objetivo:** Tornar o histórico revisável, explicável e eficiente para o casal.
+**Objetivo:** Tornar o histórico revisável, explicável e eficiente para o casal e, ao fim das histórias funcionais, reformular o visual do sistema com um design system moderno fundamentado em pesquisa atual.
 
 **Dependências:** Sprints 02, 03 e 04. **Gate:** G0.
 
@@ -1656,6 +1656,20 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [ ] **GREEN/REFACTOR:** executar CT-15, CT-35, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Usuário pode confirmar que registros iguais são distintos; nenhum histórico é apagado silenciosamente.
+
+#### US-05-05 — Reformulação visual e design system
+
+- [ ] **Entregar a história:** Como casal, queremos um sistema moderno, coerente e fácil de consultar, com visual adequado ao uso financeiro doméstico.
+
+**Depende de:** US-05-01–04. **Skills:** B0 + K13, K06, K07, K16. **Origem:** novo pedido explícito do proprietário durante a Sprint 05. A pesquisa pode avançar em paralelo; a implementação visual ocorre no fim da sprint funcional.
+
+- [x] Pesquisar profundamente padrões atuais de produtos financeiros e design systems em fontes primárias; estudar telas relevantes e documentar fontes, decisões, adaptações e padrões rejeitados.
+- [ ] Definir e documentar direção visual, tokens semânticos, tipografia, espaçamento, densidade, navegação, estados e componentes em `docs/DESIGN_SYSTEM.md`, atualizando §6 conforme a direção implementada.
+- [ ] **RED:** Reproduzir os desvios de hierarquia, navegação, layout ou interação que a reformulação deve resolver; preservar testes financeiros e de privacidade existentes.
+- [ ] Implementar o design system no shell, navegação, listas/tabelas/cards, formulários, detalhes, confirmações e estados das telas existentes, sem antecipar módulos ou dados financeiros fictícios.
+- [ ] **GREEN/REFACTOR:** executar `pnpm verify`, revisar o diff integrado e validar visualmente as jornadas afetadas em 360×800 e 1440×900, com teclado, foco, privacidade e ausência de overflow.
+
+**Aceite verificável:** O sistema inteiro usa os tokens e componentes documentados; a mudança visual é perceptível e coerente em desktop/mobile, sem perder funções, precisão financeira, rascunhos, filtros, confirmações ou histórico. Fontes e decisões de design são verificáveis; não usar marcas, assets proprietários, serviços pagos ou leitor de tela sem autorização.
 
 **Saída da sprint:** todas as histórias US-05-xx concluídas com evidências; dependências e limitações operacionais registradas.
 

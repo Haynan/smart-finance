@@ -11,7 +11,7 @@
 
 ## Stack e execução
 
-- Next.js 16/App Router, React 19, TypeScript estrito, Tailwind 4 e shadcn/ui `new-york`; manter tokens e tema claro do PRD.
+- Next.js 16/App Router, React 19, TypeScript estrito, Tailwind 4 e shadcn/ui `new-york`; manter tema claro e os tokens do PRD, incluindo a reformulação visual autorizada para o fim da Sprint 05.
 - Node 24.22.2 e pnpm fixados no projeto. Usar `pnpm node --version`; `node` fora do pnpm pode continuar na versão global.
 - Supabase PostgreSQL/Auth/Storage e SQL/RPC/RLS, sem ORM. Dinheiro em `bigint` de centavos; DTOs em strings; não usar ponto flutuante para cálculos.
 - `pnpm verify` é a verificação local/CI. Consultar `package.json` para os comandos disponíveis na história atual. Nada depende de credenciais cloud para a Sprint 00.
@@ -25,6 +25,7 @@
 - Trabalhar por história; branch `codex/…`; commits convencionais em português brasileiro com o ID da história. Não fazer push, merge ou deploy por inferência.
 - O proprietário autorizou em 10/11/2026 a **Sprint 05**, com PR, CI e merge após validação. O agente principal atua como orquestrador e revisor dos subagentes de implementação. Dividir frentes por arquivos e contratos, sem escritores concorrentes nos mesmos arquivos ou banco; cada entrega exige evidências de TDD. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir achados e executar os gates integrados. Essa revisão pelo principal substitui a exigência anterior de subagente Astra para revisar código do principal. Respeitar os gates GS/G1/G2; essa continuidade não autoriza produção, contas pessoais ou alteração de planos. Continuar partes independentes quando faltar acesso externo e registrar as provas externas pendentes. Ao integrar a Sprint 05 e verificar o CI pós-merge, encerrar este objetivo; a Sprint 06 exige novo pedido.
 - Marcar `[x]` no PRD/progresso somente após validação real; testes ausentes, bloqueados ou não executados permanecem pendentes.
+- Por novo pedido do proprietário em 10/11/2026, concluir a Sprint 05 inclui a **US-05-05: reformulação visual de todo o sistema**, após as histórias funcionais. Pesquisar profundamente padrões atuais de mercado e design systems, registrar fontes/direção/tokens e implementar o design system nas telas existentes antes da revisão final e PR/CI/merge. A atualização visual pode revisar os tokens anteriores do PRD; preservar stack, exatidão financeira, privacidade, estados, teclado e legibilidade mobile, sem antecipar funcionalidades financeiras das próximas sprints.
 - Aplicativo de uso pessoal: validar os fluxos afetados em Chromium, com teclado, foco e layout mobile legíveis. Usar Computador quando ajudar; não tornar zoom nativo, certificação WCAG ou leitor de tela gates por história. Por decisão do proprietário em 06/11/2026, não iniciar nem usar Narrador, NVDA ou outro leitor de tela, salvo nova solicitação explícita. Manter testes de cálculos, segurança e privacidade; pedir intervenção somente para dependências reais de acesso, chaves, consentimento ou configuração externa.
 - Ao encerrar: informar história, mudanças, comandos/resultados, limitações e próxima história liberada. Não estimar prazos ou duração de sprints.
 
