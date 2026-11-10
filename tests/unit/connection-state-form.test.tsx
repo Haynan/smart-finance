@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ConnectionStateForm } from '@/app/app/configuracoes/conexoes/connection-state-form';
 
@@ -84,5 +84,41 @@ test('US-04-05: retomada explícita confirma habilitação de buscas, com versã
     expect(mocks.refresh).toHaveBeenCalledWith(
       expect.objectContaining({ resume: true, version: 3, reason: 'Retomar conexão sintética' }),
     ),
+  );
+});
+
+test('US-04-05: nova ação aguarda a atualização RSC e usa a versão confirmada da conexão', async () => {
+  const refresh = Promise.withResolvers<void>();
+  mocks.routerRefresh.mockReturnValueOnce(refresh.promise);
+  mocks.refresh.mockResolvedValueOnce({
+    ok: true,
+    data: { id, status: 'ACTIVE', blockedCode: null },
+    version: 4,
+    correlationId: id,
+  });
+  const { rerender } = render(
+    <ConnectionStateForm connectionId={id} version={3} status="ACTIVE" configured />,
+  );
+  fireEvent.change(screen.getByLabelText('Motivo da alteração'), {
+    target: { value: 'Conferir autorização sintética' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /^Verificar autorização$/ }));
+  await screen.findByText(/^Autorização verificada\./);
+  expect(screen.getByRole('button', { name: /^Pausar no aplicativo$/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /^Verificar autorização$/ })).toBeDisabled();
+  expect(screen.getByLabelText('Motivo da alteração')).toBeDisabled();
+  expect(mocks.pause).not.toHaveBeenCalled();
+  await act(async () => {
+    rerender(<ConnectionStateForm connectionId={id} version={4} status="ACTIVE" configured />);
+    refresh.resolve();
+    await refresh.promise;
+  });
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /^Pausar no aplicativo$/ })).toBeEnabled(),
+  );
+  fireEvent.click(screen.getByRole('button', { name: /^Pausar no aplicativo$/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Confirmar$/ }));
+  await waitFor(() =>
+    expect(mocks.pause).toHaveBeenCalledWith(expect.objectContaining({ version: 4 })),
   );
 });

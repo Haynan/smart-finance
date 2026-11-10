@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(63);
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
 create temp table file_case(account_id uuid default gen_random_uuid(),other_account uuid default gen_random_uuid(),actor_id uuid,payload jsonb,approval jsonb,result jsonb,initial_result jsonb,batch_id uuid,fitid_transaction uuid,fitid_snapshot jsonb,key uuid default gen_random_uuid());
 insert into file_case(actor_id) select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -128,6 +128,19 @@ select is(public.commit_file_import_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 reset role;
 select is((select count(*)::int from private.import_batches where file_hash=repeat('9',64)),0,'Erro tardio não persiste lote parcial');
 select is((select count(*)::int from private.bank_transactions where original_description='Primeira linha do bloco inválido'),0,'Erro tardio não grava sequer a primeira linha');
+grant select on large_file to authenticated;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
+set local role authenticated;
+select is((select count(*)::int from public.import_rows_read where batch_id=(select (result->'data'->>'batchId')::uuid from large_file)),201,'Leitura autenticada do resumo conserva todos os 201 registros');
+select is((select count(*)::int from (select id from public.import_rows_read where batch_id=(select (result->'data'->>'batchId')::uuid from large_file) order by ordinal,id limit 20) first_page),20,'Resumo paginado lê vinte registros com RLS ativa');
+select ok((select bool_and((canonical->>'cents')::bigint=ordinal) from public.import_rows_read where batch_id=(select (result->'data'->>'batchId')::uuid from large_file)),'Cada linha do resumo mantém seu canônico ao juntar pela PK global');
+reset role;
+create temp table file_foreign_case(account_id uuid default gen_random_uuid(),transaction_id uuid default gen_random_uuid());
+insert into file_foreign_case default values;
+insert into private.accounts(id,household_id,name,type,ownership) select account_id,'22222222-2222-4222-8222-222222222222','Conta estrangeira sintética '||account_id,'BANK','JOINT' from file_foreign_case;
+insert into private.bank_transactions(id,household_id,account_id,source_date_raw,civil_date,original_description,cents,direction,economic_type,reported_by)
+  select f.transaction_id,'22222222-2222-4222-8222-222222222222',f.account_id,'2049-01-01','2049-01-01','Origem de outra família',100,'OUT','UNCLASSIFIED',m.id from file_foreign_case f join public.household_members m on m.user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+select throws_ok($$insert into private.import_rows(household_id,batch_id,ordinal,transaction_id,outcome,data) select '11111111-1111-4111-8111-111111111111',c.batch_id,9999,f.transaction_id,'UNCHANGED','{}'::jsonb from file_case c cross join file_foreign_case f$$,'23503',null,'FK composta impede associar linha de arquivo a canônico de outra família');
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 set local role authenticated;
 select is((select count(*)::int from public.import_batches_read where account_id=(select account_id from file_case)),0,'Outra família não lê recibos de importação');

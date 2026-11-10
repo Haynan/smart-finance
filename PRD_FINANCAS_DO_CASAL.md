@@ -1585,7 +1585,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Implementar parsing, mapeamento, prévia, limites e aprovação em lote.
 - [x] Preservar linhas legítimas repetidas e mostrar ambiguidades; não baixar conteúdo de URLs do arquivo.
 - [x] Implementar undo de lote sem vínculos; lote já usado em conciliação exige desfazer dependências primeiro.
-- [x] **GREEN/REFACTOR:** executar CT-14, CT-15, CT-16, CT-41, CT-49; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-14, CT-15, CT-16, CT-41, CT-49; aplicar a Definition of Done e registrar evidências. Revalidado em banco reconstruído após corrigir a consulta do resumo; RED/GREEN e gate integrado em `docs/VALIDACAO.md`.
 
 **Aceite verificável:** Importar novamente não duplica; erros mostram linha/campo; dados manuais não são apagados.
 

@@ -123,6 +123,7 @@ test('US-04-05 / CT-20,52: vencimento não apaga histórico; pausa, conferência
     ).toBeVisible();
     if (connection.status === 'ACTIVE') {
       const pause = form.getByRole('button', { name: 'Pausar no aplicativo', exact: true });
+      await expect(pause).toBeEnabled();
       await pause.focus();
       await page.keyboard.press('Enter');
       const dialog = page.getByRole('dialog');
@@ -157,6 +158,7 @@ test('US-04-05 / CT-20,52: vencimento não apaga histórico; pausa, conferência
     ).toBeVisible();
     await page.setViewportSize({ width: 360, height: 800 });
     const mobilePause = form.getByRole('button', { name: 'Pausar no aplicativo', exact: true });
+    await expect(mobilePause).toBeEnabled();
     await form.getByLabel('Motivo da alteração').focus();
     await mobilePause.evaluate((button) => {
       const rect = button.getBoundingClientRect();

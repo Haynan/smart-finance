@@ -1,5 +1,5 @@
 'use client';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { connectionStateFields } from '@/domain/connections';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ export function ConnectionStateForm({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [refreshing, startTransition] = useTransition();
   const pause = status === 'ACTIVE';
   function validate() {
     const parsed = connectionStateFields.safeParse({ connectionId, reason });
@@ -39,7 +40,7 @@ export function ConnectionStateForm({
     return parsed.data.reason;
   }
   async function send(kind: 'pause' | 'verify' | 'resume', explanation: string) {
-    if (sending.current)
+    if (sending.current || refreshing)
       return { ok: false as const, message: 'Aguarde a solicitação em andamento.' };
     sending.current = true;
     setBusy(true);
@@ -68,7 +69,7 @@ export function ConnectionStateForm({
               ? 'Conexão retomada no aplicativo. As buscas em segundo plano estão habilitadas.'
               : 'Autorização verificada. A situação no aplicativo foi mantida; nenhum dado financeiro foi importado.',
       );
-      router.refresh();
+      startTransition(() => router.refresh());
       return { ok: true as const };
     } catch {
       const message =
@@ -95,7 +96,7 @@ export function ConnectionStateForm({
         Se a renovação gerar outro identificador, vincule a nova conexão e confirme a
         correspondência com a mesma conta do aplicativo para preservar o histórico.
       </p>
-      <fieldset className="form-fields" disabled={busy}>
+      <fieldset className="form-fields" disabled={busy || refreshing}>
         <div className="field">
           <label htmlFor={`${prefix}-reason`}>Motivo da alteração</label>
           <input
@@ -128,6 +129,7 @@ export function ConnectionStateForm({
             triggerLabel={pause ? 'Pausar no aplicativo' : 'Retomar no aplicativo'}
             title={pause ? 'Confirmar pausa no aplicativo' : 'Confirmar retomada no aplicativo'}
             beforeOpen={async () => {
+              if (sending.current || refreshing) return false;
               if (!pause && !configured) {
                 setError('Configure o acesso deste espaço no servidor antes de retomar.');
                 return false;
@@ -159,6 +161,7 @@ export function ConnectionStateForm({
       </p>
       {message && <p role="status">{message}</p>}
       {busy && <p role="status">Conferindo a solicitação…</p>}
+      {refreshing && <p role="status">Atualizando a situação da conexão…</p>}
     </form>
   );
 }

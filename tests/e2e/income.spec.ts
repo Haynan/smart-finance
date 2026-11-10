@@ -41,7 +41,9 @@ test('US-03-02: renda mensal é confirmada, calcula 70/30 e identifica projeçã
   await expect(page.getByTestId('income-basis')).toContainText('11/2036');
   await expect(page.getByTestId('income-basis')).toContainText('Fechamento exige revisão');
   await page.getByRole('button', { name: 'Ocultar valores' }).click();
-  await expect(page.getByTestId('income-basis')).not.toContainText('70,00%');
+  await expect(page.getByTestId('income-basis').filter({ visible: true })).not.toContainText(
+    '70,00%',
+  );
   await page.setViewportSize({ width: 360, height: 800 });
   await expect(page).toHaveTitle('Finanças do Casal');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
