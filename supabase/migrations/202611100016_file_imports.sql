@@ -54,8 +54,10 @@ create view public.import_rows_read with(security_invoker=true) as
   select r.id,r.household_id,r.batch_id,r.ordinal,r.transaction_id,r.external_id,r.outcome,r.data,
     jsonb_build_object('description',t.original_description,'civilDate',t.civil_date,'cents',t.cents::text,'originalCents',t.original_cents::text,'originalCurrency',t.original_currency,'direction',t.direction,'status',t.status,'version',t.version) as canonical,
     t.import_undone_at,r.created_at
-  -- A PK global e a FK composta garantem a família; repetir household_id favorece varreduras repetidas sem estatísticas.
-  from private.import_rows r join private.bank_transactions t on t.id=r.transaction_id;
+  -- OFFSET 0 mantém a busca por PK correlacionada e evita reavaliar a RLS para pares sem relação, mesmo sem estatísticas.
+  from private.import_rows r join lateral(
+    select source.* from private.bank_transactions source where source.id=r.transaction_id offset 0
+  ) t on true;
 revoke all on public.import_batches_read,public.import_rows_read from public,anon,authenticated;
 grant select on public.import_batches_read,public.import_rows_read to authenticated;
 create or replace view public.transactions_read with(security_invoker=true) as
