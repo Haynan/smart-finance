@@ -74,3 +74,31 @@ it('US-03-03: compras e histórico compartilham somente filtros globais permitid
   ).toBe('periodo=2039-01&perspectiva=b&ocultar=1');
   expect(auditQuery({ tipo: 'commitment.create' }).action).toBe('commitment.create');
 });
+
+it('US-04-01: histórico filtra configuração de conexão e correspondência de conta', async () => {
+  const { auditQuery } = await import('@/domain/audit');
+  for (const action of ['connection.register', 'connection.alias', 'connection.import'])
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+});
+
+it('US-04-03: histórico filtra reconexão preservando paginação e privacidade', async () => {
+  const { auditQuery, auditHref } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'connection.reconnect', ocultar: '1' });
+  expect(query.action).toBe('connection.reconnect');
+  expect(auditHref(query, 2)).toContain('ocultar=1&tipo=connection.reconnect');
+});
+
+it('US-04-05: histórico reconhece pausa, verificação e retomada sem perder privacidade', async () => {
+  const { auditQuery, auditHref } = await import('@/domain/audit');
+  for (const action of ['connection.pause', 'connection.verify', 'connection.resume']) {
+    const query = auditQuery({ tipo: action, ocultar: '1' });
+    expect(query.action).toBe(action);
+    expect(auditHref(query, 2)).toContain(`ocultar=1&tipo=${action}`);
+  }
+});
+
+it('US-04-06: histórico filtra importação e desfazimento de arquivo', async () => {
+  const { auditQuery } = await import('@/domain/audit');
+  for (const action of ['import.file', 'undo.file'])
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+});

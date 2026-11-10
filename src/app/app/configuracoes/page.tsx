@@ -28,15 +28,23 @@ export default async function Settings({
   return (
     <section>
       <h2>Histórico de alterações</h2>
-      <Link
-        className="action-link"
-        href={`/app/configuracoes/rendas${query.shell ? `?${query.shell}` : ''}`}
-      >
-        Rendas por competência
-      </Link>
-      <Link className="action-link" href="/settings/security">
-        Segurança da conta
-      </Link>
+      <nav aria-label="Seções de configuração" className="flex flex-wrap gap-4">
+        <Link
+          className="action-link"
+          href={`/app/configuracoes/conexoes${query.shell ? `?${query.shell}` : ''}`}
+        >
+          Conexões bancárias
+        </Link>
+        <Link
+          className="action-link"
+          href={`/app/configuracoes/rendas${query.shell ? `?${query.shell}` : ''}`}
+        >
+          Rendas por competência
+        </Link>
+        <Link className="action-link" href="/settings/security">
+          Segurança da conta
+        </Link>
+      </nav>
       <p>
         Eventos de toda a família, em todos os períodos. Período e perspectiva financeira não
         limitam este histórico.

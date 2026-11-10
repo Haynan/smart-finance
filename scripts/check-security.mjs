@@ -38,6 +38,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       process.env.SUPABASE_SECRET_KEY,
       process.env.PLUGGY_A_CLIENT_SECRET,
       process.env.PLUGGY_B_CLIENT_SECRET,
+      process.env.PLUGGY_A_WEBHOOK_SECRET,
+      process.env.PLUGGY_B_WEBHOOK_SECRET,
+      process.env.CRON_SECRET,
     ];
     const count = scan('.next/static', secrets);
     assert.ok(count > 0, 'Nenhum bundle inspecionado.');

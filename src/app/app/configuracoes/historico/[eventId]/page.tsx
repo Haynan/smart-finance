@@ -21,6 +21,8 @@ import {
 import { PaymentSummary } from '@/components/payment-summary';
 import { openingSchema } from '@/domain/money/opening';
 import { OpeningSummary } from '@/components/opening-summary';
+import { connectionFields, connectionModeLabels } from '@/domain/connections';
+import { importCountsSchema } from '@/domain/imports';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -39,7 +41,7 @@ export default async function AuditDetail({
   if (!z.uuid().safeParse(eventId).success) notFound();
   const { data, error } = await client
     .from('audit_events')
-    .select('action,changes,reason,created_at,reverses')
+    .select('action,entity_id,changes,reason,created_at,reverses')
     .eq('household_id', membership.household_id)
     .eq('id', eventId)
     .maybeSingle();
@@ -69,6 +71,44 @@ export default async function AuditDetail({
     }
   const paymentState = z.object({ status: paymentStatusSchema }).safeParse(changes.after);
   const opening = openingSchema.safeParse(changes.after);
+  const connection = connectionFields
+    .extend({
+      mode: z.enum(['mock', 'sandbox', 'personal']),
+      ownerId: z.uuid(),
+      connectorId: z.number().int().nonnegative(),
+    })
+    .safeParse(changes.after);
+  const alias = z
+    .object({ connectionId: z.uuid(), accountId: z.uuid(), externalAccountId: z.string().min(1) })
+    .safeParse(changes.after);
+  const aliasBefore = z
+    .object({
+      aliasId: z.uuid(),
+      connectionId: z.uuid(),
+      accountId: z.uuid(),
+      externalAccountId: z.string().min(1),
+    })
+    .safeParse(changes.before);
+  const imported = importCountsSchema.safeParse(changes.after);
+  const fileStateSchema = z.object({
+    state: z.enum(['APPLYING', 'COMPLETE', 'UNDONE']),
+    nextOrdinal: z.number().int().positive(),
+    inserted: z.number().int().nonnegative(),
+    unchanged: z.number().int().nonnegative(),
+    review: z.number().int().nonnegative(),
+    candidates: z.number().int().nonnegative(),
+  });
+  const fileImport = z
+    .object({ accountId: z.uuid(), format: z.enum(['CSV', 'OFX']), after: fileStateSchema })
+    .safeParse(changes);
+  const connectionStateSchema = z.object({
+    status: z.enum(['ACTIVE', 'PAUSED']),
+    consentExpiresAt: z.iso.datetime({ offset: true }).nullable().optional(),
+    lastErrorCode: z.string().nullable().optional(),
+    failureKind: z.enum(['BLOCKED', 'TRANSIENT']).nullable().optional(),
+  });
+  const connectionBefore = connectionStateSchema.safeParse(changes.before);
+  const connectionAfter = connectionStateSchema.safeParse(changes.after);
   const reversal = z
     .object({
       date: civilDate,
@@ -78,7 +118,11 @@ export default async function AuditDetail({
     })
     .safeParse(changes.after);
   const catalog =
-    data.action === 'transaction.manual'
+    data.action === 'transaction.manual' ||
+    data.action === 'connection.alias' ||
+    data.action === 'connection.reconnect' ||
+    data.action === 'import.file' ||
+    data.action === 'undo.file'
       ? await readManualCatalog(client, membership.household_id)
       : null;
   const people =
@@ -86,7 +130,8 @@ export default async function AuditDetail({
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
     data.action.startsWith('payment.') ||
-    data.action.startsWith('opening.')
+    data.action.startsWith('opening.') ||
+    data.action === 'connection.register'
       ? await client
           .from('household_members')
           .select('id,profiles!household_members_user_id_fkey(display_name)')
@@ -120,6 +165,164 @@ export default async function AuditDetail({
         </dl>
       ) : data.action === 'sharing.accept' ? (
         <p>O integrante confirmou a política de compartilhamento da família.</p>
+      ) : data.action === 'connection.register' ? (
+        connection.success ? (
+          <div data-testid="connection-audit">
+            <p>
+              Espaço {connection.data.slot} ·{' '}
+              {people?.data?.find((person) => person.id === connection.data.ownerId)?.profiles
+                .display_name ?? 'Integrante indisponível'}
+              .
+            </p>
+            <p>Origem: {connectionModeLabels[connection.data.mode]}.</p>
+            <p>
+              Identificador da conexão: <code className="break-all">{connection.data.itemId}</code>.
+            </p>
+            <p>Conector verificado: {connection.data.connectorId}.</p>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a configuração desta conexão.</p>
+        )
+      ) : ['connection.pause', 'connection.verify', 'connection.resume'].includes(data.action) ? (
+        connectionBefore.success && connectionAfter.success ? (
+          <div data-testid="connection-state-audit">
+            <dl>
+              <dt>Situação anterior no aplicativo</dt>
+              <dd>{connectionBefore.data.status === 'ACTIVE' ? 'Ativa' : 'Pausada'}</dd>
+              <dt>Situação após a alteração</dt>
+              <dd>{connectionAfter.data.status === 'ACTIVE' ? 'Ativa' : 'Pausada'}</dd>
+              {connectionAfter.data.consentExpiresAt !== undefined && (
+                <>
+                  <dt>Validade informada da autorização</dt>
+                  <dd>
+                    {connectionAfter.data.consentExpiresAt
+                      ? new Intl.DateTimeFormat('pt-BR', {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                          timeZone: 'America/Fortaleza',
+                        }).format(new Date(connectionAfter.data.consentExpiresAt))
+                      : 'Não informada'}
+                  </dd>
+                </>
+              )}
+              {connectionAfter.data.lastErrorCode !== undefined && (
+                <>
+                  <dt>Resultado observado</dt>
+                  <dd>
+                    {connectionAfter.data.lastErrorCode
+                      ? connectionAfter.data.failureKind === 'TRANSIENT'
+                        ? 'Falha temporária; aguarde nova tentativa.'
+                        : 'Ação necessária antes de buscar dados.'
+                      : 'Sem impedimento registrado nesta verificação.'}
+                  </dd>
+                </>
+              )}
+            </dl>
+            <p>
+              O histórico foi preservado. Pausar no aplicativo não revoga a autorização externa.
+            </p>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a situação registrada desta conexão.</p>
+        )
+      ) : data.action === 'connection.alias' ? (
+        alias.success ? (
+          <dl data-testid="connection-alias-audit">
+            <dt>Conta do aplicativo</dt>
+            <dd>
+              {catalog?.accounts.find((account) => account.id === alias.data.accountId)?.name ??
+                'Conta indisponível'}
+            </dd>
+            <dt>Conexão no aplicativo</dt>
+            <dd>
+              <code className="break-all">{alias.data.connectionId}</code>
+            </dd>
+            <dt>Referência externa</dt>
+            <dd>
+              <code className="break-all">{alias.data.externalAccountId}</code>
+            </dd>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler a correspondência desta conta.</p>
+        )
+      ) : data.action === 'connection.reconnect' ? (
+        alias.success &&
+        aliasBefore.success &&
+        aliasBefore.data.accountId === alias.data.accountId ? (
+          <dl data-testid="connection-reconnect-audit">
+            <dt>Conta do aplicativo preservada</dt>
+            <dd>
+              {catalog?.accounts.find((account) => account.id === alias.data.accountId)?.name ??
+                'Conta indisponível'}
+            </dd>
+            <dt>Referência externa anterior</dt>
+            <dd>
+              <code className="break-all">{aliasBefore.data.externalAccountId}</code>
+            </dd>
+            <dt>Referência externa após reconexão</dt>
+            <dd>
+              <code className="break-all">{alias.data.externalAccountId}</code>
+            </dd>
+            <dt>Conexão anterior</dt>
+            <dd>
+              <code className="break-all">{aliasBefore.data.connectionId}</code>
+            </dd>
+            <dt>Conexão após reconexão</dt>
+            <dd>
+              <code className="break-all">{alias.data.connectionId}</code>
+            </dd>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler a reconexão desta conta.</p>
+        )
+      ) : data.action === 'import.file' || data.action === 'undo.file' ? (
+        fileImport.success ? (
+          <div data-testid="file-import-audit">
+            <p>
+              Conta:{' '}
+              {catalog?.accounts.find((account) => account.id === fileImport.data.accountId)
+                ?.name ?? 'Conta indisponível'}{' '}
+              · origem {fileImport.data.format}.
+            </p>
+            <p>
+              Situação após a alteração:{' '}
+              {
+                { APPLYING: 'Em andamento', COMPLETE: 'Concluída', UNDONE: 'Desfeita' }[
+                  fileImport.data.after.state
+                ]
+              }
+              .
+            </p>
+            <p>
+              {fileImport.data.after.inserted} novos, {fileImport.data.after.unchanged} já
+              conhecidos, {fileImport.data.after.review} em revisão e{' '}
+              {fileImport.data.after.candidates} possíveis coincidências.
+            </p>
+            <p>
+              Registros anteriores e histórico de origem foram preservados. Importar não confirma
+              pagamentos nem altera o saldo informado.
+            </p>
+            {z.uuid().safeParse(data.entity_id).success && (
+              <Link className="action-link" href={`/app/importacoes/${data.entity_id}`}>
+                Ver resumo da importação
+              </Link>
+            )}
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler o registro desta importação de arquivo.</p>
+        )
+      ) : data.action === 'connection.import' ? (
+        imported.success ? (
+          <div data-testid="connection-import-audit">
+            <p>
+              {imported.data.inserted} novos, {imported.data.unchanged} já conhecidos,{' '}
+              {imported.data.review} em revisão e {imported.data.bills} faturas.
+            </p>
+            <p>Importação de evidências; nenhum pagamento confirmado por este comando.</p>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler o resumo deste lote.</p>
+        )
       ) : data.action === 'income.confirm' ? (
         incomeAfter.success && incomeBefore.success ? (
           <dl>

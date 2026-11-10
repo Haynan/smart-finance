@@ -50,6 +50,15 @@ it('US-02-02: resumo conserva centavos, oculta valores e não inventa ausências
   expect(screen.getByText('Valor oculto')).toBeVisible();
   expect(screen.getByText('Não disponível')).toBeVisible();
   expect(document.body.textContent).not.toContain('1.234');
+  rerender(<MoneyValue cents="-1490" currency="USD" />);
+  expect(screen.getByText(/-USD\s14,90/)).toBeVisible();
+  rerender(
+    <HiddenValues value={true}>
+      <MoneyValue cents="-1490" currency="USD" />
+    </HiddenValues>,
+  );
+  expect(screen.getByText('Valor oculto')).toBeVisible();
+  expect(document.body.textContent).not.toContain('14,90');
   rerender(<AllocationSummary total="1" shares={['1', '1']} names={['A', 'B']} />);
   expect(screen.getByRole('alert')).toHaveTextContent('Rateio não confirmado');
   cleanup();

@@ -15,6 +15,7 @@
 - Node 24.22.2 e pnpm fixados no projeto. Usar `pnpm node --version`; `node` fora do pnpm pode continuar na versão global.
 - Supabase PostgreSQL/Auth/Storage e SQL/RPC/RLS, sem ORM. Dinheiro em `bigint` de centavos; DTOs em strings; não usar ponto flutuante para cálculos.
 - `pnpm verify` é a verificação local/CI. Consultar `package.json` para os comandos disponíveis na história atual. Nada depende de credenciais cloud para a Sprint 00.
+- Playwright usa `pnpm start` da build otimizada, sem reaproveitar servidor. Para E2E/axe/probes avulsos, executar `pnpm build` antes e encerrar o dev deste projeto na porta 3000; `verify` já organiza essa sequência.
 - Scripts de banco operam apenas na stack local deste projeto. Não parar containers de outros projetos; não usar reset remoto, prune global ou `down -v`.
 - Criar tabelas e funcionalidades por história do PRD; não antecipar o modelo inteiro.
 
@@ -22,7 +23,7 @@
 
 - Reutilizar skills instaladas, conforme `docs/SKILLS.md`; não copiar TDD/Ponytail para o repositório. Documentar conflitos preservando os requisitos e as instruções superiores.
 - Trabalhar por história; branch `codex/…`; commits convencionais em português brasileiro com o ID da história. Não fazer push, merge ou deploy por inferência.
-- O objetivo ativo termina após concluir e integrar a **Sprint 03**, com PR e merge após validação. Antes da PR, congelar o candidato e aguardar parecer de subagente **read-only GPT-6 Astra, xhigh**; corrigir achados e obter aprovação antes de integrar. A Sprint 04 aguarda novo pedido. Essa autorização não inclui produção nem contas bancárias pessoais.
+- O objetivo ativo foi limitado pelo proprietário em 10/11/2026 a concluir a **Sprint 04**, com PR, CI e merge após validação. Por decisão do proprietário na mesma data, o agente principal atua como orquestrador e revisor dos subagentes de implementação. Dividir frentes por arquivos e contratos, sem escritores concorrentes nos mesmos arquivos ou banco; cada entrega exige evidências de TDD. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir achados e executar os gates integrados. Essa revisão pelo principal substitui a exigência anterior de subagente Astra para revisar código do principal. Respeitar os gates GS/G1/G2; essa continuidade não autoriza produção, contas pessoais ou alteração de planos. Continuar partes independentes quando faltar acesso externo e registrar as provas externas pendentes. Ao integrar a Sprint 04 e verificar o CI pós-merge, encerrar este objetivo; a Sprint 05 exige novo pedido.
 - Marcar `[x]` no PRD/progresso somente após validação real; testes ausentes, bloqueados ou não executados permanecem pendentes.
 - Aplicativo de uso pessoal: validar os fluxos afetados em Chromium, com teclado, foco e layout mobile legíveis. Usar Computador quando ajudar; não tornar zoom nativo, certificação WCAG ou leitor de tela gates por história. Por decisão do proprietário em 06/11/2026, não iniciar nem usar Narrador, NVDA ou outro leitor de tela, salvo nova solicitação explícita. Manter testes de cálculos, segurança e privacidade; pedir intervenção somente para dependências reais de acesso, chaves, consentimento ou configuração externa.
 - Ao encerrar: informar história, mudanças, comandos/resultados, limitações e próxima história liberada. Não estimar prazos ou duração de sprints.

@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     include: ['tests/unit/**/*.test.{ts,tsx,mjs}', 'tests/integration/**/*.test.ts'],
+    maxWorkers: 2,
     environment: 'node',
     setupFiles: ['tests/setup.ts'],
     coverage: {
@@ -15,6 +16,8 @@ export default defineConfig({
         'src/lib/auth/cookies.ts',
         'src/server/auth/policy.ts',
         'src/server/commands/result.ts',
+        'src/server/pluggy/**/*.ts',
+        'src/server/imports/**/*.ts',
       ],
       reporter: ['text', 'json-summary', 'html'],
       thresholds: {

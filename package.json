@@ -21,6 +21,7 @@
     "test:integration": "vitest run tests/integration",
     "test:coverage": "vitest run --coverage",
     "test:db": "node --env-file-if-exists=.env.local scripts/local-database.mjs test",
+    "test:sync-concurrency": "node --env-file-if-exists=.env.local scripts/check-sync-concurrency.mjs",
     "db:start": "node --env-file-if-exists=.env.local scripts/local-database.mjs start",
     "db:reset:local": "node --env-file-if-exists=.env.local scripts/local-database.mjs reset",
     "db:types": "node --env-file-if-exists=.env.local scripts/local-database.mjs types",
@@ -28,7 +29,7 @@
     "test:artifacts": "node --env-file-if-exists=.env.local scripts/check-auth-artifacts.mjs",
     "test:a11y": "playwright test --grep @a11y",
     "test:security": "node --env-file-if-exists=.env.local scripts/check-security.mjs && pnpm audit --audit-level=high",
-    "verify": "pnpm env:check && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:bootstrap && pnpm test:coverage && pnpm test:db && pnpm test:artifacts && pnpm test:e2e && pnpm build && pnpm test:security"
+    "verify": "pnpm env:check && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:bootstrap && pnpm test:coverage && pnpm test:db && pnpm build && pnpm test:artifacts && pnpm test:e2e && pnpm test:security"
   },
   "dependencies": {
     "@date-fns/tz": "1.5.0",
@@ -43,6 +44,8 @@
     "date-fns": "4.4.0",
     "decimal.js": "10.6.0",
     "next": "16.4.5",
+    "ofx-js": "1.1.2",
+    "papaparse": "5.7.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.91.0",
@@ -57,6 +60,7 @@
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.2",
+    "@types/papaparse": "5.5.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "5.1.0",

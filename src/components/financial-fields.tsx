@@ -136,10 +136,20 @@ export function ResponsibilityField({
     </Field>
   );
 }
-export function MoneyValue({ cents }: { cents: string | null }) {
+export function MoneyValue({
+  cents,
+  currency = 'BRL',
+}: {
+  cents: string | null;
+  currency?: string;
+}) {
   const hidden = useContext(HiddenValues);
   return (
-    <span className="money">{hidden && cents !== null ? 'Valor oculto' : formatBRL(cents)}</span>
+    <span className="money">
+      {hidden && cents !== null
+        ? 'Valor oculto'
+        : formatBRL(cents).replace('R$', currency === 'BRL' ? 'R$' : currency)}
+    </span>
   );
 }
 export function AllocationSummary({

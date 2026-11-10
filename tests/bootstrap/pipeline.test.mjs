@@ -42,6 +42,11 @@ test('US-00-04: CI exige verificações, congela dependências e não publica', 
   ]) {
     assert.ok(scripts.verify?.includes(`pnpm ${command}`), `verify não executa ${command}`);
   }
+  for (const browserCheck of ['test:artifacts', 'test:e2e'])
+    assert.ok(
+      scripts.verify.indexOf('pnpm build') < scripts.verify.indexOf(`pnpm ${browserCheck}`),
+      'Testes de navegador devem exercitar a build otimizada já concluída',
+    );
   assert.doesNotMatch(
     workflow,
     /^\s+(?:playwright-report\/|test-results\/)\s*$/m,
@@ -69,5 +74,15 @@ test('US-00-04: CI e configuração executam somente Chromium', async () => {
   assert.deepEqual(
     config.projects.map((project) => project.name),
     ['chromium'],
+  );
+  assert.equal(
+    config.webServer.command,
+    'pnpm start',
+    'E2E não deve compilar rotas durante a navegação',
+  );
+  assert.equal(
+    config.webServer.reuseExistingServer,
+    false,
+    'E2E não deve usar servidor de outro candidato',
   );
 });

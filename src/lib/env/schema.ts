@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
+const ingressSecret = z.string().min(32).max(256).regex(/^\S+$/).optional();
 const schema = z.object({
   APP_ENV: z.enum(['local', 'test', 'preview', 'production']).default('local'),
   APP_BASE_URL: z.url().default('http://127.0.0.1:3000'),
   PLUGGY_MODE: z.enum(['mock', 'sandbox', 'personal']).default('mock'),
+  PLUGGY_DAILY_CALL_LIMIT: z.coerce.number().int().positive().max(2147483647).optional(),
   NEXT_PUBLIC_SUPABASE_URL: z.url().default('http://127.0.0.1:54321'),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
   SUPABASE_SECRET_KEY: z.string().optional(),
@@ -11,6 +13,9 @@ const schema = z.object({
   PLUGGY_A_CLIENT_SECRET: z.string().optional(),
   PLUGGY_B_CLIENT_ID: z.string().optional(),
   PLUGGY_B_CLIENT_SECRET: z.string().optional(),
+  PLUGGY_A_WEBHOOK_SECRET: ingressSecret,
+  PLUGGY_B_WEBHOOK_SECRET: ingressSecret,
+  CRON_SECRET: ingressSecret,
 });
 
 export function readEnv(source: Record<string, string | undefined>) {
@@ -27,6 +32,13 @@ export function readEnv(source: Record<string, string | undefined>) {
         parsed.error.issues.map((issue) => issue.path.join('.')).join(', '),
     );
   const env = parsed.data;
+  const secrets = [
+    env.PLUGGY_A_WEBHOOK_SECRET,
+    env.PLUGGY_B_WEBHOOK_SECRET,
+    env.CRON_SECRET,
+  ].filter(Boolean);
+  if (new Set(secrets).size !== secrets.length)
+    throw new Error('Webhooks e cron exigem segredos distintos.');
   if ((source.CI || env.APP_ENV === 'test') && env.PLUGGY_MODE !== 'mock') {
     throw new Error('CI e testes exigem Pluggy mock.');
   }

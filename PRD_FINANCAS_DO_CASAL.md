@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00, 01 e 02 integradas (PRs #1/#2/#3); histórias da Sprint 03 validadas, com Astra APPROVED para b499177 após corrigir os três achados anteriores. A integração exige CI aprovado na PR; consultar o resultado no GitHub. Sprint 04 aguarda novo pedido. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00–03 integradas (PRs #1–4); objetivo ativo limitado pelo proprietário em 10/11/2026 à conclusão da Sprint 04, incluindo PR/CI/merge e verificação pós-merge. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -40,7 +40,7 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo atual:** o objetivo ativo atualizado pelo proprietário termina na conclusão e integração da **Sprint 03** no repositório `Haynan/smart-finance`, com TDD/Ponytail full e PR/merge após validação. Antes da PR, congelar o candidato e aguardar aprovação de subagente read-only GPT-6 Astra em esforço extra alto (`xhigh`); corrigir os achados antes de integrar. As demais sprints permanecem no backlog e aguardam novo pedido de execução. Se uma intervenção manual impedir continuar, pausar o objetivo e orientar o proprietário. A revisão anterior limitada ao PRD foi encerrada. Essa autorização não inclui contas pessoais nem publicação em produção. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+**Escopo atual:** o proprietário limitou o objetivo em 10/11/2026 a **concluir a Sprint 04** no repositório `Haynan/smart-finance`, com TDD/Ponytail full, revisão, PR/CI/merge e verificação pós-merge. Essa atualização substitui a continuidade de todas as sprints autorizada em 09/11/2026; a Sprint 05 aguarda novo pedido. O proprietário também autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -484,7 +484,7 @@ Para este aplicativo de uso pessoal, validar os fluxos alterados em 360×800 e 1
 
 **Decisão do proprietário em 06/11/2026:** não usar Narrador, NVDA ou outro leitor de tela durante o desenvolvimento, salvo nova solicitação explícita. Testes de leitura por tecnologia assistiva e certificação WCAG não fazem parte do aceite deste sistema pessoal. Preservar a usabilidade básica e os testes já úteis, sem adicionar infraestrutura de acessibilidade sem demanda. Testes não executados permanecem identificados como tal; a retirada desse requisito não significa aprovação fictícia de leitura.
 
-O Codex deve aproveitar os testes locais e usar Computador quando útil. QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Esta simplificação não reduz a exatidão monetária, o isolamento das contas, a proteção de segredos ou a exigência de TDD e revisão Astra por sprint.
+O Codex deve aproveitar os testes locais e usar Computador quando útil. QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Esta simplificação não reduz a exatidão monetária, o isolamento das contas, a proteção de segredos ou a exigência de TDD e revisão pelo agente principal por sprint, conforme o fluxo de orquestração autorizado.
 
 ---
 
@@ -836,7 +836,7 @@ CSV: aceitar UTF-8 e Windows-1252, vírgula e ponto e vírgula, aspas e quebras 
 
 OFX: aceitar formatos suportados e testados por ofx-js, ler FITID, conta, moeda e datas; validar arquivo, tamanho e estrutura antes de gravar. Não prometer importar toda variação de banco sem fixture. Rejeitar formatos não suportados com explicação e não executar entidades/recursos externos. [S35]
 
-Limite inicial: 2 MB por extrato, 10.000 linhas, lote de gravação de 200. Limites são guardrails do produto. Arquivo acima do limite deve orientar segmentação, não travar a função. Importação não pode chamar URLs contidas no arquivo.
+Limite inicial: 2 MiB (2.097.152 bytes) por extrato, 10.000 linhas, lote de gravação de 200. Limites são guardrails do produto. Arquivo acima do limite deve orientar segmentação, não travar a função. Importação não pode chamar URLs contidas no arquivo.
 
 Criar lançamento manual exige conta, data, direção, valor, descrição e tipo econômico. Registro manual que representa despesa já recorrente pode ser vinculado antes de gravar; não duplicar obrigação. Mesclar movimento importado posterior preserva a classificação manual, após conferência.
 
@@ -1507,85 +1507,85 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-04-01 — Configuração dos slots e proteção de ambiente
 
-- [ ] **Entregar a história:** Como titular, quero vincular minhas conexões sem expor meus segredos ao navegador.
+- [x] **Entregar a história:** Como titular, quero vincular minhas conexões sem expor meus segredos ao navegador.
 
 **Depende de:** US-01-05, US-02-04. **Skills:** B0 + K02, K03, K06, K10, K11, K15.
 
-- [ ] **RED:** Testar slot de outro usuário, item desconhecido, segredo exposto, combinação de modos inválida e conector real rejeitado em sandbox.
-- [ ] Criar conexões e aliases de conta; cadastrar itemId, titular e slot sem formulário de Client Secret.
-- [ ] Implementar estado de elegibilidade familiar e bloquear segundo titular real sem PRE-15.
-- [ ] Configurar modo mock/sandbox, persistir modo/conector e preparar guia operacional com placeholders para PRE-25–27; documentar MeuPluggy como etapa futura sem conectar contas pessoais.
-- [ ] **GREEN/REFACTOR:** executar CT-20, CT-38, CT-40, CT-57, CT-58, CT-60; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar slot de outro usuário, item desconhecido, segredo exposto, combinação de modos inválida e conector real rejeitado em sandbox.
+- [x] Criar conexões e aliases de conta; cadastrar itemId, titular e slot sem formulário de Client Secret.
+- [x] Implementar estado de elegibilidade familiar e bloquear segundo titular real sem PRE-15.
+- [x] Configurar modo mock/sandbox, persistir modo/conector e preparar guia operacional com placeholders para PRE-25–27; documentar MeuPluggy como etapa futura sem conectar contas pessoais.
+- [x] **GREEN/REFACTOR:** executar CT-20, CT-38, CT-40, CT-57, CT-58, CT-60; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Cada item pertence ao slot correto; credenciais ficam no servidor; sistema não promete cobertura não testada.
 
 #### US-04-02 — Adaptador e importação paginada
 
-- [ ] **Entregar a história:** Como integrante, quero minhas contas, compras e faturas disponíveis no histórico local.
+- [x] **Entregar a história:** Como integrante, quero minhas contas, compras e faturas disponíveis no histórico local.
 
 **Depende de:** US-04-01, US-03-01. **Skills:** B0 + K03, K04, K10, K11.
 
-- [ ] **RED:** Mockar API com múltiplas páginas, moeda estrangeira, cartão e 429; exigir resultado correto.
-- [ ] Implementar authenticate/getItem/getConnector/listAccounts/listTransactions/listBills com schema, timeout e validação `isSandbox` antes da importação.
-- [ ] Criar normalização por tipo de conta, datas e moeda; paginação e armazenamento em lotes.
-- [ ] Manter projeção financeira local sem depender de consulta à Pluggy na renderização.
-- [ ] **GREEN/REFACTOR:** executar CT-13, CT-17, CT-49, CT-51, CT-57–59; realizar smoke externo de PRE-27 se houver acesso GS, mantendo evidência externa separada; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Mockar API com múltiplas páginas, moeda estrangeira, cartão e 429; exigir resultado correto.
+- [x] Implementar authenticate/getItem/getConnector/listAccounts/listTransactions/listBills com schema, timeout e validação `isSandbox` antes da importação.
+- [x] Criar normalização por tipo de conta, datas e moeda; paginação e armazenamento em lotes.
+- [x] Manter projeção financeira local sem depender de consulta à Pluggy na renderização.
+- [x] **GREEN/REFACTOR:** executar CT-13, CT-17, CT-49, CT-51, CT-57–59; realizar smoke externo de PRE-27 se houver acesso GS, mantendo evidência externa separada; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Importação completa pagina sem perder registros; faltas de metadados ficam explícitas.
 
 #### US-04-03 — Identidade externa e atualizações
 
-- [ ] **Entregar a história:** Como integrante, quero conservar minhas classificações após cada sincronização.
+- [x] **Entregar a história:** Como integrante, quero conservar minhas classificações após cada sincronização.
 
 **Depende de:** US-04-02, US-03-03. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Repetir páginas, alterar descrição/ID e simular duas compras iguais.
-- [ ] Implementar upsert por identidade forte, aliases e candidatos heurísticos não destrutivos.
-- [ ] Preservar componentes e shares; colocar mudanças financeiras conciliadas em revisão.
-- [ ] Criar caminho de reconexão com correspondência de conta interna e histórico intacto.
-- [ ] **GREEN/REFACTOR:** executar CT-15, CT-17, CT-52, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Repetir páginas, alterar descrição/ID e simular duas compras iguais.
+- [x] Implementar upsert por identidade forte, aliases e candidatos heurísticos não destrutivos.
+- [x] Preservar componentes e shares; colocar mudanças financeiras conciliadas em revisão.
+- [x] Criar caminho de reconexão com correspondência de conta interna e histórico intacto.
+- [x] **GREEN/REFACTOR:** executar CT-15, CT-17, CT-52, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Repetição não duplica; coincidência data/valor não elimina compras; reconexão não reinicia histórico.
 
 #### US-04-04 — Webhooks e jobs retomáveis
 
-- [ ] **Entregar a história:** Como proprietário, quero atualização tolerante a repetição e interrupção.
+- [x] **Entregar a história:** Como proprietário, quero atualização tolerante a repetição e interrupção.
 
 **Depende de:** US-04-03, US-01-05. **Skills:** B0 + K04, K02, K07.
 
-- [ ] **RED:** Testar duplicação, evento durante execução, lease expirado e crash entre lotes.
-- [ ] Criar receipts/jobs persistidos e endpoints com segredo por slot, validação e ACK após persistir.
-- [ ] Implementar worker em lotes com checkpoint, after oportunista e retomada autenticada.
-- [ ] Criar cron diário, retry limitado, Retry-After e proteção contra concorrência.
-- [ ] **GREEN/REFACTOR:** executar CT-18, CT-19, CT-37, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar duplicação, evento durante execução, lease expirado e crash entre lotes.
+- [x] Criar receipts/jobs persistidos e endpoints com segredo por slot, validação e ACK após persistir.
+- [x] Implementar worker em lotes com checkpoint, after oportunista e retomada autenticada.
+- [x] Criar cron diário, retry limitado, Retry-After e proteção contra concorrência.
+- [x] **GREEN/REFACTOR:** executar CT-18, CT-19, CT-37, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Interromper a função não perde evento; repetir webhook não duplica transações; evento novo não é suprimido.
 
 #### US-04-05 — Consentimento, erros e limites
 
-- [ ] **Entregar a história:** Como integrante, quero saber quando o histórico está desatualizado e como corrigir.
+- [x] **Entregar a história:** Como integrante, quero saber quando o histórico está desatualizado e como corrigir.
 
 **Depende de:** US-04-04, US-02-03. **Skills:** B0 + K04, K06, K07.
 
-- [ ] **RED:** Simular autorização vencida com lista vazia, banco indisponível e quota bloqueada.
-- [ ] Criar indicadores de última tentativa/sucesso e avisos de autorização.
-- [ ] Implementar pausa, reconexão, retomada e botão Buscar dados disponíveis sem refresh bancário forçado.
-- [ ] Adicionar orçamento de chamadas e distinguir bloqueio permanente de falha transitória.
-- [ ] **GREEN/REFACTOR:** executar CT-20, CT-52; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Simular autorização vencida com lista vazia, banco indisponível e quota bloqueada.
+- [x] Criar indicadores de última tentativa/sucesso e avisos de autorização.
+- [x] Implementar pausa, reconexão, retomada e botão Buscar dados disponíveis sem refresh bancário forçado.
+- [x] Adicionar orçamento de chamadas e distinguir bloqueio permanente de falha transitória.
+- [x] **GREEN/REFACTOR:** executar CT-20, CT-52; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Erro não zera saldo nem apaga histórico; usuário entende que dados não são instantâneos.
 
 #### US-04-06 — Importação OFX e CSV
 
-- [ ] **Entregar a história:** Como integrante, quero importar extratos quando a conexão não estiver disponível.
+- [x] **Entregar a história:** Como integrante, quero importar extratos quando a conexão não estiver disponível.
 
 **Depende de:** US-04-03, US-02-02. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Criar fixtures OFX/CSV com aspas, encoding, FITID, repetição, sobreposição e arquivo inválido.
-- [ ] Implementar parsing, mapeamento, prévia, limites e aprovação em lote.
-- [ ] Preservar linhas legítimas repetidas e mostrar ambiguidades; não baixar conteúdo de URLs do arquivo.
-- [ ] Implementar undo de lote sem vínculos; lote já usado em conciliação exige desfazer dependências primeiro.
-- [ ] **GREEN/REFACTOR:** executar CT-14, CT-15, CT-16, CT-41, CT-49; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Criar fixtures OFX/CSV com aspas, encoding, FITID, repetição, sobreposição e arquivo inválido.
+- [x] Implementar parsing, mapeamento, prévia, limites e aprovação em lote.
+- [x] Preservar linhas legítimas repetidas e mostrar ambiguidades; não baixar conteúdo de URLs do arquivo.
+- [x] Implementar undo de lote sem vínculos; lote já usado em conciliação exige desfazer dependências primeiro.
+- [x] **GREEN/REFACTOR:** executar CT-14, CT-15, CT-16, CT-41, CT-49; aplicar a Definition of Done e registrar evidências. Consulta do resumo com busca correlacionada e regressão de trabalho de autorização sem estatísticas; RED/GREEN e gate integrado em `docs/VALIDACAO.md`.
 
 **Aceite verificável:** Importar novamente não duplica; erros mostram linha/campo; dados manuais não são apagados.
 

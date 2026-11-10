@@ -14,6 +14,15 @@ export const auditActions: Readonly<Record<string, string>> = {
   'opening.propose': 'Saldo inicial proposto',
   'opening.accept': 'Saldo inicial aceito',
   'opening.reverse': 'Saldo inicial revertido',
+  'connection.register': 'Conexão bancária vinculada',
+  'connection.alias': 'Correspondência de conta configurada',
+  'connection.reconnect': 'Conta bancária reconectada',
+  'connection.import': 'Lote de dados importado',
+  'connection.pause': 'Conexão pausada no aplicativo',
+  'connection.verify': 'Autorização da conexão verificada',
+  'connection.resume': 'Conexão retomada no aplicativo',
+  'import.file': 'Extrato importado de arquivo',
+  'undo.file': 'Importação de arquivo desfeita',
 };
 export function auditQuery(input: Search) {
   const page =

@@ -28,6 +28,7 @@ export default async function ManualDetail({
       .select('*')
       .eq('household_id', membership.household_id)
       .eq('id', transactionId)
+      .eq('source', 'MANUAL')
       .maybeSingle(),
     client
       .from('transaction_obligation_links_read')
