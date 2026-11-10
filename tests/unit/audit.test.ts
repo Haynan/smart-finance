@@ -80,3 +80,10 @@ it('US-04-01: histórico filtra configuração de conexão e correspondência de
   for (const action of ['connection.register', 'connection.alias', 'connection.import'])
     expect(auditQuery({ tipo: action }).action).toBe(action);
 });
+
+it('US-04-03: histórico filtra reconexão preservando paginação e privacidade', async () => {
+  const { auditQuery, auditHref } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'connection.reconnect', ocultar: '1' });
+  expect(query.action).toBe('connection.reconnect');
+  expect(auditHref(query, 2)).toContain('ocultar=1&tipo=connection.reconnect');
+});

@@ -4,7 +4,11 @@ import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
 import { env } from '@/lib/env/server';
 import { connectionRecordSchema, connectionModeLabels } from '@/domain/connections';
-import { importedBillSchema, importedTransactionSchema } from '@/domain/imports';
+import {
+  duplicateCandidateSchema,
+  importedBillSchema,
+  importedTransactionSchema,
+} from '@/domain/imports';
 import { formatCivil } from '@/domain/dates/civil';
 import { sourceDate } from '@/domain/dates/calendar';
 import { shellQuery } from '@/domain/navigation';
@@ -62,9 +66,10 @@ export default async function ImportedHistory({
   if (!z.uuid().safeParse(connectionId).success) notFound();
   const search = await searchParams;
   const page = pageNumber(search.pagina),
-    billsPage = pageNumber(search.paginaFaturas);
-  const href = (transactions: number, bills: number) =>
-    `/app/configuracoes/conexoes/${connectionId}?${shellQuery(search)}&pagina=${transactions}&paginaFaturas=${bills}`;
+    billsPage = pageNumber(search.paginaFaturas),
+    candidatesPage = pageNumber(search.paginaCoincidencias);
+  const href = (transactions: number, bills: number, candidates = candidatesPage) =>
+    `/app/configuracoes/conexoes/${connectionId}?${shellQuery(search)}&pagina=${transactions}&paginaFaturas=${bills}&paginaCoincidencias=${candidates}`;
   const [connection, refs, transactions, bills, catalog] = await Promise.all([
     client
       .from('bank_connections_read')
@@ -77,7 +82,6 @@ export default async function ImportedHistory({
       .select('*', { count: 'exact' })
       .eq('household_id', membership.household_id)
       .eq('connection_id', connectionId)
-      .is('valid_until', null)
       .order('created_at'),
     client
       .from('imported_transactions_read')
@@ -101,7 +105,9 @@ export default async function ImportedHistory({
   const owner = connectionRecordSchema.safeParse(connection.data);
   const entries = z.array(importedTransactionSchema).safeParse(transactions.data);
   const invoices = z.array(importedBillSchema).safeParse(bills.data);
-  const aliases = z.array(z.object({ id: z.uuid(), account_id: z.uuid() })).safeParse(refs.data);
+  const aliases = z
+    .array(z.object({ id: z.uuid(), account_id: z.uuid(), valid_until: z.string().nullable() }))
+    .safeParse(refs.data);
   if (
     connection.error ||
     !owner.success ||
@@ -126,10 +132,39 @@ export default async function ImportedHistory({
         </Link>
       </section>
     );
+  const accountIds = [...new Set(aliases.data.map((ref) => ref.account_id))];
+  const candidates = accountIds.length
+    ? await client
+        .from('duplicate_candidates_read')
+        .select('*', { count: 'exact' })
+        .eq('household_id', membership.household_id)
+        .in('account_id', accountIds)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range((candidatesPage - 1) * 20, candidatesPage * 20 - 1)
+    : { data: [], error: null, count: 0 };
+  const coincidences = z.array(duplicateCandidateSchema).safeParse(candidates.data);
+  if (candidates.error || candidates.count === null || !coincidences.success)
+    return (
+      <section>
+        <h2>Histórico da conexão</h2>
+        <CollectionState state="error" />
+        <Link className="action-link" href={href(page, billsPage)}>
+          Tentar novamente
+        </Link>
+      </section>
+    );
   const last = Math.max(1, Math.ceil(transactions.count / 20)),
-    lastBills = Math.max(1, Math.ceil(bills.count / 20));
-  if (page > last || billsPage > lastBills)
-    redirect(href(Math.min(page, last), Math.min(billsPage, lastBills)));
+    lastBills = Math.max(1, Math.ceil(bills.count / 20)),
+    lastCandidates = Math.max(1, Math.ceil(candidates.count / 20));
+  if (page > last || billsPage > lastBills || candidatesPage > lastCandidates)
+    redirect(
+      href(
+        Math.min(page, last),
+        Math.min(billsPage, lastBills),
+        Math.min(candidatesPage, lastCandidates),
+      ),
+    );
   const now = new Date();
   const today = sourceDate(now.toISOString(), 'instant').civil;
   const from = sourceDate(new Date(now.getTime() - 365 * 86400000).toISOString(), 'instant').civil;
@@ -158,11 +193,13 @@ export default async function ImportedHistory({
           <ImportForm
             connectionId={connectionId}
             version={owner.data.version}
-            accounts={aliases.data.map((ref) => ({
-              id: ref.id,
-              name: accountName(ref.account_id),
-              type: catalog.accounts.find((account) => account.id === ref.account_id)!.type,
-            }))}
+            accounts={aliases.data
+              .filter((ref) => ref.valid_until === null)
+              .map((ref) => ({
+                id: ref.id,
+                name: accountName(ref.account_id),
+                type: catalog.accounts.find((account) => account.id === ref.account_id)!.type,
+              }))}
             from={from}
             to={today}
           />
@@ -259,6 +296,65 @@ export default async function ImportedHistory({
         last={lastBills}
         count={bills.count}
         href={(next) => href(page, next)}
+      />
+      <h3>Possíveis coincidências</h3>
+      <p>
+        Os dois registros permanecem no histórico. Uma coincidência pode representar compras
+        diferentes e exige revisão antes de qualquer alteração.
+      </p>
+      {coincidences.data.length === 0 ? (
+        <CollectionState state="empty" />
+      ) : (
+        <ul className="purchase-list" data-testid="duplicate-candidates">
+          {coincidences.data.map((candidate) => (
+            <li key={candidate.id}>
+              <h4>{accountName(candidate.account_id)}</h4>
+              <p>
+                {candidate.match_kind === 'ATTRIBUTES'
+                  ? 'Mesma data, valor, direção e descrição.'
+                  : candidate.match_kind === 'PROVIDER_ID'
+                    ? 'Mesmo identificador informado pelo banco.'
+                    : 'Mesma referência informada pelo banco.'}
+              </p>
+              {candidate.matched_value !== null && (
+                <p className="break-all">Referência: {candidate.matched_value}.</p>
+              )}
+              <ol className="purchase-components">
+                {[candidate.first_record, candidate.second_record].map((record) => (
+                  <li key={record.id}>
+                    <h5>{record.description}</h5>
+                    <p>
+                      {formatCivil(record.date)} ·{' '}
+                      {record.direction === 'OUT' ? 'Saída' : 'Entrada'} ·{' '}
+                      {record.source === 'MANUAL' ? 'Relato manual' : 'Integração bancária'}.
+                    </p>
+                    <MoneyValue cents={record.cents} />
+                    {record.cents === null && (
+                      <p>Valor em reais pendente; sem conversão automática.</p>
+                    )}
+                    {record.originalCents !== null && (
+                      <p>
+                        Valor original:{' '}
+                        <MoneyValue
+                          cents={record.originalCents}
+                          currency={record.originalCurrency}
+                        />
+                        .
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Pagination
+        label="Paginação das possíveis coincidências"
+        page={candidatesPage}
+        last={lastCandidates}
+        count={candidates.count}
+        href={(next) => href(page, billsPage, next)}
       />
       <nav aria-label="Navegação do histórico importado" className="flex flex-wrap gap-4">
         <Link className="action-link" href="/app/configuracoes/conexoes">

@@ -134,6 +134,8 @@ begin
   if p_version<>0 then return jsonb_build_object('ok',false,'code','VERSION_CONFLICT','message','Revise a versão do vínculo.','correlationId',correlation);end if;
   select * into connection from private.bank_connections where household_id=actor.household_id and owner_id=actor.id and id=(p_payload->>'connectionId')::uuid and status='ACTIVE';
   if not found then raise exception 'Conexão indisponível' using errcode='42501';end if;
+  if connection.mode='personal' and exists(select 1 from private.bank_connections c where c.household_id=actor.household_id and c.owner_id<>actor.id and c.mode='personal')
+    and (select pluggy_family_status from public.households where id=actor.household_id)<>'APPROVED' then raise exception 'Uso familiar não confirmado' using errcode='42501';end if;
   select * into account from private.accounts where household_id=actor.household_id and id=(p_payload->>'accountId')::uuid
     and type in('BANK','CREDIT_CARD') and (ownership='JOINT' or owner_id=actor.id);
   if not found then raise exception 'Conta indisponível' using errcode='42501';end if;

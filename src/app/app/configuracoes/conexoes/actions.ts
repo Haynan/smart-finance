@@ -7,6 +7,7 @@ import { createPluggyClient } from '@/server/pluggy/client';
 import {
   connectionFormFields,
   aliasFields,
+  reconnectFields,
   assertConnectionOwner,
   assertFamilyEligibility,
   verifyConnection,
@@ -59,8 +60,11 @@ async function connectionAccess(slot?: CredentialSlot) {
   );
   return { ...session, context };
 }
-async function connectionAccounts(id: string) {
-  const session = await connectionAccess();
+async function connectionAccounts(
+  id: string,
+  access?: Awaited<ReturnType<typeof connectionAccess>>,
+) {
+  const session = access ?? (await connectionAccess());
   const response = await session.client
     .from('bank_connections_read')
     .select('*')
@@ -193,6 +197,75 @@ export async function linkAccount(input: unknown): Promise<CommandResult<{ id: s
       result = failure(error);
     }
   console.info(JSON.stringify(commandLog(result, 'connection.alias')));
+  return result;
+}
+
+export async function reconnectAccount(input: unknown): Promise<CommandResult<{ id: string }>> {
+  const parsed = reconnectFields
+    .extend({ key: z.uuid(), version: z.number().int().positive() })
+    .safeParse(input);
+  let result: CommandResult<{ id: string }>;
+  if (!parsed.success)
+    result = {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Revise a correspondência anterior, a nova conta e o motivo.',
+      correlationId: crypto.randomUUID(),
+    };
+  else
+    try {
+      const access = await connectionAccess();
+      const previous = await access.client
+        .from('external_account_refs_read')
+        .select('*')
+        .eq('household_id', access.membership.household_id)
+        .eq('id', parsed.data.oldAliasId)
+        .single();
+      if (previous.error || !previous.data?.connection_id) throw new Error('FORBIDDEN');
+      const oldConnection = await access.client
+        .from('bank_connections_read')
+        .select('*')
+        .eq('household_id', access.membership.household_id)
+        .eq('id', previous.data.connection_id)
+        .single();
+      const old = connectionRecordSchema.safeParse(oldConnection.data);
+      if (
+        oldConnection.error ||
+        !old.success ||
+        old.data.owner_id !== access.context.member_id ||
+        old.data.mode !== env.PLUGGY_MODE ||
+        old.data.slot !== access.context.slot
+      )
+        throw new Error('FORBIDDEN');
+      const session = await connectionAccounts(parsed.data.connectionId, access);
+      const external = session.choices.find(
+        (account) => account.id === parsed.data.externalAccountId,
+      );
+      if (!external) throw new Error('FORBIDDEN');
+      const response = await createServiceClient().rpc('reconnect_external_account', {
+        p_actor_user_id: session.membership.user_id,
+        p_session_aal: session.claims.aal ?? '',
+        p_payload: {
+          oldAliasId: parsed.data.oldAliasId,
+          oldAliasVersion: parsed.data.oldAliasVersion,
+          connectionId: session.connection.id,
+          externalAccountId: external.id,
+          itemId: session.connection.item_id,
+          connectorId: session.connection.connector_id,
+          isSandbox: session.connection.mode !== 'personal',
+          mode: session.connection.mode,
+          type: external.type,
+          currency: external.currency,
+        },
+        p_version: parsed.data.version,
+        p_key: parsed.data.key,
+        p_reason: parsed.data.reason,
+      });
+      result = parseResult(response.error ? null : response.data, created);
+    } catch (error) {
+      result = failure(error);
+    }
+  console.info(JSON.stringify(commandLog(result, 'connection.reconnect')));
   return result;
 }
 

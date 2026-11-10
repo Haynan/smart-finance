@@ -6,6 +6,7 @@ import { connectionRecordSchema, connectionModeLabels as modeLabels } from '@/do
 import { PrivateLink as Link } from '@/components/private-link';
 import { CollectionState } from '@/components/collection-state';
 import { ConnectionForm, AliasForm } from './connection-forms';
+import { ReconnectionForm } from './reconnection-form';
 
 const providerLabels: Record<string, string> = {
   UPDATED: 'Dados disponíveis na integração',
@@ -73,6 +74,27 @@ export default async function Connections() {
         (account.ownership === 'JOINT' || account.ownerId === context.data.member_id),
     )
     .map(({ id, name, type }) => ({ id, name, type }));
+  const previousAliases = refs.data.flatMap((ref) => {
+    const old = parsed.data.find(
+      (old) =>
+        old.id === ref.connection_id &&
+        old.owner_id === context.data.member_id &&
+        old.mode === env.PLUGGY_MODE,
+    );
+    return old && ref.id && ref.version && ref.external_account_id
+      ? [
+          {
+            id: ref.id,
+            version: ref.version,
+            accountName:
+              catalog.accounts.find((account) => account.id === ref.account_id)?.name ??
+              'Conta indisponível',
+            externalAccountId: ref.external_account_id,
+            itemId: old.item_id,
+          },
+        ]
+      : [];
+  });
   return (
     <section>
       <h2>Conexões bancárias</h2>
@@ -114,6 +136,16 @@ export default async function Connections() {
                 <div>
                   <dt>Origem</dt>
                   <dd>{modeLabels[connection.mode]}</dd>
+                </div>
+                <div>
+                  <dt>Situação no aplicativo</dt>
+                  <dd>
+                    {
+                      { ACTIVE: 'Ativa', PAUSED: 'Pausada', ARCHIVED: 'Arquivada' }[
+                        connection.status
+                      ]
+                    }
+                  </dd>
                 </div>
                 <div>
                   <dt>Situação na integração</dt>
@@ -160,7 +192,18 @@ export default async function Connections() {
               {connection.owner_id === context.data.member_id &&
                 connection.mode === env.PLUGGY_MODE &&
                 connection.status === 'ACTIVE' &&
-                configured && <AliasForm connectionId={connection.id} accounts={accounts} />}
+                configured && (
+                  <>
+                    <AliasForm connectionId={connection.id} accounts={accounts} />
+                    {previousAliases.length > 0 && (
+                      <ReconnectionForm
+                        connectionId={connection.id}
+                        version={connection.version}
+                        aliases={previousAliases}
+                      />
+                    )}
+                  </>
+                )}
             </li>
           ))}
         </ul>

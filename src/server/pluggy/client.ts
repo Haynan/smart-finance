@@ -4,6 +4,7 @@ import {
   connectorSchema,
   itemSchema,
   mockConnectionItems,
+  mockReconnectionItems,
   type CredentialSlot,
 } from '@/domain/connections';
 import type { readEnv } from '@/lib/env/schema';
@@ -52,8 +53,41 @@ function retryAfter(raw: string | null) {
 export function createPluggyClient(slot: CredentialSlot, config: ReturnType<typeof readEnv>) {
   const mock = config.PLUGGY_MODE === 'mock';
   const mockItemId = mockConnectionItems[slot];
+  const renewedItemId = mockReconnectionItems[slot];
   let key: string | null = null;
   let expiresAt = 0;
+
+  function mockAccounts(itemId: string) {
+    if (itemId !== mockItemId && itemId !== renewedItemId) throw new Error('PROVIDER_UNAVAILABLE');
+    const renewed = itemId === renewedItemId;
+    const ids =
+      slot === 'A'
+        ? renewed
+          ? ['99999999-9999-4999-8999-999999999999', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']
+          : ['33333333-3333-4333-8333-333333333333', '44444444-4444-4444-8444-444444444444']
+        : renewed
+          ? ['bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc']
+          : ['55555555-5555-4555-8555-555555555555', '66666666-6666-4666-8666-666666666666'];
+    return ids.map((id, index) =>
+      accountSchema.parse({
+        id,
+        itemId,
+        name: `${index === 0 ? 'Conta sintética' : 'Cartão sintético'} ${slot}${renewed ? (index === 0 ? ' reconectada' : ' reconectado') : ''}`,
+        type: index === 0 ? 'BANK' : 'CREDIT',
+        subtype: index === 0 ? 'CHECKING_ACCOUNT' : 'CREDIT_CARD',
+        currencyCode: 'BRL',
+        balance: index === 0 ? '950.25' : '120.95',
+        updatedAt: '2026-11-09T02:00:00Z',
+      }),
+    );
+  }
+  function mockAccount(accountId: string) {
+    const account = [...mockAccounts(mockItemId), ...mockAccounts(renewedItemId)].find(
+      (candidate) => candidate.id === accountId,
+    );
+    if (!account) throw new Error('PROVIDER_UNAVAILABLE');
+    return account;
+  }
 
   async function send(path: string, init: RequestInit = {}) {
     try {
@@ -132,7 +166,7 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
     authenticate,
     async getItem(id: string) {
       if (mock) {
-        if (id !== mockItemId) throw new Error('PROVIDER_UNAVAILABLE');
+        if (id !== mockItemId && id !== renewedItemId) throw new Error('PROVIDER_UNAVAILABLE');
         return itemSchema.parse({
           id,
           connector: { id: 10 },
@@ -156,35 +190,7 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
     },
     async listAccounts(itemId: string) {
       if (mock) {
-        if (itemId !== mockItemId) throw new Error('PROVIDER_UNAVAILABLE');
-        return [
-          {
-            id:
-              slot === 'A'
-                ? '33333333-3333-4333-8333-333333333333'
-                : '55555555-5555-4555-8555-555555555555',
-            itemId,
-            name: `Conta sintética ${slot}`,
-            type: 'BANK',
-            subtype: 'CHECKING_ACCOUNT',
-            currencyCode: 'BRL',
-            balance: '950.25',
-            updatedAt: '2026-11-09T02:00:00Z',
-          },
-          {
-            id:
-              slot === 'A'
-                ? '44444444-4444-4444-8444-444444444444'
-                : '66666666-6666-4666-8666-666666666666',
-            itemId,
-            name: `Cartão sintético ${slot}`,
-            type: 'CREDIT',
-            subtype: 'CREDIT_CARD',
-            currencyCode: 'BRL',
-            balance: '120.95',
-            updatedAt: '2026-11-09T02:00:00Z',
-          },
-        ].map((value) => accountSchema.parse(value));
+        return mockAccounts(itemId);
       }
       const page = await request(`/accounts?itemId=${encodeURIComponent(itemId)}`, accountsSchema);
       if (
@@ -201,12 +207,11 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
       z.uuid().parse(accountId);
       const cursor = transactionCursor.parse(input);
       if (mock) {
-        const account = (await this.listAccounts(mockItemId)).find(
-          (account) => account.id === accountId,
-        );
-        if (!account) throw new Error('PROVIDER_UNAVAILABLE');
+        const account = mockAccount(accountId);
+        const renewed = account.itemId === renewedItemId;
         const result = providerTransactionSchema.parse({
-          id: `mock-${slot}-${account.type}-1`,
+          id: `mock-${slot}-${account.type}${renewed ? '-renewed' : ''}-1`,
+          providerId: `synthetic-bank-${slot}-${account.type}-1`,
           accountId,
           description: `Compra sintética ${slot}`,
           amount: account.type === 'BANK' ? '-120.95' : '120.95',
@@ -216,15 +221,27 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
           date: '2026-11-09T01:00:00Z',
           updatedAt: '2026-11-09T02:00:00Z',
         });
-        const inRange =
-          (!cursor.from || result.date.slice(0, 10) >= cursor.from) &&
-          (!cursor.to || result.date.slice(0, 10) <= cursor.to);
+        const records = renewed
+          ? [
+              result,
+              {
+                ...result,
+                id: `mock-${slot}-${account.type}-purchase-2`,
+                providerId: `synthetic-bank-${slot}-${account.type}-2`,
+              },
+            ]
+          : [result];
+        const results = records.filter(
+          (entry) =>
+            (!cursor.from || entry.date.slice(0, 10) >= cursor.from) &&
+            (!cursor.to || entry.date.slice(0, 10) <= cursor.to),
+        );
         if (cursor.page !== 1) throw new Error('PROVIDER_UNAVAILABLE');
         return {
           page: 1,
-          total: inRange ? 1 : 0,
-          totalPages: inRange ? 1 : 0,
-          results: inRange ? [result] : [],
+          total: results.length,
+          totalPages: results.length ? 1 : 0,
+          results,
           nextPage: null,
         };
       }
@@ -244,10 +261,8 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
       z.uuid().parse(accountId);
       pageNumber.parse(number);
       if (mock) {
-        const account = (await this.listAccounts(mockItemId)).find(
-          (account) => account.id === accountId && account.type === 'CREDIT',
-        );
-        if (!account || number !== 1) throw new Error('PROVIDER_UNAVAILABLE');
+        const account = mockAccount(accountId);
+        if (account.type !== 'CREDIT' || number !== 1) throw new Error('PROVIDER_UNAVAILABLE');
         return {
           page: 1,
           total: 1,

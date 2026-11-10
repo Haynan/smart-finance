@@ -16,6 +16,10 @@ export const mockConnectionItems = {
   A: '11111111-1111-4111-8111-111111111111',
   B: '22222222-2222-4222-8222-222222222222',
 } as const;
+export const mockReconnectionItems = {
+  A: '77777777-7777-4777-8777-777777777777',
+  B: '88888888-8888-4888-8888-888888888888',
+} as const;
 const reason = z
   .string()
   .trim()
@@ -27,6 +31,10 @@ export const aliasFields = z.strictObject({
   accountId: z.uuid({ error: 'Selecione a conta do aplicativo.' }),
   externalAccountId: z.string().min(1, 'Selecione a conta da conexão.').max(200),
   reason,
+});
+export const reconnectFields = aliasFields.omit({ accountId: true }).extend({
+  oldAliasId: z.uuid({ error: 'Selecione a correspondência anterior.' }),
+  oldAliasVersion: z.number().int().positive(),
 });
 export const accountChoiceSchema = z.object({
   id: z.string().min(1).max(200),

@@ -226,6 +226,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"duplicate_candidates_read": {
+                  Row: {
+                    "account_id": string,"created_at": string,"first_record": Json | null,"first_transaction_id": string,"household_id": string,"id": string,"match_kind": string,"matched_value": string | null,"second_record": Json | null,"second_transaction_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"external_account_refs_read": {
                   Row: {
                     "account_id": string,"connection_id": string,"created_at": string,"external_account_id": string,"household_id": string,"id": string,"provider_snapshot": Json | null,"provider_updated_at": string | null,"updated_at": string,"valid_from": string,"valid_until": string | null,"version": number
@@ -480,6 +488,9 @@ isOneToOne: false
                            },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
+                           },
+"reconnect_external_account":
+{ Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "record_manual_entry":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json

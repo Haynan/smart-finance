@@ -57,3 +57,32 @@ export const importedBillSchema = z.object({
     financeCharges: z.array(z.unknown()).nullable(),
   }),
 });
+
+const duplicateRecordSchema = z.object({
+  id: z.uuid(),
+  description: z.string().min(1).max(1000),
+  date: civilDate,
+  direction: z.enum(['IN', 'OUT']),
+  source: z.enum(['MANUAL', 'PLUGGY']),
+  cents: cents.nullable(),
+  originalCents: signedCents.nullable(),
+  originalCurrency: z.string().regex(/^[A-Z]{3}$/),
+});
+export const duplicateCandidateSchema = z
+  .object({
+    id: z.uuid(),
+    account_id: z.uuid(),
+    first_transaction_id: z.uuid(),
+    second_transaction_id: z.uuid(),
+    match_kind: z.enum(['ATTRIBUTES', 'PROVIDER_ID', 'BANK_REFERENCE']),
+    matched_value: z.string().trim().min(1).max(200).nullable(),
+    first_record: duplicateRecordSchema,
+    second_record: duplicateRecordSchema,
+  })
+  .refine(
+    (value) =>
+      value.first_transaction_id !== value.second_transaction_id &&
+      value.first_record.id === value.first_transaction_id &&
+      value.second_record.id === value.second_transaction_id &&
+      (value.match_kind === 'ATTRIBUTES') === (value.matched_value === null),
+  );

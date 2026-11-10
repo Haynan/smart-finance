@@ -21,6 +21,29 @@ test('US-04-01: configuração aceita somente slot e item, sem credenciais no fo
     expect(connectionFields.safeParse(invalid).success).toBe(false);
 });
 
+test('US-04-03: reconexão exige o vínculo anterior e sua versão, sem trocar a conta interna', async () => {
+  const { reconnectFields } = await domain();
+  expect(reconnectFields).toBeDefined();
+  const input = {
+    connectionId: itemId,
+    oldAliasId: '33333333-3333-4333-8333-333333333333',
+    oldAliasVersion: 2,
+    externalAccountId: 'nova-referencia',
+    reason: 'Renovar correspondência sintética',
+  };
+  expect(reconnectFields.parse(input)).toEqual(input);
+  for (const invalid of [
+    { ...input, oldAliasId: '' },
+    { ...input, oldAliasVersion: 0 },
+    { ...input, oldAliasVersion: 1.5 },
+    { ...input, externalAccountId: '' },
+    { ...input, accountId: crypto.randomUUID() },
+    { ...input, mode: 'personal' },
+    { ...input, reason: 'x' },
+  ])
+    expect(reconnectFields.safeParse(invalid).success).toBe(false);
+});
+
 test('US-04-01 / CT-38: somente o titular ativo com aceite vigente administra seu slot', async () => {
   const { assertConnectionOwner } = await domain();
   const member = {

@@ -15,6 +15,39 @@ function client(mode = config) {
   return createPluggyClient('A', mode);
 }
 
+test('US-04-03: mock de reconexão muda IDs externos e preserva identidade bancária forte sem HTTP', async () => {
+  const { mockReconnectionItems } = await import('../../src/domain/connections');
+  expect(mockReconnectionItems).toBeDefined();
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  try {
+    for (const slot of ['A', 'B'] as const) {
+      const api = createPluggyClient(slot, readEnv({ PLUGGY_MODE: 'mock' }));
+      const originalId = slot === 'A' ? itemId : '22222222-2222-4222-8222-222222222222';
+      const original = await api.listAccounts(originalId);
+      const renewedItem = await api.getItem(mockReconnectionItems[slot]);
+      const renewed = await api.listAccounts(renewedItem.id);
+      expect(renewed[0].id).not.toBe(original[0].id);
+      const before = (await api.listTransactions(original[0].id, { page: 1 })).results;
+      const after = (await api.listTransactions(renewed[0].id, { page: 1 })).results;
+      expect(after).toHaveLength(2);
+      expect(before).toHaveLength(1);
+      expect(after[0].id).not.toBe(before[0].id);
+      expect(before[0].providerId).toBeTruthy();
+      expect(after[0].providerId).toBe(before[0].providerId);
+      expect(after[1].providerId).not.toBe(after[0].providerId);
+      expect(after[1].amount).toBe(after[0].amount);
+      expect(after[1].date).toBe(after[0].date);
+      expect(after[1].description).toBe(after[0].description);
+      expect((await api.listBills(renewed[1].id, 1)).results).toHaveLength(1);
+      const other = slot === 'A' ? mockReconnectionItems.B : mockReconnectionItems.A;
+      await expect(api.getItem(other)).rejects.toThrow('PROVIDER_UNAVAILABLE');
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
 test('US-04-01 / CT-58: mock ignora credenciais residuais e nunca acessa a API externa', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch');
   try {

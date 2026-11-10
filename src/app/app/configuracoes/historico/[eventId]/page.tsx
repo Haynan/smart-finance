@@ -81,6 +81,14 @@ export default async function AuditDetail({
   const alias = z
     .object({ connectionId: z.uuid(), accountId: z.uuid(), externalAccountId: z.string().min(1) })
     .safeParse(changes.after);
+  const aliasBefore = z
+    .object({
+      aliasId: z.uuid(),
+      connectionId: z.uuid(),
+      accountId: z.uuid(),
+      externalAccountId: z.string().min(1),
+    })
+    .safeParse(changes.before);
   const imported = importCountsSchema.safeParse(changes.after);
   const reversal = z
     .object({
@@ -91,7 +99,9 @@ export default async function AuditDetail({
     })
     .safeParse(changes.after);
   const catalog =
-    data.action === 'transaction.manual' || data.action === 'connection.alias'
+    data.action === 'transaction.manual' ||
+    data.action === 'connection.alias' ||
+    data.action === 'connection.reconnect'
       ? await readManualCatalog(client, membership.household_id)
       : null;
   const people =
@@ -171,6 +181,36 @@ export default async function AuditDetail({
           </dl>
         ) : (
           <p role="alert">Não foi possível ler a correspondência desta conta.</p>
+        )
+      ) : data.action === 'connection.reconnect' ? (
+        alias.success &&
+        aliasBefore.success &&
+        aliasBefore.data.accountId === alias.data.accountId ? (
+          <dl data-testid="connection-reconnect-audit">
+            <dt>Conta do aplicativo preservada</dt>
+            <dd>
+              {catalog?.accounts.find((account) => account.id === alias.data.accountId)?.name ??
+                'Conta indisponível'}
+            </dd>
+            <dt>Referência externa anterior</dt>
+            <dd>
+              <code className="break-all">{aliasBefore.data.externalAccountId}</code>
+            </dd>
+            <dt>Referência externa após reconexão</dt>
+            <dd>
+              <code className="break-all">{alias.data.externalAccountId}</code>
+            </dd>
+            <dt>Conexão anterior</dt>
+            <dd>
+              <code className="break-all">{aliasBefore.data.connectionId}</code>
+            </dd>
+            <dt>Conexão após reconexão</dt>
+            <dd>
+              <code className="break-all">{alias.data.connectionId}</code>
+            </dd>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler a reconexão desta conta.</p>
         )
       ) : data.action === 'connection.import' ? (
         imported.success ? (

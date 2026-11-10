@@ -8,6 +8,7 @@ import {
   connectionFormFields,
   aliasFields,
   mockConnectionItems,
+  mockReconnectionItems,
   type AccountChoice,
   type CredentialSlot,
   type ConnectionMode,
@@ -68,6 +69,17 @@ export function ConnectionForm({
       }}
     >
       <h3>Vincular sua conexão</h3>
+      {mode === 'mock' && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            form.setValue('itemId', mockReconnectionItems[slot], { shouldValidate: true });
+          }}
+        >
+          Usar demonstração de reconexão
+        </Button>
+      )}
       <p>Espaço {slot}. O identificador é obtido no Dashboard oficial após preparar a conexão.</p>
       {mode === 'mock' && (
         <p>

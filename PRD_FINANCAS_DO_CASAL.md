@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00–03 integradas (PRs #1–4); continuidade das sprints restantes autorizada em 09/11/2026, a partir da Sprint 04. Cada sprint exige revisão Astra e CI antes da integração. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00–03 integradas (PRs #1–4); continuidade das sprints restantes autorizada em 09/11/2026, a partir da Sprint 04. Desde 10/11/2026, o agente principal orquestra e revisa as implementações dos subagentes; cada sprint exige revisão completa e CI antes da integração. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -40,7 +40,7 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo atual:** o proprietário autorizou em 09/11/2026 **concluir o restante das sprints**, retomando a Sprint 04 no repositório `Haynan/smart-finance`, com as mesmas orientações: TDD/Ponytail full, revisão independente e PR/CI/merge por sprint. Antes de cada PR, congelar o candidato e aguardar aprovação de subagente read-only GPT-6 Astra em esforço extra alto (`xhigh`); corrigir os achados antes de integrar. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+**Escopo atual:** o proprietário autorizou em 09/11/2026 **concluir o restante das sprints**, retomando a Sprint 04 no repositório `Haynan/smart-finance`, com TDD/Ponytail full e PR/CI/merge por sprint. Em 10/11/2026, autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes de cada PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -484,7 +484,7 @@ Para este aplicativo de uso pessoal, validar os fluxos alterados em 360×800 e 1
 
 **Decisão do proprietário em 06/11/2026:** não usar Narrador, NVDA ou outro leitor de tela durante o desenvolvimento, salvo nova solicitação explícita. Testes de leitura por tecnologia assistiva e certificação WCAG não fazem parte do aceite deste sistema pessoal. Preservar a usabilidade básica e os testes já úteis, sem adicionar infraestrutura de acessibilidade sem demanda. Testes não executados permanecem identificados como tal; a retirada desse requisito não significa aprovação fictícia de leitura.
 
-O Codex deve aproveitar os testes locais e usar Computador quando útil. QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Esta simplificação não reduz a exatidão monetária, o isolamento das contas, a proteção de segredos ou a exigência de TDD e revisão Astra por sprint.
+O Codex deve aproveitar os testes locais e usar Computador quando útil. QA rotineiro não cria um gate de intervenção manual; solicitar ação do proprietário somente para dependências que efetivamente a exijam, como chaves, consentimentos ou configuração externa. Esta simplificação não reduz a exatidão monetária, o isolamento das contas, a proteção de segredos ou a exigência de TDD e revisão pelo agente principal por sprint, conforme o fluxo de orquestração autorizado.
 
 ---
 
@@ -1535,15 +1535,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-04-03 — Identidade externa e atualizações
 
-- [ ] **Entregar a história:** Como integrante, quero conservar minhas classificações após cada sincronização.
+- [x] **Entregar a história:** Como integrante, quero conservar minhas classificações após cada sincronização.
 
 **Depende de:** US-04-02, US-03-03. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Repetir páginas, alterar descrição/ID e simular duas compras iguais.
-- [ ] Implementar upsert por identidade forte, aliases e candidatos heurísticos não destrutivos.
-- [ ] Preservar componentes e shares; colocar mudanças financeiras conciliadas em revisão.
-- [ ] Criar caminho de reconexão com correspondência de conta interna e histórico intacto.
-- [ ] **GREEN/REFACTOR:** executar CT-15, CT-17, CT-52, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Repetir páginas, alterar descrição/ID e simular duas compras iguais.
+- [x] Implementar upsert por identidade forte, aliases e candidatos heurísticos não destrutivos.
+- [x] Preservar componentes e shares; colocar mudanças financeiras conciliadas em revisão.
+- [x] Criar caminho de reconexão com correspondência de conta interna e histórico intacto.
+- [x] **GREEN/REFACTOR:** executar CT-15, CT-17, CT-52, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Repetição não duplica; coincidência data/valor não elimina compras; reconexão não reinicia histórico.
 
