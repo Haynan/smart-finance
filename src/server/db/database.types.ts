@@ -416,6 +416,14 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"review_transactions_read": {
+                  Row: {
+                    "account_id": string,"account_name": string,"account_type": string,"category_id": string | null,"cents": string | null,"civil_date": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"currency": string,"date_semantic": string,"description": string,"direction": string,"economic_type": string,"has_obligation": boolean | null,"household_id": string,"id": string,"import_undone_at": string | null,"needs_review": boolean | null,"obligation_id": string | null,"obligation_version": number | null,"operational_member_id": string | null,"original_cents": string | null,"original_currency": string | null,"owner_id": string | null,"ownership": string,"payer_id": string | null,"period": string | null,"reported_by": string,"responsibility": string | null,"review_state": string,"reviewed_at": string | null,"reviewed_by": string | null,"source": string,"source_date_raw": string,"source_instant": string | null,"status": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"settlement_balances_read": {
                   Row: {
                     "confirmed": string | null,"household_id": string,"member_id": string,"provisional": string | null
@@ -498,6 +506,9 @@ isOneToOne: false
 "claim_sync_job":
 { Args: { "p_job_id"?: string,"p_mode": string }; Returns: Json
                            },
+"classify_transactions":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "commit_file_import_batch":
 { Args: { "p_actor_user_id": string,"p_approved": Json,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
@@ -542,6 +553,9 @@ isOneToOne: false
                            },
 "preview_payment_reversal":
 { Args: { "p_date": string,"p_id": string,"p_version": number }; Returns: Json
+                           },
+"preview_transaction_classification":
+{ Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_undo_file_import":
 { Args: { "p_actor_user_id": string,"p_batch_id": string,"p_session_aal": string }; Returns: Json

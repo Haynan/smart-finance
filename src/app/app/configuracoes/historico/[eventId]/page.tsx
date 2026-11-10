@@ -23,6 +23,7 @@ import { openingSchema } from '@/domain/money/opening';
 import { OpeningSummary } from '@/components/opening-summary';
 import { connectionFields, connectionModeLabels } from '@/domain/connections';
 import { importCountsSchema } from '@/domain/imports';
+import { ReviewAudit } from '@/app/app/lancamentos/review-summary';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -119,6 +120,7 @@ export default async function AuditDetail({
     .safeParse(changes.after);
   const catalog =
     data.action === 'transaction.manual' ||
+    data.action === 'transaction.classify' ||
     data.action === 'connection.alias' ||
     data.action === 'connection.reconnect' ||
     data.action === 'import.file' ||
@@ -163,6 +165,8 @@ export default async function AuditDetail({
           <dt>Nome depois da alteração</dt>
           <dd>{name(changes.after)}</dd>
         </dl>
+      ) : data.action === 'transaction.classify' ? (
+        <ReviewAudit changes={data.changes} catalog={catalog} shell="" />
       ) : data.action === 'sharing.accept' ? (
         <p>O integrante confirmou a política de compartilhamento da família.</p>
       ) : data.action === 'connection.register' ? (

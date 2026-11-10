@@ -2,12 +2,9 @@
 import { PrivateLink as Link } from '@/components/private-link';
 import { DataTable } from './data-table';
 import type { Tables } from '@/server/db/database.types';
-import { auditActions } from '@/domain/audit';
+import { auditLabel } from '@/domain/audit';
 
 type Event = Pick<Tables<'audit_events'>, 'id' | 'action' | 'reason' | 'created_at' | 'reverses'>;
-export function auditLabel(action: string) {
-  return Object.hasOwn(auditActions, action) ? auditActions[action] : 'Alteração registrada';
-}
 function when(date: string) {
   return new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',

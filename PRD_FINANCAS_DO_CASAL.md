@@ -1601,17 +1601,19 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-05-01 — Fila de revisão e detalhe completo
 
-- [ ] **Entregar a história:** Como integrante, quero classificar os novos movimentos de forma rápida e segura.
+- [x] **Entregar a história:** Como integrante, quero classificar os novos movimentos de forma rápida e segura.
 
 **Depende de:** US-04-03, US-02-03. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar filtros, paginação, seleção em lote e edição concorrente.
-- [ ] Criar lista de lançamentos com status bancário, revisão, responsável e origem separados.
-- [ ] Criar detalhe com original preservado, componentes, shares, vínculos, histórico e pendências.
-- [ ] Adicionar ações em lote somente para os registros selecionados e com prévia.
-- [ ] **GREEN/REFACTOR:** executar CT-17, CT-42, CT-44; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar filtros, paginação, seleção em lote e edição concorrente.
+- [x] Criar lista de lançamentos com status bancário, revisão, responsável e origem separados.
+- [x] Criar detalhe com original preservado, componentes, shares, vínculos, histórico e pendências.
+- [x] Adicionar ações em lote somente para os registros selecionados e com prévia.
+- [x] **GREEN/REFACTOR:** executar CT-17, CT-42, CT-44; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Voltar preserva filtros; uma classificação concluída continua após sync; conflito não sobrescreve edição.
+
+**Validada:** `pnpm verify` 98363 exit 0, com 292 Vitest, 991 pgTAP e 37 E2E Chromium; revisão e QA desktop/mobile do principal, incluindo conflito, privacidade e ausência de gravação financeira durante QA. Evidências RED/GREEN e limitações em `docs/VALIDACAO.md`.
 
 #### US-05-02 — Regras locais de classificação
 
