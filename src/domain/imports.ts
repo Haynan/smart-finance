@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { civilDate } from './dates/civil';
+import { statementOptionsSchema, statementRowSchema } from './statement-import';
 
 const page = z.number().int().min(1).max(100000);
 export const afterCursorSchema = z
@@ -9,6 +10,12 @@ export const afterCursorSchema = z
   .regex(/^\P{Cc}+$/u);
 const cents = z.string().regex(/^(0|[1-9]\d{0,14})$/);
 const signedCents = z.string().regex(/^(0|-?[1-9]\d{0,14})$/);
+export const importSourceLabels: Record<string, string> = {
+  MANUAL: 'Relato manual',
+  PLUGGY: 'Integração bancária',
+  CSV: 'Arquivo CSV',
+  OFX: 'Arquivo OFX',
+};
 export const importBatchSchema = z
   .strictObject({
     connectionId: z.uuid(),
@@ -75,7 +82,7 @@ const duplicateRecordSchema = z.object({
   description: z.string().min(1).max(1000),
   date: civilDate,
   direction: z.enum(['IN', 'OUT']),
-  source: z.enum(['MANUAL', 'PLUGGY']),
+  source: z.enum(['MANUAL', 'PLUGGY', 'CSV', 'OFX']),
   cents: cents.nullable(),
   originalCents: signedCents.nullable(),
   originalCurrency: z.string().regex(/^[A-Z]{3}$/),
@@ -98,3 +105,52 @@ export const duplicateCandidateSchema = z
       value.second_record.id === value.second_transaction_id &&
       (value.match_kind === 'ATTRIBUTES') === (value.matched_value === null),
   );
+
+export const importBatchReadSchema = z.object({
+  id: z.uuid(),
+  household_id: z.uuid(),
+  account_id: z.uuid(),
+  format: z.enum(['CSV', 'OFX']),
+  file_hash: z.string().regex(/^[a-f0-9]{64}$/),
+  mapping_hash: z.string().regex(/^[a-f0-9]{64}$/),
+  file_bytes: z.number().int().positive(),
+  total_rows: z.number().int().min(1).max(10000),
+  next_ordinal: z.number().int().min(1).max(10001),
+  source_account_reference: z.string().nullable(),
+  source_account_type: z.enum(['BANK', 'CREDIT_CARD']).nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  options: statementOptionsSchema,
+  state: z.enum(['APPLYING', 'COMPLETE', 'UNDONE']),
+  inserted: z.number().int().nonnegative(),
+  unchanged: z.number().int().nonnegative(),
+  review: z.number().int().nonnegative(),
+  candidates: z.number().int().nonnegative(),
+  version: z.number().int().positive(),
+  created_by: z.uuid(),
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }),
+  undone_at: z.iso.datetime({ offset: true }).nullable(),
+});
+export type ImportBatchRecord = z.infer<typeof importBatchReadSchema>;
+export const importRowReadSchema = z.object({
+  id: z.uuid(),
+  household_id: z.uuid(),
+  batch_id: z.uuid(),
+  ordinal: z.number().int().positive(),
+  transaction_id: z.uuid(),
+  external_id: z.string().nullable(),
+  outcome: z.enum(['INSERTED', 'UNCHANGED', 'REVIEW']),
+  data: statementRowSchema,
+  canonical: z.object({
+    description: z.string(),
+    civilDate,
+    cents: cents.nullable(),
+    originalCents: signedCents.nullable(),
+    originalCurrency: z.string().nullable(),
+    direction: z.enum(['IN', 'OUT']),
+    status: z.enum(['PENDING', 'POSTED']),
+    version: z.number().int().positive(),
+  }),
+  import_undone_at: z.iso.datetime({ offset: true }).nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+});

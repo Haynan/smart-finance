@@ -17,6 +17,7 @@ export default defineConfig({
         'src/server/auth/policy.ts',
         'src/server/commands/result.ts',
         'src/server/pluggy/**/*.ts',
+        'src/server/imports/**/*.ts',
       ],
       reporter: ['text', 'json-summary', 'html'],
       thresholds: {

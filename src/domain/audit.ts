@@ -21,6 +21,8 @@ export const auditActions: Readonly<Record<string, string>> = {
   'connection.pause': 'Conexão pausada no aplicativo',
   'connection.verify': 'Autorização da conexão verificada',
   'connection.resume': 'Conexão retomada no aplicativo',
+  'import.file': 'Extrato importado de arquivo',
+  'undo.file': 'Importação de arquivo desfeita',
 };
 export function auditQuery(input: Search) {
   const page =

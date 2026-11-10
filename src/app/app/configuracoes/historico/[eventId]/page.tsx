@@ -41,7 +41,7 @@ export default async function AuditDetail({
   if (!z.uuid().safeParse(eventId).success) notFound();
   const { data, error } = await client
     .from('audit_events')
-    .select('action,changes,reason,created_at,reverses')
+    .select('action,entity_id,changes,reason,created_at,reverses')
     .eq('household_id', membership.household_id)
     .eq('id', eventId)
     .maybeSingle();
@@ -90,6 +90,17 @@ export default async function AuditDetail({
     })
     .safeParse(changes.before);
   const imported = importCountsSchema.safeParse(changes.after);
+  const fileStateSchema = z.object({
+    state: z.enum(['APPLYING', 'COMPLETE', 'UNDONE']),
+    nextOrdinal: z.number().int().positive(),
+    inserted: z.number().int().nonnegative(),
+    unchanged: z.number().int().nonnegative(),
+    review: z.number().int().nonnegative(),
+    candidates: z.number().int().nonnegative(),
+  });
+  const fileImport = z
+    .object({ accountId: z.uuid(), format: z.enum(['CSV', 'OFX']), after: fileStateSchema })
+    .safeParse(changes);
   const connectionStateSchema = z.object({
     status: z.enum(['ACTIVE', 'PAUSED']),
     consentExpiresAt: z.iso.datetime({ offset: true }).nullable().optional(),
@@ -109,7 +120,9 @@ export default async function AuditDetail({
   const catalog =
     data.action === 'transaction.manual' ||
     data.action === 'connection.alias' ||
-    data.action === 'connection.reconnect'
+    data.action === 'connection.reconnect' ||
+    data.action === 'import.file' ||
+    data.action === 'undo.file'
       ? await readManualCatalog(client, membership.household_id)
       : null;
   const people =
@@ -261,6 +274,42 @@ export default async function AuditDetail({
           </dl>
         ) : (
           <p role="alert">Não foi possível ler a reconexão desta conta.</p>
+        )
+      ) : data.action === 'import.file' || data.action === 'undo.file' ? (
+        fileImport.success ? (
+          <div data-testid="file-import-audit">
+            <p>
+              Conta:{' '}
+              {catalog?.accounts.find((account) => account.id === fileImport.data.accountId)
+                ?.name ?? 'Conta indisponível'}{' '}
+              · origem {fileImport.data.format}.
+            </p>
+            <p>
+              Situação após a alteração:{' '}
+              {
+                { APPLYING: 'Em andamento', COMPLETE: 'Concluída', UNDONE: 'Desfeita' }[
+                  fileImport.data.after.state
+                ]
+              }
+              .
+            </p>
+            <p>
+              {fileImport.data.after.inserted} novos, {fileImport.data.after.unchanged} já
+              conhecidos, {fileImport.data.after.review} em revisão e{' '}
+              {fileImport.data.after.candidates} possíveis coincidências.
+            </p>
+            <p>
+              Registros anteriores e histórico de origem foram preservados. Importar não confirma
+              pagamentos nem altera o saldo informado.
+            </p>
+            {z.uuid().safeParse(data.entity_id).success && (
+              <Link className="action-link" href={`/app/importacoes/${data.entity_id}`}>
+                Ver resumo da importação
+              </Link>
+            )}
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler o registro desta importação de arquivo.</p>
         )
       ) : data.action === 'connection.import' ? (
         imported.success ? (

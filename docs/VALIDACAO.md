@@ -459,3 +459,50 @@ Banco, build, E2E, QA e verify final desta história ainda pendentes neste check
 **QA final do principal na build otimizada:** 1440×900/360×800 sem overflow; Tab motivo → verificar → pausar, botões de 48 px, foco inicial da confirmação e retorno ao cancelar. No mobile corrigido, botão focado bottom **431,90625**, barra **719**, hit-test central correto. Ocultação por Enter persistiu após recarga. Registros financeiros, saldos/versões das contas e conexão idênticos antes/depois, zero erros JS. Capturas inspecionadas inline, nenhum arquivo de mídia criado. Navegador, MFA da fixture A e servidor próprios encerrados. Nenhum leitor de tela usado.
 
 CT-20/52 comprovados localmente, incluindo mesmo item renovado e a reconexão anterior com outro item. US-04-05 concluída; próxima US-04-06. Smoke/consentimento externo **NOT_RUN**; Sprint 04 ainda aberta, sem push/PR ou produção.
+
+### Pluggy Doctor — candidato 1d77fa4, revisão do principal
+
+> ⚠️ **Diagnóstico em modo degradado (sem MCP).** O MCP da Pluggy não está conectado neste cliente. A revisão consultou a documentação pública oficial via web; pontos sem prova externa permanecem não verificados. O índice atual informa o MCP em `https://mcp.pluggy.ai/mcp`.
+
+**❌ Problemas encontrados:** nenhum bloqueio de código pendente no escopo local revisado. Replay, classificação de erros, prazo int32 e foco mobile foram corrigidos e passaram nos gates acima.
+
+**⚠️ Atenção:** este parecer não comprova configuração da conta Pluggy, entrega externa ou cobertura do sandbox. PRE-25–27/GS continuam pendentes; não há veredito de produção.
+
+**✅ Implementado corretamente:**
+
+- Credenciais só no servidor; POST `/auth`, API Key temporária reutilizada pelas chamadas do cliente e nenhum segredo no DTO/browser/banco. Conferidos `src/server/pluggy/client.ts` (autenticação), `budget.ts`, `.env.example`, ingresso de actions e scanner dos bundles. [Autenticação oficial](https://docs.pluggy.ai/en/docs/authentication).
+- Handler valida segredo, aplicação esperada e formato limitado; persiste receipt antes do ACK e processa depois. Evento é sinal, sem mutação financeira baseada em dados do payload. Conferidos route webhook, `domain/sync.ts`, helper `server/pluggy/sync.ts` e SQL 014. [Verificação e eventos](https://docs.pluggy.ai/en/docs/developer-tools/webhooks-ref), [checklist de sincronização](https://docs.pluggy.ai/en/docs/integration-checklist/webhooks-sync).
+- Worker lê o item atual antes dos produtos; consentimento vencido, login/MFA e produto sem `isUpdated` bloqueiam leitura. PARTIAL_SUCCESS permite apenas produto declarado atualizado. Erros não removem histórico ou inventam saldo zero. [Erros e validações](https://docs.pluggy.ai/en/docs/connections/errors-validations), [consentimento](https://docs.pluggy.ai/en/docs/connections/consents).
+- Cursores V2, deltas por IDs e criação desde data usam parâmetros da OpenAPI oficial; exclusão na origem gera sinal de revisão, sem apagar pagamento. Conferidos `/auth`, `/items/{id}`, `/accounts`, `/v2/transactions` e `/bills` no [OpenAPI atual](https://docs.pluggy.ai/openapi/pluggy-api.json).
+- Recuperação diária e botão leem dados disponíveis; nenhum PATCH periódico de item. Quota é guardrail local, e 429 conserva o prazo válido e cooldown. [Ciclo do item](https://docs.pluggy.ai/en/docs/connections/item-lifecycle), [limites de leitura](https://docs.pluggy.ai/en/docs/reference/rate-limits), [caminho pessoal futuro](https://docs.pluggy.ai/en/docs/guides/meu-pluggy-personal-use).
+- Separação mock/sandbox/personal conferida no servidor e no banco, com `isSandbox` verificado e titular/slot/aceite revalidados. Sandbox usa os mesmos endpoints com conectores próprios; não existe promoção de identidade sintética para pessoal. [Ambientes oficiais](https://docs.pluggy.ai/en/docs/connect-widget/environments).
+
+**➖ Não avaliado:** widget/Connect Token/clientUserId não se aplicam ao produto, cuja autorização é fora do aplicativo. Cadastro de webhooks com headers privados, entrega HTTPS e smoke externo dependem de GS e alvo autorizado; código local não os comprova. Conferidos o [checklist oficial](https://docs.pluggy.ai/en/docs/integration-checklist/overview) e o caminho pessoal, sem alterar planos/contas.
+
+**Veredito:** aprovado para continuidade e integração **sintética local** do candidato revisado. Produção, dados pessoais e GS não aprovados. A revisão final da Sprint 04 ainda deve conferir os efeitos compartilhados da US-04-06 e o CI.
+
+## US-04-06 — implementação e revisão do principal
+
+Frentes exclusivas: parser/schemas/actions/pacotes; SQL 016/único escritor do banco e testes 150/151; interface/auditoria/navegação. Tipos gerados pelo principal após liberação da stack. Sem escrita concorrente no banco, sem extratos reais e sem credenciais externas.
+
+**TDD dos autores:** domínio e parser começaram em módulo ausente; novas provas reproduziram conta OFX incompatível, replay barrado pela versão de conta, NUL, prévia antiga e erro por registro/campo. API/parser **22/22**, typecheck/lint/formato aprovados; parser **98,31% linhas / 90,55% branches**, incluído na cobertura sem reduzir os thresholds. Interface teve RED de fontes/DTO/componentes e do botão de revisar novamente; GREEN **23/23**, incluindo retry do segundo bloco, checkpoint 201, cancelamento e privacidade com File retido em memória. Dois E2E escritos, ainda não executados neste checkpoint.
+
+**SQL do autor:** migração 016 reconstruída a frio, **882 pgTAP/24 arquivos**, sendo **59 + 29** novos. Provas de 200+1, erro tardio atômico, candidaturas surgidas após aprovação, FITID por conta, moeda da linha, tipo da origem, replay após mudança de versão, RLS/AAL2 e undo. O histórico de pagamento usado pela fixture é preparado no teste; sua reversão ocorre pelo RPC real, e as FKs/contribuições/alocações permanecem idênticas após o undo. Novas origens desfeitas não podem ser usadas para vínculo/pagamento. Migrações 013–015 intactas e fixtures revertidas.
+
+**Reexecução do principal:** parser/domínio **14/14** (`7b34eb`), actions **8/8** (`10162c`), interface/fontes/auditoria **23/23** (`881092`). Mutação temporária transformando date-only OFX em meia-noite UTC causou **uma falha/12**, expondo o deslocamento indevido para o dia anterior. Fonte restaurada em `finally`, SHA-256 idêntico; **12/12 GREEN** (`112fe3`).
+
+Revisão encaminhou e conferiu correções de tipo BANK/CARD, moeda por transação, obrigatoriedade FITID, recuperação sem perder arquivo e idempotência antes da versão na escrita. Gate integrado, QA e aceite final ainda pendentes; nenhum checkbox da história foi fechado neste checkpoint.
+
+**Integração e correções finais:** `verify` 55798 passou tipos, 238 Vitest, 882 SQL, build/probes e 34/35 E2E; o CSV completou 201 registros, mas a expectativa de navegação falhou. A instrumentação do principal observou dois POSTs e GET do resumo bem-sucedidos em outra execução, sem erros JS. O teste unitário adicional comprovou que publicar o estado terminal removia a confirmação antes de seu recibo encerrar; a ordem foi corrigida para navegar antes de desmontá-la, sem timers/refresh. QA também reproduziu uma descrição de 425 caracteres estourando a tela: **3179 px em viewport 360**. O E2E RED 88018 confirmou a falha; quebra de texto no item compartilhado corrigiu cabeçalho e origem. Nova build e jornada CSV **3/3 GREEN**, sessão 64651, incluindo cancelamento, dois blocos, reimportação, privacidade, undo e preservação de 201 linhas de origem.
+
+**`pnpm verify` final do principal, sessão 65997, exit 0:** **10 bootstrap, 238 Vitest/53 arquivos, 882 pgTAP/24 arquivos, três probes, 35 E2E Chromium**. Lint, formato, tipos, build e **36 bundles cliente** sem segredo aprovados. Cobertura global **98,03% linhas / 92,52% branches**; parser **98,31% / 90,55%**; dinheiro/datas conservam 100%. Audit: uma moderada dev-only conhecida, nenhuma alta/crítica. `pnpm test:sync-concurrency` repetido no candidato completo, **exit 0** (`99f338`), três corridas e fixture removida.
+
+**QA final do principal:** histórico e prévia em 1440×900/360×800, largura exata do viewport, inclusive URL longa tratada como texto. Tab → confirmação → foco no título → cancelar → foco no acionador. Ocultar remove a prévia, revelar conserva o arquivo em memória e recarregar mantém a preferência de privacidade. Registros/versões financeiros e saldos/versões de contas idênticos antes/depois; zero erros JS e zero requisições externas. Apenas prévias/cancelamentos na conferência final. O lote de diagnóstico anterior foi desfeito pela interface, preservando sua origem. Capturas inspecionadas inline; browser, MFA e servidor próprios encerrados, nenhum leitor de tela usado.
+
+CT-14/15/16/41/49 aprovados no escopo sintético; US-04-06 concluída. Variantes OFX sem fixture, múltiplas statements, timestamps sem offset e correções automáticas são recusadas com explicação, conforme §8.8. Nenhuma conexão ou extrato pessoal utilizado.
+
+### Revisão final da Sprint 04 — principal
+
+**APPROVED para PR/CI/merge no escopo sintético local.** Revisão do range desde `e73aa5d`, critérios de todas as histórias, fronteiras, chamadores, fixtures e configurações. Os autores implementaram frentes exclusivas; o principal refez as provas integradas, experimentos e QA. Comparação textual confirmou que `private.plan_payment` preserva integralmente o motor anterior, acrescentando somente a guarda da origem desfeita (`d6c5d2`). Migrações 013–015 não foram reescritas pela US-04-06. Nenhum threshold, teste obrigatório ou timeout foi reduzido; Chromium permanece o único navegador.
+
+Pluggy Doctor revalidado com os efeitos compartilhados da US-04-06 e as regressões Pluggy dentro do verify final. Permanece aprovado para integração sintética local; configuração/entrega HTTPS, API sandbox real, Google real e gates GS/G1/G2 continuam sem prova ou autorização próprias. Nenhuma produção aprovada. PR/CI/merge e conferência da árvore pós-merge ainda serão executados antes de encerrar o objetivo; nenhuma Sprint 05 iniciada.

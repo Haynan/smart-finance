@@ -64,6 +64,9 @@ export default async function Transactions({
       <Link className="action-link" href={`/app/configuracoes/conexoes?${shell}`}>
         Histórico das conexões
       </Link>
+      <Link className="action-link" href={`/app/importacoes?${shell}`}>
+        Importar extrato sintético
+      </Link>
       {records.error || records.count === null || !rows || rows.some((row) => !row.success) ? (
         <CollectionState state="error" />
       ) : !rows.length ? (

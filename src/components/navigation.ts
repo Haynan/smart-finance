@@ -2,6 +2,7 @@ export const navigation = [
   { slug: '', href: '/app', label: 'Visão geral', mobile: 'Início' },
   { slug: 'lancamentos', href: '/app/lancamentos', label: 'Lançamentos', mobile: 'Lançamentos' },
   { slug: 'contas', href: '/app/contas', label: 'Contas e cartões' },
+  { slug: 'importacoes', href: '/app/importacoes', label: 'Importações de extratos' },
   {
     slug: 'compromissos',
     href: '/app/compromissos',

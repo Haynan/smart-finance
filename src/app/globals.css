@@ -339,6 +339,9 @@ img {
   border-top: 1px solid var(--border);
   padding-top: 16px;
 }
+.purchase-list li {
+  overflow-wrap: anywhere;
+}
 .income-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));

@@ -248,6 +248,28 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"import_batches_read": {
+                  Row: {
+                    "account_id": string,"candidates": number,"created_at": string,"created_by": string,"currency": string,"file_bytes": number,"file_hash": string,"format": string,"household_id": string,"id": string,"inserted": number,"mapping_hash": string,"next_ordinal": number,"options": NonNullable<Json>,"review": number,"source_account_reference": string | null,"source_account_type": string | null,"state": string,"total_rows": number,"unchanged": number,"undone_at": string | null,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "account_id"?: string | null,"candidates"?: number | null,"created_at"?: string | null,"created_by"?: string | null,"currency"?: string | null,"file_bytes"?: number | null,"file_hash"?: string | null,"format"?: string | null,"household_id"?: string | null,"id"?: string | null,"inserted"?: number | null,"mapping_hash"?: string | null,"next_ordinal"?: number | null,"options"?: Json | null,"review"?: number | null,"source_account_reference"?: string | null,"source_account_type"?: string | null,"state"?: string | null,"total_rows"?: number | null,"unchanged"?: number | null,"undone_at"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "account_id"?: string | null,"candidates"?: number | null,"created_at"?: string | null,"created_by"?: string | null,"currency"?: string | null,"file_bytes"?: number | null,"file_hash"?: string | null,"format"?: string | null,"household_id"?: string | null,"id"?: string | null,"inserted"?: number | null,"mapping_hash"?: string | null,"next_ordinal"?: number | null,"options"?: Json | null,"review"?: number | null,"source_account_reference"?: string | null,"source_account_type"?: string | null,"state"?: string | null,"total_rows"?: number | null,"unchanged"?: number | null,"undone_at"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"import_rows_read": {
+                  Row: {
+                    "batch_id": string,"canonical": Json | null,"created_at": string,"data": NonNullable<Json>,"external_id": string | null,"household_id": string,"id": string,"import_undone_at": string | null,"ordinal": number,"outcome": string,"transaction_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"imported_bills_read": {
                   Row: {
                     "account_id": string,"account_ref_id": string,"connection_id": string,"data": NonNullable<Json>,"external_id": string,"household_id": string,"id": string,"last_seen_at": string
@@ -452,14 +474,14 @@ isOneToOne: false
                   ]
                 },"transactions_read": {
                   Row: {
-                    "account_id": string,"category_id": string | null,"cents": string | null,"civil_date": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"currency": string,"date_semantic": string,"description": string,"direction": string,"economic_type": string,"household_id": string,"id": string,"operational_member_id": string | null,"payer_id": string | null,"period": string | null,"reported_by": string,"source": string,"source_date_raw": string,"status": string,"updated_at": string,"version": number
+                    "account_id": string,"category_id": string | null,"cents": string | null,"civil_date": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"currency": string,"date_semantic": string,"description": string,"direction": string,"economic_type": string,"household_id": string,"id": string,"import_undone_at": string | null,"operational_member_id": string | null,"payer_id": string | null,"period": string | null,"reported_by": string,"source": string,"source_date_raw": string,"status": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                           "account_id"?: string | null,"category_id"?: string | null,"cents"?: never,"civil_date"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"currency"?: string | null,"date_semantic"?: string | null,"description"?: string | null,"direction"?: string | null,"economic_type"?: string | null,"household_id"?: string | null,"id"?: string | null,"operational_member_id"?: string | null,"payer_id"?: string | null,"period"?: string | null,"reported_by"?: string | null,"source"?: string | null,"source_date_raw"?: string | null,"status"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                           "account_id"?: string | null,"category_id"?: string | null,"cents"?: never,"civil_date"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"currency"?: string | null,"date_semantic"?: string | null,"description"?: string | null,"direction"?: string | null,"economic_type"?: string | null,"household_id"?: string | null,"id"?: string | null,"import_undone_at"?: string | null,"operational_member_id"?: string | null,"payer_id"?: string | null,"period"?: string | null,"reported_by"?: string | null,"source"?: string | null,"source_date_raw"?: string | null,"status"?: string | null,"updated_at"?: string | null,"version"?: number | null
                          }
                         Update: {
-                           "account_id"?: string | null,"category_id"?: string | null,"cents"?: never,"civil_date"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"currency"?: string | null,"date_semantic"?: string | null,"description"?: string | null,"direction"?: string | null,"economic_type"?: string | null,"household_id"?: string | null,"id"?: string | null,"operational_member_id"?: string | null,"payer_id"?: string | null,"period"?: string | null,"reported_by"?: string | null,"source"?: string | null,"source_date_raw"?: string | null,"status"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                           "account_id"?: string | null,"category_id"?: string | null,"cents"?: never,"civil_date"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"currency"?: string | null,"date_semantic"?: string | null,"description"?: string | null,"direction"?: string | null,"economic_type"?: string | null,"household_id"?: string | null,"id"?: string | null,"import_undone_at"?: string | null,"operational_member_id"?: string | null,"payer_id"?: string | null,"period"?: string | null,"reported_by"?: string | null,"source"?: string | null,"source_date_raw"?: string | null,"status"?: string | null,"updated_at"?: string | null,"version"?: number | null
                          }
                         Relationships: [
 
@@ -475,6 +497,9 @@ isOneToOne: false
                            },
 "claim_sync_job":
 { Args: { "p_job_id"?: string,"p_mode": string }; Returns: Json
+                           },
+"commit_file_import_batch":
+{ Args: { "p_actor_user_id": string,"p_approved": Json,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "commit_sync_batch":
 { Args: { "p_done": boolean,"p_job_id": string,"p_key": string,"p_lease_token": string,"p_next_cursor": Json,"p_payload": Json,"p_task_id": string,"p_version": number }; Returns: Json
@@ -509,11 +534,17 @@ isOneToOne: false
 "preview_commitment":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"preview_file_import_batch":
+{ Args: { "p_actor_user_id": string,"p_payload": Json,"p_session_aal": string }; Returns: Json
+                           },
 "preview_payment":
 { Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_payment_reversal":
 { Args: { "p_date": string,"p_id": string,"p_version": number }; Returns: Json
+                           },
+"preview_undo_file_import":
+{ Args: { "p_actor_user_id": string,"p_batch_id": string,"p_session_aal": string }; Returns: Json
                            },
 "propose_opening_balance":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
@@ -568,6 +599,9 @@ isOneToOne: false
                            },
 "set_income_period":
 { Args: { "p_cents": string,"p_confirmed"?: boolean,"p_key": string,"p_member": string,"p_period": string,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"undo_file_import":
+{ Args: { "p_actor_user_id": string,"p_approved": Json,"p_batch_id": string,"p_key": string,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "update_household_name":
 { Args: { "p_key": string,"p_name": string,"p_reason": string,"p_reverses"?: string,"p_version": number }; Returns: Json

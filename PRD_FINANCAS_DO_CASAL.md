@@ -836,7 +836,7 @@ CSV: aceitar UTF-8 e Windows-1252, vírgula e ponto e vírgula, aspas e quebras 
 
 OFX: aceitar formatos suportados e testados por ofx-js, ler FITID, conta, moeda e datas; validar arquivo, tamanho e estrutura antes de gravar. Não prometer importar toda variação de banco sem fixture. Rejeitar formatos não suportados com explicação e não executar entidades/recursos externos. [S35]
 
-Limite inicial: 2 MB por extrato, 10.000 linhas, lote de gravação de 200. Limites são guardrails do produto. Arquivo acima do limite deve orientar segmentação, não travar a função. Importação não pode chamar URLs contidas no arquivo.
+Limite inicial: 2 MiB (2.097.152 bytes) por extrato, 10.000 linhas, lote de gravação de 200. Limites são guardrails do produto. Arquivo acima do limite deve orientar segmentação, não travar a função. Importação não pode chamar URLs contidas no arquivo.
 
 Criar lançamento manual exige conta, data, direção, valor, descrição e tipo econômico. Registro manual que representa despesa já recorrente pode ser vinculado antes de gravar; não duplicar obrigação. Mesclar movimento importado posterior preserva a classificação manual, após conferência.
 
@@ -1577,15 +1577,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-04-06 — Importação OFX e CSV
 
-- [ ] **Entregar a história:** Como integrante, quero importar extratos quando a conexão não estiver disponível.
+- [x] **Entregar a história:** Como integrante, quero importar extratos quando a conexão não estiver disponível.
 
 **Depende de:** US-04-03, US-02-02. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Criar fixtures OFX/CSV com aspas, encoding, FITID, repetição, sobreposição e arquivo inválido.
-- [ ] Implementar parsing, mapeamento, prévia, limites e aprovação em lote.
-- [ ] Preservar linhas legítimas repetidas e mostrar ambiguidades; não baixar conteúdo de URLs do arquivo.
-- [ ] Implementar undo de lote sem vínculos; lote já usado em conciliação exige desfazer dependências primeiro.
-- [ ] **GREEN/REFACTOR:** executar CT-14, CT-15, CT-16, CT-41, CT-49; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Criar fixtures OFX/CSV com aspas, encoding, FITID, repetição, sobreposição e arquivo inválido.
+- [x] Implementar parsing, mapeamento, prévia, limites e aprovação em lote.
+- [x] Preservar linhas legítimas repetidas e mostrar ambiguidades; não baixar conteúdo de URLs do arquivo.
+- [x] Implementar undo de lote sem vínculos; lote já usado em conciliação exige desfazer dependências primeiro.
+- [x] **GREEN/REFACTOR:** executar CT-14, CT-15, CT-16, CT-41, CT-49; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Importar novamente não duplica; erros mostram linha/campo; dados manuais não são apagados.
 

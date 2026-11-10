@@ -96,3 +96,9 @@ it('US-04-05: histórico reconhece pausa, verificação e retomada sem perder pr
     expect(auditHref(query, 2)).toContain(`ocultar=1&tipo=${action}`);
   }
 });
+
+it('US-04-06: histórico filtra importação e desfazimento de arquivo', async () => {
+  const { auditQuery } = await import('@/domain/audit');
+  for (const action of ['import.file', 'undo.file'])
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+});

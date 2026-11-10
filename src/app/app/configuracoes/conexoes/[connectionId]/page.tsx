@@ -8,6 +8,7 @@ import {
   duplicateCandidateSchema,
   importedBillSchema,
   importedTransactionSchema,
+  importSourceLabels,
 } from '@/domain/imports';
 import { formatCivil } from '@/domain/dates/civil';
 import { sourceDate } from '@/domain/dates/calendar';
@@ -370,7 +371,7 @@ export default async function ImportedHistory({
                     <p>
                       {formatCivil(record.date)} ·{' '}
                       {record.direction === 'OUT' ? 'Saída' : 'Entrada'} ·{' '}
-                      {record.source === 'MANUAL' ? 'Relato manual' : 'Integração bancária'}.
+                      {importSourceLabels[record.source]}.
                     </p>
                     <MoneyValue cents={record.cents} />
                     {record.cents === null && (
