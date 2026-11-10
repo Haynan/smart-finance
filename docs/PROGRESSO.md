@@ -1,5 +1,7 @@
 # Progresso
 
+**Novo gate solicitado pelo proprietário em 10/11/2026:** após concluir a reformulação visual e seus testes, congelar o candidato e executar um subagente independente **somente leitura** para validar todos os itens da Sprint 05 contra PRD/documentação, implementação e evidências. Corrigir achados e repetir a revisão até `APPROVED`, antes da PR/CI/merge. Revisão ainda **pendente**; não substitui provas externas ausentes nem a revisão do principal.
+
 Escopo desta entrega: Sprint 05 do PRD, com TDD/Ponytail full, revisão pelo principal e acompanhamento da PR/CI até merge e verificação pós-merge. Node 24, ambiente local e dados sintéticos; Pluggy em mock, nenhuma conexão bancária pessoal ou produção autorizada.
 
 **Objetivo ativo atualizado em 10/11/2026:** concluir a **Sprint 05**, incluindo PR/CI/merge e conferência pós-merge, conforme novo pedido do proprietário. Implementação por subagentes independentes, com arquivos/contratos definidos e revisão pelo agente principal. Gates externos e autorizações específicas para contas pessoais/produção continuam obrigatórios. Implementação local e provas determinísticas avançam sem credenciais externas; não declarar smoke externo aprovado sem execução. Sprint 06 aguarda outro pedido.

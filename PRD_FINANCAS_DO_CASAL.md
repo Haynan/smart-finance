@@ -42,6 +42,8 @@ Este PRD é a fonte de requisitos do produto. Não depende de conversas anterior
 
 **Escopo atual:** o proprietário autorizou em 10/11/2026 a **Sprint 05** no repositório `Haynan/smart-finance`, com TDD/Ponytail full, revisão, PR/CI/merge e verificação pós-merge. Esse novo pedido sucede a entrega da Sprint 04 e não antecipa a Sprint 06. Em novo pedido na mesma sessão, o proprietário acrescentou a **US-05-05**, reformulação visual de todo o sistema no fim da sprint: pesquisar profundamente os padrões atuais de mercado, definir um design system moderno e implementá-lo nas telas existentes antes da PR. Essa autorização permite revisar a direção e os tokens visuais anteriores, preservando stack, tema claro, segurança e regras financeiras. O proprietário também autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
+**Revisão independente final — pedido adicional de 10/11/2026:** após implementar e validar a reformulação visual, congelar o candidato e executar um subagente somente leitura para conferir todos os itens da Sprint 05 contra este PRD, a documentação, o diff completo, os testes e as evidências. A revisão complementa a do principal; corrigir os achados e repetir a revisão até parecer explícito `APPROVED`, antes da PR/CI/merge. Registrar por item conformidade, prova e limitações reais; gates externos pendentes não recebem aprovação por inferência.
+
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
 **DEVE** indica requisito obrigatório. **NÃO DEVE** indica proibição. **POSTERGADO** significa fora da primeira versão, não uma tarefa a implementar silenciosamente.
@@ -1675,7 +1677,9 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Aceite verificável:** O sistema inteiro usa os tokens e componentes documentados; a mudança visual é perceptível e coerente em desktop/mobile, sem perder funções, precisão financeira, rascunhos, filtros, confirmações ou histórico. Fontes e decisões de design são verificáveis; não usar marcas, assets proprietários, serviços pagos ou leitor de tela sem autorização.
 
-**Saída da sprint:** todas as histórias US-05-xx concluídas com evidências; dependências e limitações operacionais registradas.
+- [ ] **Revisão independente final:** após a reformulação visual e os gates integrados, subagente somente leitura confere todos os itens da Sprint 05 contra PRD/documentação, código e evidências; achados corrigidos e parecer explícito `APPROVED` registrado antes da PR.
+
+**Saída da sprint:** todas as histórias US-05-xx concluídas com evidências; dependências e limitações operacionais registradas; revisão independente final aprovada.
 
 ---
 

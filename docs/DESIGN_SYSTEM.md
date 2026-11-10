@@ -107,5 +107,6 @@ O fallback público `offline-v1.html` também precisa de apresentação coerente
 - [ ] Executar `pnpm verify` sem reduzir cenários, limites ou thresholds.
 - [ ] Revisar visualmente desktop/mobile, teclado, foco, rascunhos, conflitos, privacidade, estados e ausência de overflow.
 - [ ] Conferir integridade dos dados durante QA e fechar a US-05-05 antes da PR final.
+- [ ] Após implementar e validar o visual, obter revisão independente de subagente somente leitura de todos os itens da Sprint 05, corrigindo achados até `APPROVED`, conforme pedido adicional do proprietário em 10/11/2026.
 
 Verificação principal em Chromium, 360×800 e 1440×900. Sem leitor de tela, certificação formal ou intervenção manual de rotina. Imagens finais usam somente dados sintéticos. Aprovação visual não autoriza GS, dados pessoais, produção, alteração de planos ou contratação.
