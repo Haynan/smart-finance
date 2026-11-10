@@ -304,7 +304,7 @@ export async function importBatch(input: unknown): Promise<CommandResult<ImportP
       const page =
         values.product === 'TRANSACTIONS'
           ? await session.api.listTransactions(account.id, {
-              page: values.page,
+              after: values.after ?? undefined,
               from: values.from,
               to: values.to,
             })
@@ -338,7 +338,18 @@ export async function importBatch(input: unknown): Promise<CommandResult<ImportP
       result = stored.ok
         ? {
             ...stored,
-            data: { ...stored.data, page: page.page, nextPage: page.nextPage, total: page.total },
+            data: {
+              ...stored.data,
+              page: values.page,
+              nextPage:
+                'nextAfter' in page
+                  ? page.nextAfter === null
+                    ? null
+                    : values.page + 1
+                  : page.nextPage,
+              nextAfter: 'nextAfter' in page ? page.nextAfter : null,
+              total: 'total' in page ? page.total : null,
+            },
           }
         : stored;
     } catch (error) {

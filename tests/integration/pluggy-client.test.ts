@@ -15,6 +15,173 @@ function client(mode = config) {
   return createPluggyClient('A', mode);
 }
 
+test('US-04-04: IDs válidos removidos retornam lista vazia no mock sem HTTP', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  try {
+    const api = client(readEnv({ PLUGGY_MODE: 'mock' }));
+    const accountId = '33333333-3333-4333-8333-333333333333';
+    const removedUuid = '77777777-7777-4777-8777-777777777777';
+    const removedSynthetic = 'mock-A-BANK-999';
+    expect(await api.listTransactions(accountId, { ids: [removedUuid] })).toEqual({
+      results: [],
+      nextAfter: null,
+    });
+    expect(await api.listTransactions(accountId, { ids: [removedSynthetic] })).toEqual({
+      results: [],
+      nextAfter: null,
+    });
+    const mixed = await api.listTransactions(accountId, {
+      ids: ['mock-A-BANK-1', removedUuid, removedSynthetic],
+    });
+    expect(mixed.results.map((record) => record.id)).toEqual(['mock-A-BANK-1']);
+    for (const id of ['desconhecido', 'mock-A-BANK-<script>', '../transactions'])
+      await expect(api.listTransactions(accountId, { ids: [id] })).rejects.toThrow();
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+test('US-04-04: cursor opaco decodificado é reencodado sem alterar URL ou filtros', async () => {
+  const accountId = '33333333-3333-4333-8333-333333333333';
+  const opaque = 'ab?c&d#e +/=';
+  const seen: (string | null)[] = [];
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get('https://api.pluggy.ai/v2/transactions', ({ request }) => {
+      const url = new URL(request.url);
+      expect(url.origin).toBe('https://api.pluggy.ai');
+      expect(url.pathname).toBe('/v2/transactions');
+      expect(url.hash).toBe('');
+      expect(url.searchParams.get('accountId')).toBe(accountId);
+      expect([...url.searchParams.keys()].sort()).toEqual(
+        seen.length === 0 ? ['accountId'] : ['accountId', 'after'],
+      );
+      seen.push(url.searchParams.get('after'));
+      return HttpResponse.json({
+        results: [],
+        next: seen.length === 1 ? `?${new URLSearchParams({ accountId, after: opaque })}` : null,
+      });
+    }),
+  );
+  const api = client();
+  const first = await api.listTransactions(accountId, {});
+  expect(first.nextAfter).toBe(opaque);
+  expect(await api.listTransactions(accountId, { after: first.nextAfter! })).toEqual({
+    results: [],
+    nextAfter: null,
+  });
+  expect(seen).toEqual([null, opaque]);
+});
+
+test('US-04-04: V2 percorre três lotes com filtros estáveis e centavos JSON exatos', async () => {
+  const accountId = '33333333-3333-4333-8333-333333333333';
+  const cursors = [undefined, 'cursor+um/=', 'cursor+dois/='];
+  const seen: (string | null)[] = [];
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get('https://api.pluggy.ai/v2/transactions', ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      expect([...query.keys()].sort()).toEqual(
+        query.has('after')
+          ? ['accountId', 'after', 'dateFrom', 'dateTo']
+          : ['accountId', 'dateFrom', 'dateTo'],
+      );
+      expect(query.get('accountId')).toBe(accountId);
+      expect(query.get('dateFrom')).toBe('2025-11-09');
+      expect(query.get('dateTo')).toBe('2026-11-09');
+      const cursor = query.get('after');
+      seen.push(cursor);
+      const index = cursors.indexOf(cursor ?? undefined);
+      expect(index).toBeGreaterThanOrEqual(0);
+      const next =
+        index === 2 ? null : `?${new URLSearchParams({ accountId, after: cursors[index + 1]! })}`;
+      return new HttpResponse(
+        `{"results":[{"id":"txn-${index + 1}","accountId":"${accountId}","description":"Compra sintética","amount":-9999999999999.99,"currencyCode":"BRL","type":"DEBIT","status":"POSTED","date":"2026-11-09"}],"next":${JSON.stringify(next)}}`,
+        { headers: { 'Content-Type': 'application/json' } },
+      );
+    }),
+  );
+  const api = client();
+  const ids: string[] = [];
+  let after: string | undefined;
+  do {
+    const value = await api.listTransactions(accountId, {
+      after,
+      from: '2025-11-09',
+      to: '2026-11-09',
+    });
+    expect(value.results[0].amount).toBe('-9999999999999.99');
+    expect(value).not.toHaveProperty('total');
+    ids.push(...value.results.map((entry) => entry.id));
+    after = value.nextAfter ?? undefined;
+  } while (after);
+  expect(ids).toEqual(['txn-1', 'txn-2', 'txn-3']);
+  expect(seen).toEqual([null, 'cursor+um/=', 'cursor+dois/=']);
+});
+
+test('US-04-04: V2 preserva filtro de criação e IDs específicos, sem aceitar entrada ambígua', async () => {
+  const accountId = '33333333-3333-4333-8333-333333333333';
+  const ids = ['44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555'];
+  const queries: URLSearchParams[] = [];
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get('https://api.pluggy.ai/v2/transactions', ({ request }) => {
+      queries.push(new URL(request.url).searchParams);
+      return HttpResponse.json({ results: [], next: null });
+    }),
+  );
+  const api = client();
+  await api.listTransactions(accountId, { createdAtFrom: '2026-11-09T02:00:00Z' });
+  await api.listTransactions(accountId, { ids });
+  expect(queries[0].get('createdAtFrom')).toBe('2026-11-09T02:00:00Z');
+  expect(queries[1].get('ids')).toBe(ids.join(','));
+  for (const input of [
+    { from: '2026-11-10', to: '2026-11-09' },
+    { from: '2026-11-09', createdAtFrom: '2026-11-09T02:00:00Z' },
+    { ids: [] },
+    { ids: Array.from({ length: 501 }, () => ids[0]) },
+    { ids: ['not-an-uuid'] },
+    { after: 'cursor\ninválido' },
+    { page: 1 },
+  ])
+    await expect(api.listTransactions(accountId, input)).rejects.toThrow();
+  expect(queries).toHaveLength(2);
+});
+
+test('US-04-04: V2 rejeita next malformado, outra origem, conta, filtros ou cursor repetido', async () => {
+  const accountId = '33333333-3333-4333-8333-333333333333';
+  const api = client();
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+  );
+  const unsafe = [
+    'https://foreign.invalid/transactions?accountId=outro&after=next',
+    'https://api.pluggy.ai/v2/transactions?after=next',
+    '/v2/transactions?after=next',
+    `?accountId=${accountId}&accountId=${accountId}&after=next`,
+    `?accountId=${accountId}&after=next&after=second`,
+    '?accountId=55555555-5555-4555-8555-555555555555&after=next',
+    `?accountId=${accountId}&after=next&dateFrom=2020-01-01`,
+    `?accountId=${accountId}&after=next&createdAtFrom=2026-11-09T00:00:00Z`,
+    `?accountId=${accountId}&after=next&unexpected=1`,
+    `?accountId=${accountId}&after=next#fragment`,
+    `?accountId=${accountId}&after=same`,
+    `?accountId=${accountId}&after=`,
+    '?after=next',
+  ];
+  for (const next of unsafe) {
+    server.use(
+      http.get('https://api.pluggy.ai/v2/transactions', () =>
+        HttpResponse.json({ results: [], next }),
+      ),
+    );
+    await expect(
+      api.listTransactions(accountId, { after: 'same', from: '2026-11-09' }),
+    ).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
+  }
+});
+
 test('US-04-03: mock de reconexão muda IDs externos e preserva identidade bancária forte sem HTTP', async () => {
   const { mockReconnectionItems } = await import('../../src/domain/connections');
   expect(mockReconnectionItems).toBeDefined();
@@ -27,8 +194,8 @@ test('US-04-03: mock de reconexão muda IDs externos e preserva identidade banc�
       const renewedItem = await api.getItem(mockReconnectionItems[slot]);
       const renewed = await api.listAccounts(renewedItem.id);
       expect(renewed[0].id).not.toBe(original[0].id);
-      const before = (await api.listTransactions(original[0].id, { page: 1 })).results;
-      const after = (await api.listTransactions(renewed[0].id, { page: 1 })).results;
+      const before = (await api.listTransactions(original[0].id, {})).results;
+      const after = (await api.listTransactions(renewed[0].id, {})).results;
       expect(after).toHaveLength(2);
       expect(before).toHaveLength(1);
       expect(after[0].id).not.toBe(before[0].id);
@@ -61,14 +228,29 @@ test('US-04-01 / CT-58: mock ignora credenciais residuais e nunca acessa a API e
     expect(api).toHaveProperty('listAccounts');
     expect(await api.listAccounts(itemId)).toHaveLength(2);
     const accounts = await api.listAccounts(itemId);
-    expect((await api.listTransactions(accounts[0].id, { page: 1 })).results).toHaveLength(1);
-    expect((await api.listBills(accounts[1].id, 1)).results).toHaveLength(1);
+    const transactions = await api.listTransactions(accounts[0].id, {});
+    expect(transactions.results).toHaveLength(1);
+    expect(transactions.nextAfter).toBeNull();
     expect(
-      (await api.listTransactions(accounts[0].id, { page: 1, from: '2027-01-01' })).results,
-    ).toEqual([]);
-    await expect(api.listTransactions(accounts[0].id, { page: 2 })).rejects.toThrow(
-      'PROVIDER_UNAVAILABLE',
+      (await api.listTransactions(accounts[0].id, { ids: [transactions.results[0].id] })).results,
+    ).toEqual(transactions.results);
+    await expect(api.listTransactions(accounts[0].id, { ids: ['desconhecido'] })).rejects.toThrow();
+    expect((await api.listBills(accounts[1].id, 1)).results).toHaveLength(1);
+    expect((await api.listTransactions(accounts[0].id, { from: '2027-01-01' })).results).toEqual(
+      [],
     );
+    expect((await api.listTransactions(accounts[0].id, { to: '2025-01-01' })).results).toEqual([]);
+    expect(
+      (await api.listTransactions(accounts[0].id, { createdAtFrom: '2026-11-10T00:00:00Z' }))
+        .results,
+    ).toEqual([]);
+    expect(
+      (await api.listTransactions(accounts[0].id, { createdAtFrom: '2026-11-09T00:00:00Z' }))
+        .results,
+    ).toEqual(transactions.results);
+    await expect(
+      api.listTransactions(accounts[0].id, { after: 'cursor-inexistente' }),
+    ).rejects.toThrow('PROVIDER_UNAVAILABLE');
     await expect(api.listBills(accounts[0].id, 1)).rejects.toThrow('PROVIDER_UNAVAILABLE');
     await expect(api.getItem('99999999-9999-4999-8999-999999999999')).rejects.toThrow(
       'PROVIDER_UNAVAILABLE',
@@ -250,22 +432,10 @@ test('US-04-01 / CT-40: transporte e autenticação falham sem seguir redirects 
   await expect(mock.getConnector(11)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
 });
 
-test('US-04-02: páginas de transações e faturas usam cursor/intervalo e preservam decimais JSON exatos', async () => {
+test('US-04-02/04: faturas mantêm páginas; V2 rejeita decimal JSON com fração de centavo', async () => {
   const accountId = '33333333-3333-4333-8333-333333333333';
   server.use(
     http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
-    http.get('https://api.pluggy.ai/transactions', ({ request }) => {
-      const query = new URL(request.url).searchParams;
-      expect(query.get('accountId')).toBe(accountId);
-      expect(query.get('pageSize')).toBe('500');
-      expect(query.get('from')).toBe('2025-11-09');
-      expect(query.get('to')).toBe('2026-11-09');
-      const page = Number(query.get('page'));
-      return new HttpResponse(
-        `{"page":${page},"total":3,"totalPages":3,"results":[{"id":"txn-${page}","accountId":"${accountId}","description":"Compra sintética","amount":-9999999999999.99,"currencyCode":"BRL","type":"DEBIT","status":"POSTED","date":"2026-11-09"}]}`,
-        { headers: { 'Content-Type': 'application/json' } },
-      );
-    }),
     http.get('https://api.pluggy.ai/bills', ({ request }) => {
       expect(new URL(request.url).searchParams.get('page')).toBe('1');
       return HttpResponse.json({
@@ -286,33 +456,18 @@ test('US-04-02: páginas de transações e faturas usam cursor/intervalo e prese
   const api = await client();
   expect(api).toHaveProperty('listTransactions');
   expect(api).toHaveProperty('listBills');
-  const ids: string[] = [];
-  let page: number | null = 1;
-  while (page !== null) {
-    const value = await api.listTransactions(accountId, {
-      page,
-      from: '2025-11-09',
-      to: '2026-11-09',
-    });
-    expect(value.results[0].amount).toBe('-9999999999999.99');
-    ids.push(...value.results.map((t) => t.id));
-    page = value.nextPage;
-  }
-  expect(ids).toEqual(['txn-1', 'txn-2', 'txn-3']);
   expect((await api.listBills(accountId, 1)).results[0].totalAmount).toBe('12.34');
   server.use(
     http.get(
-      'https://api.pluggy.ai/transactions',
+      'https://api.pluggy.ai/v2/transactions',
       () =>
         new HttpResponse(
-          `{"page":1,"total":1,"totalPages":1,"results":[{"id":"subcentavo","accountId":"${accountId}","description":"Precisão inválida","amount":-9999999999999.991,"currencyCode":"BRL","type":"DEBIT","status":"POSTED","date":"2026-11-09"}]}`,
+          `{"next":null,"results":[{"id":"subcentavo","accountId":"${accountId}","description":"Precisão inválida","amount":-9999999999999.991,"currencyCode":"BRL","type":"DEBIT","status":"POSTED","date":"2026-11-09"}]}`,
           { headers: { 'Content-Type': 'application/json' } },
         ),
     ),
   );
-  await expect(api.listTransactions(accountId, { page: 1 })).rejects.toThrow(
-    /^PROVIDER_UNAVAILABLE$/,
-  );
+  await expect(api.listTransactions(accountId, {})).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
 });
 
 test('US-04-02: 429 mantém Retry-After sem retry imediato; páginas inválidas falham sem truncar', async () => {
@@ -320,7 +475,7 @@ test('US-04-02: 429 mantém Retry-After sem retry imediato; páginas inválidas 
   let calls = 0;
   server.use(
     http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
-    http.get('https://api.pluggy.ai/transactions', () => {
+    http.get('https://api.pluggy.ai/v2/transactions', () => {
       calls++;
       return HttpResponse.json(
         { message: 'não repassar corpo externo' },
@@ -330,24 +485,18 @@ test('US-04-02: 429 mantém Retry-After sem retry imediato; páginas inválidas 
   );
   const api = await client();
   expect(api).toHaveProperty('listTransactions');
-  await expect(api.listTransactions(accountId, { page: 1 })).rejects.toMatchObject({
+  await expect(api.listTransactions(accountId, {})).rejects.toMatchObject({
     message: 'PROVIDER_UNAVAILABLE',
     retryAfterSeconds: 120,
   });
   expect(calls).toBe(1);
-  for (const body of [
-    { page: 2, total: 0, totalPages: 0, results: [] },
-    { page: 1, total: 3, totalPages: 2, results: [] },
-    { page: 1, total: 1, totalPages: 0, results: [{}] },
-  ]) {
-    server.use(http.get('https://api.pluggy.ai/transactions', () => HttpResponse.json(body)));
-    await expect(api.listTransactions(accountId, { page: 1 })).rejects.toThrow(
-      /^PROVIDER_UNAVAILABLE$/,
-    );
+  for (const body of [{ results: [] }, { results: [], next: 2 }, { results: [{}], next: null }]) {
+    server.use(http.get('https://api.pluggy.ai/v2/transactions', () => HttpResponse.json(body)));
+    await expect(api.listTransactions(accountId, {})).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
   }
-  await expect(api.listTransactions(accountId, { page: 0 })).rejects.toThrow();
+  await expect(api.listTransactions(accountId, { after: '' })).rejects.toThrow();
   await expect(
-    api.listTransactions(accountId, { page: 1, from: '2026-11-10', to: '2026-11-09' }),
+    api.listTransactions(accountId, { from: '2026-11-10', to: '2026-11-09' }),
   ).rejects.toThrow();
 });
 
@@ -367,7 +516,7 @@ test('US-04-02: Retry-After HTTP-date e ausente, timeout e resposta de outra con
     ] as const) {
       server.use(
         http.get(
-          'https://api.pluggy.ai/transactions',
+          'https://api.pluggy.ai/v2/transactions',
           () =>
             new HttpResponse(null, {
               status: 429,
@@ -375,17 +524,15 @@ test('US-04-02: Retry-After HTTP-date e ausente, timeout e resposta de outra con
             }),
         ),
       );
-      await expect(api.listTransactions(accountId, { page: 1 })).rejects.toMatchObject({
+      await expect(api.listTransactions(accountId, {})).rejects.toMatchObject({
         retryAfterSeconds: seconds,
       });
     }
     server.use(
-      http.get('https://api.pluggy.ai/transactions', ({ request }) => {
+      http.get('https://api.pluggy.ai/v2/transactions', ({ request }) => {
         expect(request.signal).toBeDefined();
         return HttpResponse.json({
-          page: 1,
-          total: 1,
-          totalPages: 1,
+          next: null,
           results: [
             {
               id: 'outra-conta',
@@ -401,18 +548,59 @@ test('US-04-02: Retry-After HTTP-date e ausente, timeout e resposta de outra con
         });
       }),
     );
-    await expect(api.listTransactions(accountId, { page: 1 })).rejects.toThrow(
-      /^PROVIDER_UNAVAILABLE$/,
-    );
+    await expect(api.listTransactions(accountId, {})).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
     try {
-      await expect(api.listTransactions(accountId, { page: 1 })).rejects.toThrow(
-        /^PROVIDER_UNAVAILABLE$/,
-      );
+      await expect(api.listTransactions(accountId, {})).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
     } finally {
       timeout.mockRestore();
     }
   } finally {
     clock.mockRestore();
   }
+});
+
+test('US-04-04: faturas conservam paginação e recusam metadados inconsistentes', async () => {
+  const accountId = '44444444-4444-4444-8444-444444444444';
+  const bill = {
+    id: 'bill-1',
+    dueDate: '2026-11-10',
+    totalAmount: '12.34',
+    totalAmountCurrencyCode: 'BRL',
+  };
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get('https://api.pluggy.ai/bills', ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const page = Number(params.get('page'));
+      expect(params.get('pageSize')).toBe('500');
+      expect(params.get('accountId')).toBe(accountId);
+      return HttpResponse.json({ results: [bill], total: 2, totalPages: 2, page });
+    }),
+  );
+  const api = client();
+  expect((await api.listBills(accountId, 1)).nextPage).toBe(2);
+  expect((await api.listBills(accountId, 2)).nextPage).toBeNull();
+  for (const body of [
+    { page: 2, total: 1, totalPages: 2, results: [bill] },
+    { page: 1, total: 0, totalPages: 1, results: [bill] },
+    { page: 1, total: 0, totalPages: 2, results: [] },
+    { page: 1, total: 1, totalPages: 0, results: [bill] },
+    { page: 1, total: 1, totalPages: 1, results: [] },
+  ]) {
+    server.use(http.get('https://api.pluggy.ai/bills', () => HttpResponse.json(body)));
+    await expect(api.listBills(accountId, 1)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
+  }
+  server.use(
+    http.get('https://api.pluggy.ai/bills', () =>
+      HttpResponse.json({ page: 2, total: 0, totalPages: 0, results: [] }),
+    ),
+  );
+  await expect(api.listBills(accountId, 2)).rejects.toThrow(/^PROVIDER_UNAVAILABLE$/);
+  server.use(
+    http.get('https://api.pluggy.ai/bills', () =>
+      HttpResponse.json({ page: 1, total: 0, totalPages: 0, results: [] }),
+    ),
+  );
+  expect((await api.listBills(accountId, 1)).results).toEqual([]);
 });

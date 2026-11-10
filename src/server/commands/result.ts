@@ -11,12 +11,19 @@ const codes = z.enum([
   'ALLOCATION_EXCEEDS_BALANCE',
   'PROVIDER_UNAVAILABLE',
   'CONSENT_EXPIRED',
+  'RATE_LIMITED',
+  'LEASE_LOST',
+  'RETRY_EXHAUSTED',
+  'MAPPING_REQUIRED',
+  'CREDENTIALS_REQUIRED',
+  'AUTHORIZATION_REQUIRED',
 ]);
 const failureSchema = z.object({
   ok: z.literal(false),
   code: codes,
   message: z.string(),
   correlationId: z.uuid(),
+  retryAfterSeconds: z.number().int().nonnegative().optional(),
 });
 export type CommandResult<T = { name: string }> =
   { ok: true; data: T; version: number; correlationId: string } | z.infer<typeof failureSchema>;

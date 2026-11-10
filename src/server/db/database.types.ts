@@ -422,6 +422,20 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"sync_jobs_read": {
+                  Row: {
+                    "connection_id": string,"consecutive_failures": number,"household_id": string,"id": string,"last_completed_at": string | null,"last_error_code": string | null,"last_progress_at": string | null,"next_attempt_at": string | null,"requested_at": string,"state": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "connection_id"?: string | null,"consecutive_failures"?: number | null,"household_id"?: string | null,"id"?: string | null,"last_completed_at"?: string | null,"last_error_code"?: string | null,"last_progress_at"?: string | null,"next_attempt_at"?: string | null,"requested_at"?: string | null,"state"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "connection_id"?: string | null,"consecutive_failures"?: number | null,"household_id"?: string | null,"id"?: string | null,"last_completed_at"?: string | null,"last_error_code"?: string | null,"last_progress_at"?: string | null,"next_attempt_at"?: string | null,"requested_at"?: string | null,"state"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
                 },"transaction_obligation_links_read": {
                   Row: {
                     "cents": string | null,"created_at": string,"household_id": string,"obligation_id": string,"transaction_id": string
@@ -459,6 +473,12 @@ isOneToOne: false
 "accept_shared_policy":
 { Args: { "p_version": number }; Returns: undefined
                            },
+"claim_sync_job":
+{ Args: { "p_job_id"?: string,"p_mode": string }; Returns: Json
+                           },
+"commit_sync_batch":
+{ Args: { "p_done": boolean,"p_job_id": string,"p_key": string,"p_lease_token": string,"p_next_cursor": Json,"p_payload": Json,"p_task_id": string,"p_version": number }; Returns: Json
+                           },
 "create_category":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -467,6 +487,9 @@ isOneToOne: false
                            },
 "create_manual_account":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"enqueue_daily_sync":
+{ Args: { "p_mode": string }; Returns: Json
                            },
 "import_connection_batch":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
@@ -489,6 +512,9 @@ isOneToOne: false
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
                            },
+"receive_pluggy_event":
+{ Args: { "p_account_external_id"?: string,"p_created_at_from"?: string,"p_event": string,"p_event_id"?: string,"p_fingerprint"?: string,"p_item_id": string,"p_mode": string,"p_resource_ids"?: (string)[],"p_slot": string }; Returns: Json
+                           },
 "reconnect_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
@@ -500,6 +526,15 @@ isOneToOne: false
                            },
 "register_bank_connection":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
+"release_sync_job":
+{ Args: { "p_error_code"?: string,"p_job_id": string,"p_lease_token": string,"p_retry_after_seconds"?: number,"p_version": number }; Returns: Json
+                           },
+"request_connection_sync":
+{ Args: { "p_actor_user_id": string,"p_connection_id": string,"p_from"?: string,"p_key": string,"p_session_aal": string,"p_to"?: string,"p_version": number }; Returns: Json
+                           },
+"resume_sync_job":
+{ Args: { "p_actor_user_id": string,"p_job_id": string,"p_key": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "reverse_opening_balance":
 { Args: { "p_date": string,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json

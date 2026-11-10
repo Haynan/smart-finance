@@ -1,0 +1,247 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { POST as webhook } from '@/app/api/webhooks/pluggy/[slot]/route';
+import { POST as resume } from '@/app/api/sync/jobs/[id]/resume/route';
+import { POST as requestSync } from '@/app/api/sync/connections/[id]/request/route';
+import { GET as daily } from '@/app/api/cron/daily/route';
+
+const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  after: vi.fn(),
+  worker: vi.fn(),
+  access: vi.fn(),
+}));
+vi.mock('server-only', () => ({}));
+vi.mock('next/server', () => ({ after: mocks.after }));
+vi.mock('@/server/db/service', () => ({ createServiceClient: () => ({ rpc: mocks.rpc }) }));
+vi.mock('@/server/pluggy/worker', () => ({ runSyncSlice: mocks.worker }));
+vi.mock('@/server/auth/access', () => ({ requireAccess: mocks.access }));
+vi.mock('@/lib/env/server', () => ({
+  env: {
+    APP_ENV: 'test',
+    PLUGGY_MODE: 'mock',
+    APP_BASE_URL: 'http://127.0.0.1:3000',
+    PLUGGY_A_WEBHOOK_SECRET: 'synthetic-private-webhook-A-123456789',
+    PLUGGY_B_WEBHOOK_SECRET: 'synthetic-private-webhook-B-123456789',
+    CRON_SECRET: 'synthetic-private-cron-123456789',
+  },
+}));
+const id = '11111111-1111-4111-8111-111111111111';
+const envelope = (data: unknown) => ({
+  error: null,
+  data: { ok: true, data, version: 2, correlationId: id },
+});
+const event = { event: 'item/updated', eventId: 'external-event', itemId: id, clientId: 'mock-A' };
+const payload = (value: unknown, headers: Record<string, string> = {}) =>
+  new Request('http://127.0.0.1:3000/api/webhooks/pluggy/A', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Pluggy-Secret': 'synthetic-private-webhook-A-123456789',
+      ...headers,
+    },
+    body: JSON.stringify(value),
+  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.rpc.mockReturnValue({
+    abortSignal: async () => envelope({ jobId: id, receiptId: id, duplicate: false }),
+  });
+  mocks.access.mockResolvedValue({
+    membership: {
+      user_id: id,
+      household_id: id,
+      shared_policy_accepted_at: 'now',
+      accepted_policy_version: 'v1',
+      shared_policy_version: 'v1',
+    },
+    claims: { aal: 'aal2' },
+  });
+});
+test('US-04-04: webhook só responde ACK após persistência e after não bloqueia a entrega', async () => {
+  let complete: (value: unknown) => void = () => {};
+  mocks.rpc.mockReturnValue({
+    abortSignal: (signal: AbortSignal) => {
+      expect(signal).toBeInstanceOf(AbortSignal);
+      return new Promise((resolve) => {
+        complete = resolve;
+      });
+    },
+  });
+  const pending = webhook(payload(event), { params: Promise.resolve({ slot: 'A' }) });
+  await vi.waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(1));
+  expect(mocks.after).not.toHaveBeenCalled();
+  complete(envelope({ jobId: id, receiptId: id, duplicate: false }));
+  const result = await pending;
+  expect(result.status).toBe(202);
+  expect(await result.json()).toEqual({ accepted: true });
+  expect(result.headers.get('cache-control')).toContain('no-store');
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    'receive_pluggy_event',
+    expect.objectContaining({
+      p_slot: 'A',
+      p_mode: 'mock',
+      p_item_id: id,
+      p_event_id: 'external-event',
+    }),
+  );
+  expect(mocks.after).toHaveBeenCalledTimes(1);
+  expect(mocks.worker).not.toHaveBeenCalled();
+  await mocks.after.mock.calls[0][0]();
+  expect(mocks.worker).toHaveBeenCalledWith(id);
+});
+test('US-04-04: segredo, slot, Client ID e schema são conferidos antes de agendar', async () => {
+  expect(
+    (
+      await webhook(payload(event, { 'X-Pluggy-Secret': 'wrong' }), {
+        params: Promise.resolve({ slot: 'A' }),
+      })
+    ).status,
+  ).toBe(401);
+  expect((await webhook(payload(event), { params: Promise.resolve({ slot: 'C' }) })).status).toBe(
+    404,
+  );
+  expect(
+    (
+      await webhook(payload({ ...event, clientId: 'other-app' }), {
+        params: Promise.resolve({ slot: 'A' }),
+      })
+    ).status,
+  ).toBe(202);
+  expect(
+    (
+      await webhook(payload({ event: 'payment_request/updated', clientId: 'mock-A' }), {
+        params: Promise.resolve({ slot: 'A' }),
+      })
+    ).status,
+  ).toBe(202);
+  expect(
+    (
+      await webhook(payload({ ...event, itemId: 'bad' }), {
+        params: Promise.resolve({ slot: 'A' }),
+      })
+    ).status,
+  ).toBe(400);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+  expect(mocks.after).not.toHaveBeenCalled();
+});
+test('US-04-04: falha de persistência é temporária e não confirma receipt inexistente', async () => {
+  mocks.rpc.mockReturnValue({
+    abortSignal: async () => ({ error: { message: 'SQL segredo' }, data: null }),
+  });
+  const result = await webhook(payload(event), { params: Promise.resolve({ slot: 'A' }) });
+  expect(result.status).toBe(503);
+  expect(await result.text()).not.toMatch(/SQL|segredo/);
+  expect(mocks.after).not.toHaveBeenCalled();
+});
+test('US-04-04: RPC interrompido pelo orçamento total retorna 503 sem ACK falso', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((milliseconds: number) => {
+    expect(milliseconds).toBe(8000);
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException('Aborted', 'AbortError')), 5);
+    return controller.signal;
+  });
+  mocks.rpc.mockReturnValue({
+    abortSignal: (signal: AbortSignal) =>
+      new Promise((_, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      ),
+  });
+  try {
+    const result = await webhook(payload(event), { params: Promise.resolve({ slot: 'A' }) });
+    expect(result.status).toBe(503);
+    expect(await result.json()).toEqual({ accepted: false });
+    expect(mocks.after).not.toHaveBeenCalled();
+  } finally {
+    timeout.mockRestore();
+  }
+});
+test('US-04-04: cron valida Bearer e nunca aceita token na URL', async () => {
+  expect(
+    (
+      await daily(
+        new Request('http://127.0.0.1:3000/api/cron/daily?token=synthetic-private-cron-123456789'),
+      )
+    ).status,
+  ).toBe(401);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+  mocks.rpc.mockReturnValue({ abortSignal: async () => envelope({ scheduled: 2 }) });
+  expect(
+    (
+      await daily(
+        new Request('http://127.0.0.1:3000/api/cron/daily', {
+          headers: { Authorization: 'Bearer synthetic-private-cron-123456789' },
+        }),
+      )
+    ).status,
+  ).toBe(202);
+  expect(mocks.rpc).toHaveBeenCalledWith('enqueue_daily_sync', { p_mode: 'mock' });
+});
+test('US-04-04: retomada rejeita Origin divergente antes de usar sessão; AAL2 e aceite são obrigatórios', async () => {
+  const request = (origin: string) =>
+    new Request('http://127.0.0.1:3000/api/sync/jobs/one/resume', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version: 2, key: id }),
+    });
+  expect(
+    (await resume(request('https://evil.test'), { params: Promise.resolve({ id }) })).status,
+  ).toBe(403);
+  expect(mocks.access).not.toHaveBeenCalled();
+  mocks.access.mockRejectedValueOnce(new Error('MFA_REQUIRED'));
+  expect(
+    (await resume(request('http://127.0.0.1:3000'), { params: Promise.resolve({ id }) })).status,
+  ).toBe(403);
+  mocks.rpc.mockReturnValue({ abortSignal: async () => envelope({ jobId: id, state: 'PENDING' }) });
+  const result = await resume(request('http://127.0.0.1:3000'), {
+    params: Promise.resolve({ id }),
+  });
+  expect(result.status).toBe(202);
+  expect(mocks.rpc).toHaveBeenCalledWith('resume_sync_job', {
+    p_actor_user_id: id,
+    p_session_aal: 'aal2',
+    p_job_id: id,
+    p_version: 2,
+    p_key: id,
+  });
+});
+test('US-04-04: dono agenda busca autenticada com versão, chave e intervalo explícitos', async () => {
+  mocks.rpc.mockReturnValue({ abortSignal: async () => envelope({ jobId: id, state: 'PENDING' }) });
+  const request = new Request('http://127.0.0.1:3000/api/sync/connections/one/request', {
+    method: 'POST',
+    headers: { Origin: 'http://127.0.0.1:3000', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ version: 3, key: id, from: '2026-01-01', to: '2026-11-10' }),
+  });
+  expect((await requestSync(request, { params: Promise.resolve({ id }) })).status).toBe(202);
+  expect(mocks.rpc).toHaveBeenCalledWith('request_connection_sync', {
+    p_actor_user_id: id,
+    p_session_aal: 'aal2',
+    p_connection_id: id,
+    p_version: 3,
+    p_key: id,
+    p_from: '2026-01-01',
+    p_to: '2026-11-10',
+  });
+});
+test('US-04-04: retomada interrompida é falha transitória; dados inválidos são corrigíveis pelo usuário', async () => {
+  const request = (value: unknown) =>
+    new Request('http://127.0.0.1:3000/api/sync/jobs/one/resume', {
+      method: 'POST',
+      headers: { Origin: 'http://127.0.0.1:3000', 'Content-Type': 'application/json' },
+      body: JSON.stringify(value),
+    });
+  mocks.rpc.mockReturnValue({
+    abortSignal: async () => {
+      throw new DOMException('Aborted', 'AbortError');
+    },
+  });
+  const interrupted = await resume(request({ version: 2, key: id }), {
+    params: Promise.resolve({ id }),
+  });
+  expect(interrupted.status).toBe(503);
+  expect(await interrupted.json()).toEqual({ code: 'PROVIDER_UNAVAILABLE' });
+  const invalid = await resume(request({ version: 0, key: id }), {
+    params: Promise.resolve({ id }),
+  });
+  expect(invalid.status).toBe(400);
+  expect(await invalid.json()).toEqual({ code: 'VALIDATION_ERROR' });
+});

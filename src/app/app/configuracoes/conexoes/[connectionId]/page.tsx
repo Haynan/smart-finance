@@ -16,6 +16,8 @@ import { PrivateLink as Link } from '@/components/private-link';
 import { MoneyValue } from '@/components/financial-fields';
 import { CollectionState } from '@/components/collection-state';
 import { ImportForm } from '../import-form';
+import { SyncControls } from '../sync-controls';
+import { syncJobReadSchema } from '@/domain/sync';
 
 function pageNumber(raw: unknown) {
   return typeof raw === 'string' && /^[1-9]\d{0,4}$/.test(raw) ? Number(raw) : 1;
@@ -70,7 +72,7 @@ export default async function ImportedHistory({
     candidatesPage = pageNumber(search.paginaCoincidencias);
   const href = (transactions: number, bills: number, candidates = candidatesPage) =>
     `/app/configuracoes/conexoes/${connectionId}?${shellQuery(search)}&pagina=${transactions}&paginaFaturas=${bills}&paginaCoincidencias=${candidates}`;
-  const [connection, refs, transactions, bills, catalog] = await Promise.all([
+  const [connection, refs, transactions, bills, catalog, jobs] = await Promise.all([
     client
       .from('bank_connections_read')
       .select('*')
@@ -100,6 +102,13 @@ export default async function ImportedHistory({
       .order('id')
       .range((billsPage - 1) * 20, billsPage * 20 - 1),
     readManualCatalog(client, membership.household_id),
+    client
+      .from('sync_jobs_read')
+      .select('id,state,version,next_attempt_at,last_error_code,consecutive_failures')
+      .eq('household_id', membership.household_id)
+      .eq('connection_id', connectionId)
+      .order('updated_at', { ascending: false })
+      .limit(1),
   ]);
   if (!connection.error && !connection.data) notFound();
   const owner = connectionRecordSchema.safeParse(connection.data);
@@ -175,6 +184,7 @@ export default async function ImportedHistory({
     );
   const accountName = (id: string) =>
     catalog.accounts.find((account) => account.id === id)?.name ?? 'Conta indisponível';
+  const syncJobs = z.array(syncJobReadSchema).safeParse(jobs.data);
   return (
     <section>
       <h2>Histórico da conexão</h2>
@@ -204,6 +214,21 @@ export default async function ImportedHistory({
             to={today}
           />
         )}
+      {owner.data.mode === env.PLUGGY_MODE &&
+        owner.data.status === 'ACTIVE' &&
+        (!jobs.error && syncJobs.success ? (
+          <SyncControls
+            connectionId={connectionId}
+            version={owner.data.version}
+            canRequest={owner.data.owner_id === membership.member_id && configured}
+            jobs={syncJobs.data}
+          />
+        ) : (
+          <p role="alert">
+            Não foi possível consultar a situação da sincronização. Seu histórico permanece
+            disponível.
+          </p>
+        ))}
       <h3>Movimentações importadas</h3>
       {entries.data.length === 0 ? (
         <CollectionState state="empty" />
@@ -226,7 +251,7 @@ export default async function ImportedHistory({
               {entry.cents === null && <p>Valor em reais pendente; sem conversão automática.</p>}
               {entry.needs_review && (
                 <p role="status">
-                  Mudança financeira recebida; valor anterior preservado para revisão.
+                  Dados da origem precisam de revisão; o registro anterior foi preservado.
                 </p>
               )}
               <details>

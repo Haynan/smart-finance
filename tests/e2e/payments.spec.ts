@@ -189,7 +189,9 @@ test('US-03-05: banco permanece provisório e detalhe/histórico/painel distingu
   await page.goto(`/app/lancamentos/${transactionId}?periodo=2044-03&ocultar=1`);
   await page.getByRole('button', { name: 'Mostrar valores' }).click();
   await expect(
-    page.getByText('Banco informado permanece provisório até evidência bancária.'),
+    page
+      .getByText('Banco informado permanece provisório até evidência bancária.')
+      .filter({ visible: true }),
   ).toBeVisible();
   await page.getByLabel('Motivo do pagamento').fill('Relatar pagamento bancário sintético');
   await page.getByRole('button', { name: 'Revisar pagamento' }).click();

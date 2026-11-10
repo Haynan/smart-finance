@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00–03 integradas (PRs #1–4); continuidade das sprints restantes autorizada em 09/11/2026, a partir da Sprint 04. Desde 10/11/2026, o agente principal orquestra e revisa as implementações dos subagentes; cada sprint exige revisão completa e CI antes da integração. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00–03 integradas (PRs #1–4); objetivo ativo limitado pelo proprietário em 10/11/2026 à conclusão da Sprint 04, incluindo PR/CI/merge e verificação pós-merge. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -40,7 +40,7 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo atual:** o proprietário autorizou em 09/11/2026 **concluir o restante das sprints**, retomando a Sprint 04 no repositório `Haynan/smart-finance`, com TDD/Ponytail full e PR/CI/merge por sprint. Em 10/11/2026, autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes de cada PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+**Escopo atual:** o proprietário limitou o objetivo em 10/11/2026 a **concluir a Sprint 04** no repositório `Haynan/smart-finance`, com TDD/Ponytail full, revisão, PR/CI/merge e verificação pós-merge. Essa atualização substitui a continuidade de todas as sprints autorizada em 09/11/2026; a Sprint 05 aguarda novo pedido. O proprietário também autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -1549,15 +1549,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-04-04 — Webhooks e jobs retomáveis
 
-- [ ] **Entregar a história:** Como proprietário, quero atualização tolerante a repetição e interrupção.
+- [x] **Entregar a história:** Como proprietário, quero atualização tolerante a repetição e interrupção.
 
 **Depende de:** US-04-03, US-01-05. **Skills:** B0 + K04, K02, K07.
 
-- [ ] **RED:** Testar duplicação, evento durante execução, lease expirado e crash entre lotes.
-- [ ] Criar receipts/jobs persistidos e endpoints com segredo por slot, validação e ACK após persistir.
-- [ ] Implementar worker em lotes com checkpoint, after oportunista e retomada autenticada.
-- [ ] Criar cron diário, retry limitado, Retry-After e proteção contra concorrência.
-- [ ] **GREEN/REFACTOR:** executar CT-18, CT-19, CT-37, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar duplicação, evento durante execução, lease expirado e crash entre lotes.
+- [x] Criar receipts/jobs persistidos e endpoints com segredo por slot, validação e ACK após persistir.
+- [x] Implementar worker em lotes com checkpoint, after oportunista e retomada autenticada.
+- [x] Criar cron diário, retry limitado, Retry-After e proteção contra concorrência.
+- [x] **GREEN/REFACTOR:** executar CT-18, CT-19, CT-37, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Interromper a função não perde evento; repetir webhook não duplica transações; evento novo não é suprimido.
 

@@ -21,6 +21,7 @@
     "test:integration": "vitest run tests/integration",
     "test:coverage": "vitest run --coverage",
     "test:db": "node --env-file-if-exists=.env.local scripts/local-database.mjs test",
+    "test:sync-concurrency": "node --env-file-if-exists=.env.local scripts/check-sync-concurrency.mjs",
     "db:start": "node --env-file-if-exists=.env.local scripts/local-database.mjs start",
     "db:reset:local": "node --env-file-if-exists=.env.local scripts/local-database.mjs reset",
     "db:types": "node --env-file-if-exists=.env.local scripts/local-database.mjs types",

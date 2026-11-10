@@ -77,14 +77,14 @@ create or replace view public.imported_transactions_read with(security_invoker=t
     join private.bank_transactions t on t.id=r.transaction_id and t.household_id=r.household_id
   order by a.connection_id,r.transaction_id,r.provider_updated_at desc nulls last,r.last_seen_at desc,r.id;
 
-create or replace function public.import_connection_batch(p_actor_user_id uuid,p_session_aal text,p_payload jsonb,p_version integer,p_key uuid,p_reason text) returns jsonb
-language plpgsql security definer set search_path='' as $$
+create function private.import_connection_batch_core(p_actor public.household_members,p_payload jsonb,p_version integer,p_key uuid,p_reason text) returns jsonb
+language plpgsql security invoker set search_path='' as $$
 declare actor public.household_members;connection private.bank_connections;alias private.external_account_refs;account private.accounts;
   previous private.external_transaction_refs;movement private.bank_transactions;saved private.operation_keys;
   snapshot jsonb;entry jsonb;result jsonb;fingerprint text;correlation uuid:=gen_random_uuid();created uuid;
   inserted integer:=0;unchanged integer:=0;review integer:=0;bills integer:=0;financial_change boolean;matched uuid[];watermark timestamptz;new_ref uuid;
 begin
-  actor:=private.connection_actor(p_actor_user_id,p_session_aal);
+  actor:=p_actor;
   if p_key is null or p_version is null or p_payload is null or jsonb_typeof(p_payload) is distinct from 'object'
     or p_reason is null or length(btrim(p_reason)) not between 3 and 500
     or jsonb_typeof(p_payload->'isSandbox') is distinct from 'boolean'
@@ -216,6 +216,18 @@ begin
 exception when invalid_authorization_specification then return jsonb_build_object('ok',false,'code','MFA_REQUIRED','message','Confirme a segurança da sessão.','correlationId',correlation);
   when insufficient_privilege or foreign_key_violation then return jsonb_build_object('ok',false,'code','FORBIDDEN','message','Importação indisponível para este titular.','correlationId',correlation);
   when data_exception or check_violation or not_null_violation then return jsonb_build_object('ok',false,'code','VALIDATION_ERROR','message','Lote recusado. Histórico preservado.','correlationId',correlation);
+end;
+$$;
+revoke all on function private.import_connection_batch_core(public.household_members,jsonb,integer,uuid,text) from public,anon,authenticated,service_role;
+
+create or replace function public.import_connection_batch(p_actor_user_id uuid,p_session_aal text,p_payload jsonb,p_version integer,p_key uuid,p_reason text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare actor public.household_members;correlation uuid:=gen_random_uuid();
+begin
+  actor:=private.connection_actor(p_actor_user_id,p_session_aal);
+  return private.import_connection_batch_core(actor,p_payload,p_version,p_key,p_reason);
+exception when invalid_authorization_specification then return jsonb_build_object('ok',false,'code','MFA_REQUIRED','message','Confirme a segurança da sessão.','correlationId',correlation);
+  when insufficient_privilege then return jsonb_build_object('ok',false,'code','FORBIDDEN','message','Importação indisponível para este titular.','correlationId',correlation);
 end;
 $$;
 revoke all on function public.import_connection_batch(uuid,text,jsonb,integer,uuid,text) from public,anon,authenticated;

@@ -2,6 +2,11 @@ import { z } from 'zod';
 import { civilDate } from './dates/civil';
 
 const page = z.number().int().min(1).max(100000);
+export const afterCursorSchema = z
+  .string()
+  .min(1)
+  .max(4096)
+  .regex(/^\P{Cc}+$/u);
 const cents = z.string().regex(/^(0|[1-9]\d{0,14})$/);
 const signedCents = z.string().regex(/^(0|-?[1-9]\d{0,14})$/);
 export const importBatchSchema = z
@@ -12,11 +17,17 @@ export const importBatchSchema = z
     key: z.uuid(),
     product: z.enum(['TRANSACTIONS', 'BILLS']),
     page,
+    after: afterCursorSchema.nullable().default(null),
     from: civilDate,
     to: civilDate,
     reason: z.string().trim().min(3).max(500),
   })
-  .refine((value) => value.from <= value.to);
+  .refine((value) => value.from <= value.to)
+  .refine((value) =>
+    value.product === 'BILLS'
+      ? value.after === null
+      : (value.page === 1) === (value.after === null),
+  );
 export const importCountsSchema = z.object({
   inserted: z.number().int().nonnegative(),
   unchanged: z.number().int().nonnegative(),
@@ -26,7 +37,8 @@ export const importCountsSchema = z.object({
 export const importPageResultSchema = importCountsSchema.extend({
   page,
   nextPage: page.nullable(),
-  total: z.number().int().nonnegative(),
+  nextAfter: afterCursorSchema.nullable(),
+  total: z.number().int().nonnegative().nullable(),
 });
 export type ImportPageResult = z.infer<typeof importPageResultSchema>;
 export const importedTransactionSchema = z.object({

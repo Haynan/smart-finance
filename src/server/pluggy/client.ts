@@ -9,6 +9,7 @@ import {
 } from '@/domain/connections';
 import type { readEnv } from '@/lib/env/schema';
 import { civilDate } from '@/domain/dates/civil';
+import { afterCursorSchema } from '@/domain/imports';
 import {
   providerAccountSchema,
   providerBillSchema,
@@ -26,8 +27,34 @@ const accountsSchema = z.object({
 });
 const pageNumber = z.number().int().min(1).max(100000);
 const transactionCursor = z
-  .object({ page: pageNumber, from: civilDate.optional(), to: civilDate.optional() })
-  .refine((value) => !value.from || !value.to || value.from <= value.to);
+  .strictObject({
+    after: afterCursorSchema.optional(),
+    from: civilDate.optional(),
+    to: civilDate.optional(),
+    createdAtFrom: z.iso.datetime({ offset: true }).optional(),
+    ids: z.array(z.string().min(1).max(200)).min(1).max(500).optional(),
+  })
+  .refine((value) => !value.from || !value.to || value.from <= value.to)
+  .refine((value) => !value.from || !value.createdAtFrom);
+
+function nextTransactionCursor(next: string | null, query: URLSearchParams) {
+  if (next === null) return null;
+  if (!next.startsWith('?') || next.includes('#') || next.length > 65536)
+    throw new Error('PROVIDER_UNAVAILABLE');
+  const values = new URLSearchParams(next.slice(1));
+  for (const [name, value] of values) {
+    if (values.getAll(name).length !== 1 || (name !== 'after' && query.get(name) !== value))
+      throw new Error('PROVIDER_UNAVAILABLE');
+  }
+  const after = afterCursorSchema.safeParse(values.get('after'));
+  if (
+    values.get('accountId') !== query.get('accountId') ||
+    !after.success ||
+    after.data === query.get('after')
+  )
+    throw new Error('PROVIDER_UNAVAILABLE');
+  return after.data;
+}
 const moneyKeys = new Set([
   'amount',
   'balance',
@@ -203,7 +230,7 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
         throw new Error('PROVIDER_UNAVAILABLE');
       return page.results;
     },
-    async listTransactions(accountId: string, input: { page: number; from?: string; to?: string }) {
+    async listTransactions(accountId: string, input: z.input<typeof transactionCursor>) {
       z.uuid().parse(accountId);
       const cursor = transactionCursor.parse(input);
       if (mock) {
@@ -231,31 +258,46 @@ export function createPluggyClient(slot: CredentialSlot, config: ReturnType<type
               },
             ]
           : [result];
+        if (cursor.after) throw new Error('PROVIDER_UNAVAILABLE');
+        if (cursor.ids)
+          z.array(
+            z.union([
+              z.uuid(),
+              z.string().regex(/^mock-[AB]-(BANK|CREDIT)(?:-renewed|-purchase)?-[1-9]\d{0,5}$/),
+            ]),
+          ).parse(cursor.ids);
         const results = records.filter(
           (entry) =>
             (!cursor.from || entry.date.slice(0, 10) >= cursor.from) &&
-            (!cursor.to || entry.date.slice(0, 10) <= cursor.to),
+            (!cursor.to || entry.date.slice(0, 10) <= cursor.to) &&
+            (!cursor.createdAtFrom ||
+              Date.parse(cursor.createdAtFrom) <= Date.parse('2026-11-09T02:00:00Z')) &&
+            (!cursor.ids || cursor.ids.includes(entry.id)),
         );
-        if (cursor.page !== 1) throw new Error('PROVIDER_UNAVAILABLE');
-        return {
-          page: 1,
-          total: results.length,
-          totalPages: results.length ? 1 : 0,
-          results,
-          nextPage: null,
-        };
+        return { results, nextAfter: null };
       }
-      const query = new URLSearchParams({ accountId, page: String(cursor.page), pageSize: '500' });
-      if (cursor.from) query.set('from', cursor.from);
-      if (cursor.to) query.set('to', cursor.to);
-      const result = await readPage(
-        `/transactions?${query}`,
-        cursor.page,
-        providerTransactionSchema,
+      if (cursor.ids) z.array(z.uuid()).parse(cursor.ids);
+      const query = new URLSearchParams({ accountId });
+      if (cursor.after) query.set('after', cursor.after);
+      if (cursor.from) query.set('dateFrom', cursor.from);
+      if (cursor.to) query.set('dateTo', cursor.to);
+      if (cursor.createdAtFrom) query.set('createdAtFrom', cursor.createdAtFrom);
+      if (cursor.ids) query.set('ids', cursor.ids.join(','));
+      const result = await request(
+        `/v2/transactions?${query}`,
+        z.object({
+          results: z.array(providerTransactionSchema).max(500),
+          next: z.string().nullable(),
+        }),
       );
-      if (result.results.some((entry) => entry.accountId !== accountId))
+      if (
+        result.results.some(
+          (entry) =>
+            entry.accountId !== accountId || (cursor.ids && !cursor.ids.includes(entry.id)),
+        )
+      )
         throw new Error('PROVIDER_UNAVAILABLE');
-      return result;
+      return { results: result.results, nextAfter: nextTransactionCursor(result.next, query) };
     },
     async listBills(accountId: string, number: number) {
       z.uuid().parse(accountId);

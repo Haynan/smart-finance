@@ -24,6 +24,7 @@ export function ImportForm({
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [page, setPage] = useState(1);
+  const [after, setAfter] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [success, setSuccess] = useState(false);
   return (
@@ -33,6 +34,7 @@ export function ImportForm({
       noValidate
       onChange={() => {
         setPage(1);
+        setAfter(null);
         setKey(crypto.randomUUID());
         setMessage('');
       }}
@@ -50,6 +52,7 @@ export function ImportForm({
             version,
             key,
             page,
+            after,
             aliasId: String(fields.get('aliasId') ?? ''),
             product: String(fields.get('product') ?? ''),
             from: parseCivil(String(fields.get('from') ?? '')),
@@ -63,6 +66,7 @@ export function ImportForm({
               `Página ${data.page}: ${data.inserted} novos, ${data.unchanged} já conhecidos, ${data.review} em revisão, ${data.bills} faturas. ${data.nextPage === null ? 'Última página deste produto e intervalo.' : 'Há mais dados; importe o próximo lote.'}`,
             );
             setPage(data.nextPage ?? 1);
+            setAfter(data.nextAfter);
             setKey(crypto.randomUUID());
             router.refresh();
           } else setMessage(result.message);
