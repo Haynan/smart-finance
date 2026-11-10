@@ -24,6 +24,7 @@ import { OpeningSummary } from '@/components/opening-summary';
 import { connectionFields, connectionModeLabels } from '@/domain/connections';
 import { importCountsSchema } from '@/domain/imports';
 import { ReviewAudit } from '@/app/app/lancamentos/review-summary';
+import { RuleAudit } from '@/app/app/configuracoes/regras/rule-summary';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -121,6 +122,7 @@ export default async function AuditDetail({
   const catalog =
     data.action === 'transaction.manual' ||
     data.action === 'transaction.classify' ||
+    data.action.startsWith('classification_rule.') ||
     data.action === 'connection.alias' ||
     data.action === 'connection.reconnect' ||
     data.action === 'import.file' ||
@@ -165,6 +167,8 @@ export default async function AuditDetail({
           <dt>Nome depois da alteração</dt>
           <dd>{name(changes.after)}</dd>
         </dl>
+      ) : data.action.startsWith('classification_rule.') ? (
+        <RuleAudit action={data.action} changes={data.changes} catalog={catalog} shell="" />
       ) : data.action === 'transaction.classify' ? (
         <ReviewAudit changes={data.changes} catalog={catalog} shell="" />
       ) : data.action === 'sharing.accept' ? (

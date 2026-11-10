@@ -13,6 +13,7 @@ test('DTO separa origem, estado bancário, revisão e responsabilidade sem fabri
     cents: null,
     original_currency: 'USD',
     review_state: 'CONFIRMED',
+    has_counterparty: true,
   });
   expect(parsed.success).toBe(true);
   if (!parsed.success) return;
@@ -27,8 +28,10 @@ test('DTO separa origem, estado bancário, revisão e responsabilidade sem fabri
     needsReview: true,
     responsibility: 'UNASSIGNED',
     hasObligation: false,
+    hasCounterparty: true,
   });
   expect(reviewTransaction({ ...reviewRow, cents: 100.01 }).success).toBe(false);
+  expect(reviewTransaction({ ...reviewRow, has_counterparty: undefined }).success).toBe(false);
 });
 
 test('fila consulta somente família/período/filtros, busca literal e página de 50', async () => {

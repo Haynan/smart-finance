@@ -1617,17 +1617,19 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-05-02 — Regras locais de classificação
 
-- [ ] **Entregar a história:** Como integrante, quero reaproveitar decisões frequentes sem pagar enriquecimento.
+- [x] **Entregar a história:** Como integrante, quero reaproveitar decisões frequentes sem pagar enriquecimento.
 
 **Depende de:** US-05-01. **Skills:** B0 + K06, K03.
 
-- [ ] **RED:** Testar empate entre regras, prioridade e registro já confirmado.
-- [ ] Criar regras por critérios claros, prioridade e modo padrão de sugestão.
-- [ ] Permitir automação opt-in apenas de classificação e mostrar regra aplicada.
-- [ ] Implementar desfazer, desligar regra e não retroagir sem ação explícita.
-- [ ] **GREEN/REFACTOR:** executar testes das regras de classificação da seção 7.6 e CT-17; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar empate entre regras, prioridade e registro já confirmado.
+- [x] Criar regras por critérios claros, prioridade e modo padrão de sugestão.
+- [x] Permitir automação opt-in apenas de classificação e mostrar regra aplicada.
+- [x] Implementar desfazer, desligar regra e não retroagir sem ação explícita.
+- [x] **GREEN/REFACTOR:** executar testes das regras de classificação da seção 7.6 e CT-17; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Regra não confirma pagamento nem altera histórico aprovado; empate pede revisão.
+
+**Validada:** `pnpm verify` 76764 exit 0: 330 Vitest, 1.127 pgTAP e 39 E2E Chromium. QA do principal em 1440×900/360×800 conferiu teclado, foco, rascunho, privacidade e integridade dos dados. Evidências RED/GREEN, revisão e limitações em `docs/VALIDACAO.md`.
 
 #### US-05-03 — Transferências e vínculos bilaterais
 

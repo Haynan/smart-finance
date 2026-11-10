@@ -37,6 +37,7 @@ export function reviewTransaction(row: Record<string, unknown>) {
     ownership: row.ownership,
     ownerId: row.owner_id,
     hasObligation: row.has_obligation,
+    hasCounterparty: row.has_counterparty,
     obligationId: row.obligation_id,
     obligationVersion: row.obligation_version,
     importUndoneAt: row.import_undone_at,

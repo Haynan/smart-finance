@@ -91,6 +91,57 @@ beforeEach(() => {
   }));
 });
 
+test('US-05-02: worker substitui documento transitório por fingerprint antes do ingresso durável', async () => {
+  api.listTransactions.mockResolvedValue({
+    results: [{ ...transaction, counterpartyDocument: { type: 'CPF', value: '01234567890' } }],
+    nextAfter: null,
+  });
+  mocks.rpc.mockImplementation((name: string) => ({
+    abortSignal: async () =>
+      envelope(
+        name === 'claim_sync_job' || name === 'observe_sync_connection'
+          ? context
+          : name === 'fingerprint_transaction_counterparties'
+            ? { fingerprints: ['a'.repeat(64)] }
+            : null,
+      ),
+  }));
+  expect(await runSyncSlice(id)).toMatchObject({ batches: 1, finished: true });
+  expect(mocks.rpc).toHaveBeenCalledWith('fingerprint_transaction_counterparties', {
+    p_connection_id: id,
+    p_documents: [{ type: 'CPF', value: '01234567890' }],
+  });
+  const written = mocks.rpc.mock.calls.find(([name]) => name === 'commit_sync_batch')?.[1];
+  expect(written.p_payload.transactions[0]).toHaveProperty('counterpartyKey', 'a'.repeat(64));
+  expect(JSON.stringify(written)).not.toMatch(/01234567890|counterpartyDocument|paymentData/);
+});
+
+test('US-05-02: HMAC indisponível para documento presente adia worker e impede regra menor por falsa ausência', async () => {
+  api.listTransactions.mockResolvedValue({
+    results: [{ ...transaction, counterpartyDocument: { type: 'CPF', value: '01234567890' } }],
+    nextAfter: null,
+  });
+  mocks.rpc.mockImplementation((name: string) => ({
+    abortSignal: async () =>
+      name === 'fingerprint_transaction_counterparties'
+        ? { data: null, error: { message: 'falha privada' } }
+        : envelope(
+            name === 'claim_sync_job' || name === 'observe_sync_connection' ? context : null,
+          ),
+  }));
+  expect(await runSyncSlice(id)).toMatchObject({ batches: 0, finished: false });
+  expect(mocks.rpc.mock.calls.some(([name]) => name === 'commit_sync_batch')).toBe(false);
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    'release_sync_job',
+    expect.objectContaining({ p_error_code: 'PROVIDER_UNAVAILABLE' }),
+  );
+  expect(
+    JSON.stringify(
+      mocks.rpc.mock.calls.filter(([name]) => name !== 'fingerprint_transaction_counterparties'),
+    ),
+  ).not.toContain('01234567890');
+});
+
 test('US-04-04: worker importa lote e avança cursor somente pelo commit atômico, sem forjar AAL2', async () => {
   let commits = 0;
   const continued = {

@@ -72,6 +72,7 @@ export const reviewRow = {
   ownership: 'INDIVIDUAL',
   owner_id: reviewOtherId,
   has_obligation: false,
+  has_counterparty: false,
   obligation_id: null,
   obligation_version: null,
   import_undone_at: null,

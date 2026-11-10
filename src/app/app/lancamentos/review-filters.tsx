@@ -6,10 +6,12 @@ export function ReviewFilterForm({
   filters,
   catalog,
   perspective,
+  ruleId,
 }: {
   filters: ReviewFilters;
   catalog: ManualCatalog;
   perspective: string;
+  ruleId?: string;
 }) {
   return (
     <form
@@ -21,6 +23,7 @@ export function ReviewFilterForm({
       <input type="hidden" name="periodo" value={filters.period.slice(0, 7)} />
       <input type="hidden" name="perspectiva" value={perspective} />
       <VisibilityField />
+      {ruleId && <input type="hidden" name="regra" value={ruleId} />}
       <label>
         Buscar descrição
         <input name="busca" maxLength={100} defaultValue={filters.search} />

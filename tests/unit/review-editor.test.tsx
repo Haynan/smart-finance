@@ -21,6 +21,14 @@ vi.mock('@/app/app/lancamentos/review-actions', () => ({
   confirmReview: mocks.confirm,
   reloadReviewRecords: mocks.reload,
 }));
+vi.mock('@/app/app/configuracoes/regras/actions', () => ({
+  saveRule: vi.fn(),
+  setRuleActive: vi.fn(),
+  previewRuleApplication: vi.fn(),
+  applyRule: vi.fn(),
+  previewRuleUndo: vi.fn(),
+  undoRuleApplication: vi.fn(),
+}));
 const id = '11111111-1111-4111-8111-111111111111';
 const otherId = '22222222-2222-4222-8222-222222222222';
 const categoryId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -35,6 +43,7 @@ const catalog: ManualCatalog = {
   ],
 };
 const row: ReviewTransaction = {
+  hasCounterparty: false,
   id,
   accountId: id,
   source: 'CSV',

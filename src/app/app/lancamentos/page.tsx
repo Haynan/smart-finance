@@ -9,6 +9,8 @@ import { shellQuery } from '@/domain/navigation';
 import { CollectionState } from '@/components/collection-state';
 import { ReviewFilterForm } from './review-filters';
 import { ReviewQueue } from './review-queue';
+import { z } from 'zod';
+import { readClassificationRule, readRuleApplications } from '@/server/classification-rules';
 
 export default async function Transactions({
   searchParams,
@@ -37,6 +39,8 @@ export default async function Transactions({
   const shell = shellQuery({ ...search, periodo: filters.period.slice(0, 7) });
   const query = (page: number) => {
     const params = new URLSearchParams(shell);
+    if (typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success)
+      params.set('regra', search.regra);
     for (const [key, value] of new URLSearchParams(reviewQuery({ ...filters, page })))
       params.set(key, value);
     return params.toString();
@@ -47,6 +51,18 @@ export default async function Transactions({
   ]);
   if (records && filters.page > records.lastPage)
     redirect(`/app/lancamentos?${query(records.lastPage)}`);
+  const [applications, rule] = await Promise.all([
+    records
+      ? readRuleApplications(
+          client,
+          membership.household_id,
+          records.rows.map((row) => row.id),
+        )
+      : null,
+    typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success
+      ? readClassificationRule(client, membership.household_id, search.regra)
+      : null,
+  ]);
   return (
     <section>
       <h2>Lançamentos por data de caixa</h2>
@@ -55,6 +71,9 @@ export default async function Transactions({
         consumo. Estado bancário, classificação e pagamento são conferências separadas.
       </p>
       <div className="flex flex-wrap gap-4">
+        <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
+          Regras locais de classificação
+        </Link>
         <Link className="action-link" href={`/app/lancamentos/novo?${shell}`}>
           Novo lançamento manual
         </Link>
@@ -76,8 +95,29 @@ export default async function Transactions({
             filters={filters}
             catalog={catalog}
             perspective={typeof search.perspectiva === 'string' ? search.perspectiva : 'casal'}
+            ruleId={rule?.id}
           />
-          <Link className="action-link" href={`/app/lancamentos?${shell}`}>
+          {applications === null && (
+            <p role="alert">
+              Não foi possível consultar sugestões e aplicações de regras. O histórico financeiro
+              permanece preservado.
+            </p>
+          )}
+          {search.regra !== undefined && !rule && (
+            <p role="alert">
+              A regra selecionada não está disponível. Escolha uma regra válida antes de aplicar.
+            </p>
+          )}
+          {rule && (
+            <p>
+              Aplicação explícita da regra {rule.name}, versão {rule.version}. Selecione somente os
+              lançamentos que deseja revisar.
+            </p>
+          )}
+          <Link
+            className="action-link"
+            href={`/app/lancamentos?${shell}${rule ? `&regra=${rule.id}` : ''}`}
+          >
             Limpar filtros de revisão
           </Link>
           {records.rows.length ? (
@@ -86,6 +126,8 @@ export default async function Transactions({
               rows={records.rows}
               catalog={catalog}
               query={query(filters.page)}
+              applications={applications ?? []}
+              rule={rule}
             />
           ) : (
             <CollectionState state="empty" />

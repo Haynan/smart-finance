@@ -1,4 +1,3 @@
-'use client';
 import { MoneyValue } from './financial-fields';
 import { formatCivil, formatPeriod } from '@/domain/dates/civil';
 import type { PurchaseApproval } from '@/domain/money/responsibility';

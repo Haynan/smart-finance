@@ -9,6 +9,7 @@ import { verifyConnection, assertProductReady, itemSchema } from '@/domain/conne
 import { normalizeAccount, normalizeBill, normalizeTransaction } from '@/domain/provider-data';
 import { createPluggyClient, PluggyError } from './client';
 import { createPluggyBudget, PluggyBudgetYield } from './budget';
+import { fingerprintCounterparties } from './counterparty';
 
 export async function runSyncSlice(jobId?: string) {
   const deadline = Date.now() + 240000;
@@ -113,7 +114,14 @@ export async function runSyncSlice(jobId?: string) {
               : {}),
             ...(task.ids.length ? { ids: task.ids } : {}),
           });
-          transactions = page.results.map((entry) => normalizeTransaction(entry, account));
+          const fingerprints = await fingerprintCounterparties(
+            db,
+            current.connection.id,
+            page.results,
+          );
+          transactions = page.results.map((entry, index) =>
+            normalizeTransaction(entry, account, fingerprints[index]),
+          );
           nextCursor = page.nextAfter === null ? null : { after: page.nextAfter };
         } else throw new Error('PROVIDER_UNAVAILABLE');
         const written: PostgrestSingleResponse<Json> = await db

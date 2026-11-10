@@ -18,6 +18,9 @@ import { auditLabel } from '@/domain/audit';
 import { PaymentEditor } from '../../acerto/payment-editor';
 import { ReviewEditor } from '../review-editor';
 import { ReviewOriginal } from '../review-summary';
+import { readRuleApplications, readClassificationRule } from '@/server/classification-rules';
+import { RuleApplicationNotice } from '../../configuracoes/regras/rule-summary';
+import { RuleApplyForm } from '../../configuracoes/regras/rule-controls';
 
 function pageNumber(value: unknown) {
   return typeof value === 'string' && /^[1-9]\d{0,4}$/.test(value) ? Number(value) : 1;
@@ -36,7 +39,7 @@ export default async function TransactionDetail({
   const linkPage = pageNumber(search.vinculosPagina),
     historyPage = pageNumber(search.historicoPagina),
     purchasePage = pageNumber(search.comprasPagina);
-  const [row, links, catalog, payment, history] = await Promise.all([
+  const [row, links, catalog, payment, history, applications] = await Promise.all([
     client
       .from('review_transactions_read')
       .select('*')
@@ -65,6 +68,7 @@ export default async function TransactionDetail({
       .order('created_at', { ascending: false })
       .order('id')
       .range((historyPage - 1) * 5, historyPage * 5 - 1),
+    readRuleApplications(client, membership.household_id, [transactionId]),
   ]);
   if (!row.error && !row.data) notFound();
   const record = row.data ? reviewTransaction(row.data) : null;
@@ -74,6 +78,8 @@ export default async function TransactionDetail({
   );
   const shell = shellQuery(search);
   const query = new URLSearchParams(shell);
+  if (typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success)
+    query.set('regra', search.regra);
   if (parsed.success)
     for (const [key, value] of new URLSearchParams(reviewQuery(parsed.data))) query.set(key, value);
   const detailHref = (extra: Record<string, string>) => {
@@ -142,6 +148,16 @@ export default async function TransactionDetail({
         ),
   );
   const manual = row.data?.source === 'MANUAL' ? manualTransaction(row.data, ids[0] ?? null) : null;
+  const application = applications?.[0];
+  const ruleId =
+    typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success
+      ? search.regra
+      : application?.state === 'SUGGESTED' && application.reasonCode !== 'TIE'
+        ? application.ruleId
+        : null;
+  const rule = ruleId
+    ? await readClassificationRule(client, membership.household_id, ruleId)
+    : null;
   const failed =
     !catalog ||
     row.error ||
@@ -172,6 +188,27 @@ export default async function TransactionDetail({
               heading="Dados originais do lançamento"
             />
           )}
+          {applications === null ? (
+            <p role="alert">Não foi possível consultar a revisão de regras deste lançamento.</p>
+          ) : (
+            application && (
+              <RuleApplicationNotice
+                application={application}
+                catalog={catalog}
+                shell={shell}
+                detailed
+              />
+            )
+          )}
+          {!record.data.importUndoneAt && (
+            <Link
+              className="action-link"
+              href={`/app/configuracoes/regras/nova?${shell}&lancamento=${transactionId}`}
+            >
+              Criar regra deste lançamento
+            </Link>
+          )}
+          {rule && <RuleApplyForm rule={rule} rows={[record.data]} catalog={catalog} />}
           <h3>Componentes, rateios e vínculos</h3>
           {!links.count && (
             <p>

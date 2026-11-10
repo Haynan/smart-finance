@@ -31,6 +31,12 @@ export default async function Settings({
       <nav aria-label="Seções de configuração" className="flex flex-wrap gap-4">
         <Link
           className="action-link"
+          href={`/app/configuracoes/regras${query.shell ? `?${query.shell}` : ''}`}
+        >
+          Regras locais de classificação
+        </Link>
+        <Link
+          className="action-link"
           href={`/app/configuracoes/conexoes${query.shell ? `?${query.shell}` : ''}`}
         >
           Conexões bancárias

@@ -64,8 +64,8 @@ export default async function PaymentDetail({
   ]);
   const labels = allocations.data?.length
     ? await client
-        .from('obligations_read')
-        .select('id,description')
+        .from('obligations_history_read')
+        .select('id,description,cancelled')
         .eq('household_id', membership.household_id)
         .in(
           'id',
@@ -110,6 +110,13 @@ export default async function PaymentDetail({
       ) : (
         <>
           <PaymentSummary value={breakdown} status={status.data} names={names} />
+          {labels?.data?.some((obligation) => obligation.cancelled) && (
+            <p role="status">
+              Este pagamento revertido conserva a memória de uma compra que ficou inativa após
+              desfazer a classificação. Os valores históricos não representam novo consumo ou
+              pagamento ativo.
+            </p>
+          )}
           {status.data !== 'REVERSED' && (
             <ReversalEditor
               key={`${paymentId}:${payment.version}`}

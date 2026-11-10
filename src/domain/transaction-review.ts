@@ -226,6 +226,7 @@ export const reviewTransactionSchema = z.object({
   ownership: z.enum(['INDIVIDUAL', 'JOINT']),
   ownerId: nullableId,
   hasObligation: z.boolean(),
+  hasCounterparty: z.boolean(),
   obligationId: nullableId,
   obligationVersion: version.nullable(),
   importUndoneAt: z.iso.datetime({ offset: true }).nullable(),

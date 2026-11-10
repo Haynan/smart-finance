@@ -10,11 +10,8 @@ import {
 import type { readEnv } from '@/lib/env/schema';
 import { civilDate } from '@/domain/dates/civil';
 import { afterCursorSchema } from '@/domain/imports';
-import {
-  providerAccountSchema,
-  providerBillSchema,
-  providerTransactionSchema,
-} from '@/domain/provider-data';
+import { providerAccountSchema, providerBillSchema } from '@/domain/provider-data';
+import { transientTransactionSchema } from './counterparty';
 
 const base = 'https://api.pluggy.ai';
 const expiredMockItem = '33333333-3333-4333-8333-333333333331';
@@ -288,7 +285,7 @@ export function createPluggyClient(
       if (mock) {
         const account = mockAccount(accountId);
         const renewed = account.itemId === renewedItemId;
-        const result = providerTransactionSchema.parse({
+        const result = transientTransactionSchema.parse({
           id: `mock-${slot}-${account.type}${renewed ? '-renewed' : ''}-1`,
           providerId: `synthetic-bank-${slot}-${account.type}-1`,
           accountId,
@@ -338,7 +335,7 @@ export function createPluggyClient(
       const result = await request(
         `/v2/transactions?${query}`,
         z.object({
-          results: z.array(providerTransactionSchema).max(500),
+          results: z.array(transientTransactionSchema).max(500),
           next: z.string().nullable(),
         }),
       );

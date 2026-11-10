@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import type { ReviewTransaction } from '@/domain/transaction-review';
 import type { ManualCatalog } from '@/server/manual-catalog';
+import type { RuleApplication, RuleRecord } from '@/domain/classification-rules';
+import { RuleApplicationNotice } from '../configuracoes/regras/rule-summary';
+import { RuleApplyForm } from '../configuracoes/regras/rule-controls';
 import { formatCivil } from '@/domain/dates/civil';
 import { MoneyValue } from '@/components/financial-fields';
 import { economicLabels } from '@/components/manual-summary';
@@ -12,10 +15,14 @@ export function ReviewQueue({
   rows,
   catalog,
   query,
+  applications = [],
+  rule = null,
 }: {
   rows: ReviewTransaction[];
   catalog: ManualCatalog;
   query: string;
+  applications?: RuleApplication[];
+  rule?: RuleRecord | null;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const selection = rows.filter((row) => selected.includes(row.id));
@@ -74,6 +81,16 @@ export function ReviewQueue({
               <p>Importação desfeita. Origem preservada; classificação indisponível.</p>
             )}
             {row.cents === null && <p>Conversão em BRL pendente; classificação indisponível.</p>}
+            {applications.find((application) => application.transactionId === row.id) && (
+              <RuleApplicationNotice
+                application={applications.find(
+                  (application) => application.transactionId === row.id,
+                )!}
+                catalog={catalog}
+                shell={query}
+                detailHref={`/app/lancamentos/${row.id}?${query}`}
+              />
+            )}
             <Link className="action-link" href={`/app/lancamentos/${row.id}?${query}`}>
               Ver movimento<span className="sr-only">: {row.description}</span>
             </Link>
@@ -81,11 +98,21 @@ export function ReviewQueue({
         ))}
       </ul>
       {selection.length > 0 && (
-        <ReviewEditor
-          key={selection.map((row) => `${row.id}:${row.version}`).join(',')}
-          rows={selection}
-          catalog={catalog}
-        />
+        <>
+          {rule && (
+            <RuleApplyForm
+              key={`rule:${rule.id}:${rule.version}:${selection.map((row) => `${row.id}:${row.version}`).join(',')}`}
+              rule={rule}
+              rows={selection}
+              catalog={catalog}
+            />
+          )}
+          <ReviewEditor
+            key={selection.map((row) => `${row.id}:${row.version}`).join(',')}
+            rows={selection}
+            catalog={catalog}
+          />
+        </>
       )}
     </>
   );

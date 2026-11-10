@@ -99,3 +99,13 @@ Para classificar uma despesa sem vínculo, informar a composição e o rateio ou
 Se outro integrante tiver editado o registro, a gravação retorna conflito. Usar **Recarregar dados mantendo edição**, conferir as diferenças e gerar outra prévia; os campos digitados permanecem. Os componentes e rateios de compras já vinculadas são preservados. Origem desfeita, competência fechada e falta de valor BRL confirmado impedem nova classificação. Uma alteração financeira informada pelo provedor continua como pendência própria; confirmar metadados não resolve essa divergência.
 
 O detalhe conserva dados de origem, moeda e datas recebidas, componentes, shares, vínculos, pagamentos e histórico. Ocultar valores também oculta o editor financeiro e conserva a preferência após recarga. A auditoria de classificações fica em Configurações; o histórico manual anterior permanece disponível.
+
+## US-05-02 — regras locais
+
+Em Configurações → Regras locais de classificação, criar uma regra por descrição, conta, contraparte identificada e/ou faixa de valor. Todos os critérios precisam corresponder. O maior número de prioridade tem preferência; empate pede revisão. Sugestão é o padrão. Criar ou editar uma regra não reaplica decisões ao histórico, nem substitui classificações confirmadas.
+
+Automação é opt-in para novos registros elegíveis, somente de classificação. Para consumo, exige responsabilidade explícita e aceite da competência pelo mês do movimento e vencimento pela data do movimento; rateio proporcional exige rendas confirmadas. A regra nunca confirma pagamento. Ausência de informação suficiente ou divergência na origem deixa uma sugestão para revisão. Nome do destinatário não identifica a contraparte; o critério só é oferecido quando o ingresso dispõe de identidade adequada, sem exibir CPF/CNPJ.
+
+Para aplicar a registros anteriores, abrir a regra, escolher a aplicação explícita, selecionar somente os lançamentos desejados e conferir a prévia. Desligar a regra afeta somente o futuro. No detalhe de uma aplicação, desfazer exige motivo e nova prévia; edições posteriores, fechamento ou pagamento ativo podem impedir a ação. A compra gerada fica inativa, conservando sua composição e os detalhes históricos, inclusive de pagamentos já revertidos. Para corrigir uma decisão posterior, revisar as dependências indicadas; não apagar evidências.
+
+Identificação da contraparte usa HMAC com chave aleatória privada por família; documento bruto é transitório no servidor e não entra em auditoria, UI ou DTO de persistência. A futura implementação de backup/restauração da Sprint 11 deverá preservar essa chave privada com proteção adequada para manter a continuidade dos critérios. Isso não implementa nem valida backup nesta sprint.

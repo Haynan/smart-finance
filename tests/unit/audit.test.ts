@@ -1,5 +1,17 @@
 import { expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
+it('US-05-02: histórico reconhece salvar, ativar, aplicar e desfazer regras', async () => {
+  const { auditQuery, auditLabel } = await import('@/domain/audit');
+  for (const action of [
+    'classification_rule.save',
+    'classification_rule.active',
+    'classification_rule.apply',
+    'classification_rule.undo',
+  ]) {
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+    expect(auditLabel(action)).not.toBe('Alteração registrada');
+  }
+});
 it('US-05-01: rótulo de auditoria compartilhado resolve ações conhecidas e protege fallback', async () => {
   const { auditLabel } = await import('@/domain/audit');
   expect(auditLabel('transaction.classify')).toBe('Lançamento classificado');
