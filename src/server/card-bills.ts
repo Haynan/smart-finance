@@ -209,6 +209,40 @@ export async function readCardBillSources(
     lastPage: Math.max(1, Math.ceil(response.count / 50)),
   };
 }
+export async function readCardBillSource(
+  client: SupabaseClient<Database>,
+  householdId: string,
+  id: string,
+) {
+  if (!z.uuid().safeParse(householdId).success || !z.uuid().safeParse(id).success) return null;
+  const response = await client
+    .from('card_bill_sources_read')
+    .select('*')
+    .eq('household_id', householdId)
+    .eq('imported_bill_id', id)
+    .maybeSingle();
+  if (response.error || !response.data) return null;
+  const r = response.data;
+  const row = cardBillSourceSchema.safeParse({
+    importedBillId: r.imported_bill_id,
+    householdId: r.household_id,
+    accountId: r.account_id,
+    accountRefId: r.account_ref_id,
+    externalId: r.external_id,
+    closingDate: r.closing_date,
+    dueDate: r.due_date,
+    totalCents: r.total_cents,
+    originalTotalCents: r.original_total_cents,
+    originalCurrency: r.original_currency,
+    financeCharges: r.finance_charges,
+    reportedPayments: r.reported_payments,
+    sourceSnapshot: r.source_snapshot,
+    existingBillId: r.existing_bill_id,
+  });
+  return row.success && row.data.householdId === householdId && row.data.importedBillId === id
+    ? row.data
+    : null;
+}
 export async function readCardBillCandidates(
   client: SupabaseClient<Database>,
   householdId: string,

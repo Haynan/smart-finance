@@ -22,16 +22,21 @@ export default async function Accounts({
       <PageHeader
         title="Contas e categorias"
         actions={
-          <Button
-            asChild
-            size="icon"
-            aria-label="Novo lançamento manual"
-            title="Novo lançamento manual"
-          >
-            <Link href={`/app/lancamentos/novo?${shell}`}>
-              <Icon name="plus" />
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href={`/app/contas/faturas?${shell}`}>Faturas dos cartões</Link>
+            </Button>
+            <Button
+              asChild
+              size="icon"
+              aria-label="Novo lançamento manual"
+              title="Novo lançamento manual"
+            >
+              <Link href={`/app/lancamentos/novo?${shell}`}>
+                <Icon name="plus" />
+              </Link>
+            </Button>
+          </>
         }
       />
       {!catalog ? (

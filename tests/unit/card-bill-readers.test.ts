@@ -6,6 +6,7 @@ import {
   readCardBill,
   readCardBillItems,
   readCardBillSources,
+  readCardBillSource,
   readCardBillCandidates,
 } from '@/server/card-bills';
 import {
@@ -87,6 +88,32 @@ test('readers paginam50 com count exato, família/conta e desempate por ID', asy
     expect(f.calls).toContainEqual(['range', 50, 99]);
     expect(f.calls).toContainEqual(['order', c.key, { ascending: true }]);
   }
+});
+
+test('fonte direta usa identidade/família, valida DTO e distingue falha de fonte válida', async () => {
+  const good = fixture(snake(source));
+  expect(await readCardBillSource(good.client, family, source.importedBillId)).toEqual(source);
+  expect(good.calls).toContainEqual(['eq', 'imported_bill_id', source.importedBillId]);
+  expect(good.calls).toContainEqual(['eq', 'household_id', family]);
+  for (const value of [
+    null,
+    { ...snake(source), household_id: bill },
+    { ...snake(source), total_cents: 100 },
+  ]) {
+    expect(
+      await readCardBillSource(fixture(value).client, family, source.importedBillId),
+    ).toBeNull();
+  }
+  expect(
+    await readCardBillSource(
+      fixture(snake(source), 1, { message: 'unavailable' }).client,
+      family,
+      source.importedBillId,
+    ),
+  ).toBeNull();
+  const invalid = fixture(null);
+  expect(await readCardBillSource(invalid.client, family, 'invalid')).toBeNull();
+  expect(invalid.calls).toEqual([]);
 });
 test('detalhe/itens preservam CAS e histórico sem somar uma página', async () => {
   const detail = fixture(snake(billRecord));
