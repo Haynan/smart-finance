@@ -40,7 +40,7 @@ create function private.identity_group(p_household uuid,p_id uuid) returns table
  where association.household_id=p_household and association.canonical_id=c.id and association.state='ACTIVE' offset 0) m on true;$$;
 create function private.effective_counterparty(p_household uuid,p_id uuid) returns text language sql stable security invoker set search_path='' as $$
  select case when count(distinct t.counterparty_key)=1 then min(t.counterparty_key) end from private.identity_group(p_household,p_id) g
- join private.bank_transactions t on t.household_id=p_household and t.id=g.id where t.import_undone_at is null;$$;
+ join lateral(select source.* from private.bank_transactions source where source.household_id=p_household and source.id=g.id offset 0) t on true where t.import_undone_at is null;$$;
 create function private.duplicate_effective_state(p_candidate private.duplicate_candidates) returns text language sql stable security invoker set search_path='' as $$
  with endpoints as materialized(select private.effective_transaction_id(p_candidate.household_id,p_candidate.first_transaction_id) as a,
  private.effective_transaction_id(p_candidate.household_id,p_candidate.second_transaction_id) as b),
