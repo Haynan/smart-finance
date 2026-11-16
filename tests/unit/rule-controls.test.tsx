@@ -88,7 +88,7 @@ const app: RuleApplication = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.active.mockResolvedValue({ ok: true, data: { id: rule.id } });
+  mocks.active.mockResolvedValue({ ok: true, data: { id: rule.id }, version: rule.version + 1 });
   mocks.preview.mockResolvedValue({
     ok: true,
     data: {

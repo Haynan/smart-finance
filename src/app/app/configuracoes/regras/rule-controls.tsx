@@ -1,5 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { useContext, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type {
@@ -30,6 +31,8 @@ export function RuleActiveControl({ rule }: { rule: RuleRecord }) {
     field = useRef<HTMLInputElement>(null),
     keys = useRef(new Map<string, string>());
   const [reason, setReason] = useState(''),
+    [base, setBase] = useState({ id: rule.id, active: rule.active, version: rule.version }),
+    [conflict, setConflict] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [message, setMessage] = useState(''),
@@ -54,10 +57,40 @@ export function RuleActiveControl({ rule }: { rule: RuleRecord }) {
       </label>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
+      {(conflict || rule.version > base.version) && (
+        <div className="stack">
+          <p role="status">
+            A regra mudou em outra sessão. Seu motivo e a ação escolhida foram preservados.
+          </p>
+          <Button
+            variant="outline"
+            type="button"
+            size="icon"
+            aria-label="Recarregar base sem perder edição"
+            title="Recarregar base sem perder edição"
+            disabled={busy || refreshing}
+            onClick={() => {
+              if (rule.version <= base.version) {
+                startTransition(() => router.refresh());
+                return;
+              }
+              setBase({ id: rule.id, active: rule.active, version: rule.version });
+              setConflict(false);
+              setError('');
+              setMessage(
+                'Base atualizada. Motivo preservado; confira se deseja ativar ou desligar.',
+              );
+              field.current?.focus();
+            }}
+          >
+            <Icon name="refresh" />
+          </Button>
+        </div>
+      )}
       <Button
         variant="outline"
         type="button"
-        disabled={busy || refreshing}
+        disabled={busy || refreshing || conflict}
         onClick={async () => {
           if (sending.current) return;
           if (reason.trim().length < 3) {
@@ -68,23 +101,34 @@ export function RuleActiveControl({ rule }: { rule: RuleRecord }) {
           sending.current = true;
           setBusy(true);
           setError('');
-          const identity = `${rule.version}:${reason.trim()}`,
+          const request = {
+            id: base.id,
+            active: !base.active,
+            version: base.version,
+            reason: reason.trim(),
+          };
+          const identity = JSON.stringify(request),
             key = keys.current.get(identity) ?? crypto.randomUUID();
           keys.current.set(identity, key);
           try {
             const result = await setRuleActive({
-              id: rule.id,
-              active: !rule.active,
-              version: rule.version,
+              ...request,
               key,
-              reason: reason.trim(),
             });
-            if (!result.ok) setError(result.message);
-            else {
+            if (!result.ok) {
+              setError(result.message);
+              if (result.code === 'VERSION_CONFLICT') {
+                setConflict(true);
+                startTransition(() => router.refresh());
+              }
+            } else {
+              setBase({ id: result.data.id, active: request.active, version: result.version });
+              setConflict(false);
+              setReason((current) => (current.trim() === request.reason ? '' : current));
               setMessage(
-                rule.active
-                  ? 'Regra desligada. O histórico e as classificações anteriores permanecem preservados.'
-                  : 'Regra ativada somente para novos registros elegíveis. Nenhum histórico foi reaplicado.',
+                request.active
+                  ? 'Regra ativada somente para novos registros elegíveis. Nenhum histórico foi reaplicado.'
+                  : 'Regra desligada. O histórico e as classificações anteriores permanecem preservados.',
               );
               startTransition(() => router.refresh());
             }
@@ -98,7 +142,7 @@ export function RuleActiveControl({ rule }: { rule: RuleRecord }) {
           }
         }}
       >
-        {rule.active ? 'Desligar regra' : 'Ativar regra'}
+        {base.active ? 'Desligar regra' : 'Ativar regra'}
       </Button>
     </form>
   );

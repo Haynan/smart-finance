@@ -40,6 +40,7 @@ export default async function NewRule({
         <CollectionState state="error" />
       ) : (
         <RuleEditor
+          key={typeof source === 'string' ? source : 'new'}
           catalog={catalog}
           shell={shell}
           context={

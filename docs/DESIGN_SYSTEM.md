@@ -1,5 +1,7 @@
 # Design system — Finanças do Casal
 
+**Candidato corrigido e validado localmente — 16/11/2026:** P2 de rascunhos/CAS dos formulários de regras corrigido com RED/GREEN nos pais reais e Chromium. Gate `36952` completo aprovado: 492 Vitest, 1.431 pgTAP e 51 E2E; QA `24210`: 69 telas/larguras, 13 hashes inalterados e zero gravações/erros JS/rede externa. A direção visual/PWA já foi considerada conforme pela revisão anterior; novo parecer independente do candidato final ainda pendente, antes de PR/push.
+
 ## Direção vigente
 
 **Escolha explícita do proprietário em 16/11/2026: reproduzir o visual escuro do seu `finance-ai`, substituindo o verde por azul.** A interface clara do candidato `ab01046` foi rejeitada, apesar dos gates técnicos anteriores. A sugestão intermediária da Uber foi substituída por essa escolha. Implementação, gate integrado e QA desta versão foram concluídos localmente; a revisão independente e a integração estão pendentes. Nenhuma aprovação estética é inferida dos testes antigos.
@@ -92,7 +94,7 @@ Implementação por três frentes exclusivas: shared/tokens/shell; coleções/fi
 - [x] Aplicar a referência a todos os contextos existentes com RED/GREEN significativo.
 - [x] Executar `pnpm verify` completo sem reduzir cenários, limites ou thresholds.
 - [x] Inspecionar capturas desktop/mobile com dados sintéticos, estados e valores completos.
-- [x] Conferir teclado/foco, recibos/rascunhos, privacidade e hashes financeiros durante QA.
+- [x] Conferir teclado/foco, recibos/rascunhos, privacidade e hashes financeiros durante QA, incluindo os dois formulários de regra reabertos pela revisão independente.
 - [x] Congelar candidato; principal revisar todo o diff contra o PRD.
 - [ ] Obter revisão independente somente leitura de toda a Sprint 05 até `APPROVED`.
 - [ ] PR/CI/merge e CI pós-merge; encerrar Sprint 05, sem iniciar Sprint 06.

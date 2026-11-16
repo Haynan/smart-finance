@@ -30,12 +30,7 @@ export default async function EditRule({
       {!catalog || !rule ? (
         <CollectionState state="error" />
       ) : (
-        <RuleEditor
-          key={`${rule.id}:${rule.version}`}
-          initial={rule}
-          catalog={catalog}
-          shell={shell}
-        />
+        <RuleEditor key={rule.id} initial={rule} catalog={catalog} shell={shell} />
       )}
       <Link
         className="action-link icon-action"

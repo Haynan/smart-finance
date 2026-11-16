@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { parseResult } from '../../src/server/commands/result';
 import { paymentPreviewSchema, reversalPreviewSchema } from '../../src/domain/money/payments';
 import { privateSession, clearFixtureMfa } from './local-auth';
+import { rulePayloadSchema } from '../../src/domain/classification-rules';
 type Client = Awaited<ReturnType<typeof privateSession>>;
 const created = z.object({ id: z.uuid() });
 async function account(client: Client, suffix: string) {
@@ -122,6 +123,154 @@ async function createRule(
   await expect(main.getByRole('heading', { name: 'Detalhe da regra', exact: true })).toBeVisible();
   return new URL(page.url()).pathname.split('/').pop()!;
 }
+
+test('US-05-02: edição e ativação conservam rascunho e CAS após outra sessão e refresh RSC', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context),
+    suffix = crypto.randomUUID().slice(0, 8);
+  try {
+    const accountId = await account(client, suffix);
+    const ruleId = await createRule(
+      page,
+      accountId,
+      `Concorrência ${suffix}`,
+      `critério ${suffix}`,
+    );
+    const editPath = `/app/configuracoes/regras/${ruleId}/editar`,
+      detailPath = `/app/configuracoes/regras/${ruleId}`;
+    const main = page.locator('main').filter({ visible: true });
+    const read = async () => {
+      const result = await client
+        .from('classification_rules_read')
+        .select('*')
+        .eq('id', ruleId)
+        .single();
+      if (result.error || !result.data || typeof result.data.version !== 'number')
+        throw new Error('Regra sintética indisponível.');
+      return result.data;
+    };
+    const externalEdit = async (name: string) => {
+      const row = await read();
+      const payload = rulePayloadSchema.parse({
+        name,
+        priority: row.priority,
+        mode: row.mode,
+        criteria: row.criteria,
+        classification: row.classification,
+        dateBasisConfirmed: row.date_basis_confirmed,
+      });
+      const saved = await client.rpc('save_classification_rule', {
+        p_id: ruleId,
+        p_version: row.version!,
+        p_payload: payload,
+        p_key: crypto.randomUUID(),
+        p_reason: 'Outra sessão sintética alterou a regra',
+      });
+      const result = parseResult(saved.data, created);
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error('Alteração sintética indisponível.');
+      return result.version;
+    };
+    const rsc = async (path: string, action: () => Promise<unknown>) => {
+      const response = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'GET' &&
+          response.request().headers()['rsc'] === '1' &&
+          new URL(response.url()).pathname === path,
+      );
+      await action();
+      await (await response).finished();
+      await expect(page.getByText('Atualizando visualização…', { exact: true })).toHaveCount(0);
+    };
+    await page.goto(`${editPath}?periodo=2048-11`);
+    const draftName = `Rascunho preservado ${suffix}`,
+      draftCriteria = `critério preservado ${suffix}`,
+      draftReason = 'Motivo da edição preservado no refresh';
+    await main.getByLabel('Nome da regra', { exact: true }).fill(draftName);
+    await main.getByLabel('Descrição contém', { exact: true }).fill(draftCriteria);
+    await main.getByLabel('Motivo da regra', { exact: true }).fill(draftReason);
+    expect(await externalEdit(`Alteração externa ${suffix}`)).toBe(2);
+    await rsc(editPath, async () => {
+      await page.getByLabel('Período', { exact: true }).fill('12/2048');
+      await page.getByLabel('Período', { exact: true }).press('Tab');
+    });
+    await expect(main.getByLabel('Nome da regra', { exact: true })).toHaveValue(draftName);
+    await expect(main.getByLabel('Descrição contém', { exact: true })).toHaveValue(draftCriteria);
+    await expect(main.getByLabel('Motivo da regra', { exact: true })).toHaveValue(draftReason);
+    await main.getByRole('button', { name: 'Revisar regra', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText(draftName);
+    expect(await externalEdit(`Alteração durante prévia ${suffix}`)).toBe(3);
+    await rsc(editPath, () =>
+      page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click(),
+    );
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('atualize');
+    expect((await read()).version).toBe(3);
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(main.getByLabel('Nome da regra', { exact: true })).toHaveValue(draftName);
+    await expect(main.getByLabel('Motivo da regra', { exact: true })).toHaveValue(draftReason);
+    await main
+      .getByRole('button', { name: 'Recarregar base sem perder edição', exact: true })
+      .click();
+    await expect(main.getByLabel('Nome da regra', { exact: true })).toBeFocused();
+    await main.getByRole('button', { name: 'Revisar regra', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(
+      main.getByRole('heading', { name: 'Detalhe da regra', exact: true }),
+    ).toBeVisible();
+    const edited = await read();
+    expect(edited).toMatchObject({
+      name: draftName,
+      version: 4,
+      criteria: { description: draftCriteria },
+    });
+    const reason = main.getByLabel('Motivo da ativação ou pausa', { exact: true });
+    await reason.fill('Pausa preservada no refresh');
+    const paused = parseResult(
+      (
+        await client.rpc('set_classification_rule_active', {
+          p_id: ruleId,
+          p_active: false,
+          p_version: 4,
+          p_key: crypto.randomUUID(),
+          p_reason: 'Pausa de outra sessão sintética',
+        })
+      ).data,
+      created,
+    );
+    expect(paused).toMatchObject({ ok: true, version: 5 });
+    await rsc(detailPath, () => page.getByLabel('Perspectiva', { exact: true }).selectOption('a'));
+    await expect(reason).toHaveValue('Pausa preservada no refresh');
+    await rsc(detailPath, () =>
+      main.getByRole('button', { name: 'Desligar regra', exact: true }).click(),
+    );
+    await expect(main.getByRole('alert')).toContainText('Atualize a regra');
+    expect(await read()).toMatchObject({ active: false, version: 5 });
+    await expect(reason).toHaveValue('Pausa preservada no refresh');
+    await main
+      .getByRole('button', { name: 'Recarregar base sem perder edição', exact: true })
+      .click();
+    await expect(reason).toBeFocused();
+    await expect(main.getByRole('button', { name: 'Ativar regra', exact: true })).toBeVisible();
+    await reason.fill('Reativar após conferir a base atual');
+    await rsc(detailPath, () =>
+      main.getByRole('button', { name: 'Ativar regra', exact: true }).click(),
+    );
+    await expect(main.getByRole('status').filter({ hasText: 'Regra ativada' })).toBeVisible();
+    await expect(reason).toHaveValue('');
+    expect(await read()).toMatchObject({ active: true, version: 6 });
+    await reason.fill('Desligar novamente com a versão confirmada');
+    await rsc(detailPath, () =>
+      main.getByRole('button', { name: 'Desligar regra', exact: true }).click(),
+    );
+    await expect(main.getByRole('status').filter({ hasText: 'Regra desligada' })).toBeVisible();
+    await expect(reason).toHaveValue('');
+    expect(await read()).toMatchObject({ active: false, version: 7 });
+  } finally {
+    await clearFixtureMfa();
+  }
+});
 
 test('US-05-02: sugestão, aplicação explícita, empate e prioridade preservam histórico confirmado', async ({
   page,

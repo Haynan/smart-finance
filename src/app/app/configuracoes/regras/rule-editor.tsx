@@ -16,6 +16,8 @@ import { MoneyField } from '@/components/financial-fields';
 import { economicLabels } from '@/components/manual-summary';
 import { responsibilityLabels } from '@/components/purchase-summary';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { HiddenValues } from '@/components/privacy';
 import { RuleSummary } from './rule-summary';
 import { saveRule } from './actions';
@@ -57,33 +59,48 @@ export function RuleEditor({
   const router = useRouter(),
     hidden = useContext(HiddenValues);
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [conflict, setConflict] = useState(false),
+    [notice, setNotice] = useState('');
+  const [base, setBase] = useState(initial),
+    [originContext] = useState(context),
+    [counterpartyId] = useState(
+      initial?.criteria.counterpartyTransactionId ??
+        (context?.counterpartyEligible ? context.transactionId : null),
+    );
   const sending = useRef(false),
     keys = useRef(new Map<string, string>());
-  const [review, setReview] = useState<{ payload: RulePayload; reason: string } | null>(null);
-  const base = initial?.classification.policy;
+  const [review, setReview] = useState<{
+    id: string | null;
+    version: number;
+    payload: RulePayload;
+    reason: string;
+  } | null>(null);
+  const policyBase = base?.classification.policy;
   const policy: Fields['policy'] =
-    base?.mode === 'CUSTOM_AMOUNT'
-      ? { mode: base.mode, amounts: base.amounts.map(amountInput) as [string, string] }
-      : base?.mode === 'CUSTOM_PERCENT'
-        ? { mode: base.mode, points: base.points.map(amountInput) as [string, string] }
-        : (base ?? { mode: 'INCOME_RATIO' });
+    policyBase?.mode === 'CUSTOM_AMOUNT'
+      ? { mode: policyBase.mode, amounts: policyBase.amounts.map(amountInput) as [string, string] }
+      : policyBase?.mode === 'CUSTOM_PERCENT'
+        ? { mode: policyBase.mode, points: policyBase.points.map(amountInput) as [string, string] }
+        : (policyBase ?? { mode: 'INCOME_RATIO' });
   const form = useForm<Fields>({
     defaultValues: {
-      name: initial?.name ?? '',
-      priority: String(initial?.priority ?? 0),
+      name: base?.name ?? '',
+      priority: String(base?.priority ?? 0),
       criteriaDescription:
-        initial?.criteria.description ??
-        (context?.description && context.description.length <= 200 ? context.description : ''),
-      accountId: initial?.criteria.accountId ?? context?.accountId ?? '',
-      sameCounterparty: initial?.criteria.counterpartyTransactionId != null,
-      minAmount: amountInput(initial?.criteria.minCents ?? null),
-      maxAmount: amountInput(initial?.criteria.maxCents ?? null),
-      economicType: initial?.classification.economicType ?? '',
-      categoryId: initial?.classification.categoryId ?? '',
-      operatorId: initial?.classification.operatorId ?? '',
-      automatic: initial?.mode === 'AUTO',
-      dateBasisConfirmed: initial?.dateBasisConfirmed ?? false,
+        base?.criteria.description ??
+        (originContext?.description && originContext.description.length <= 200
+          ? originContext.description
+          : ''),
+      accountId: base?.criteria.accountId ?? originContext?.accountId ?? '',
+      sameCounterparty: base?.criteria.counterpartyTransactionId != null,
+      minAmount: amountInput(base?.criteria.minCents ?? null),
+      maxAmount: amountInput(base?.criteria.maxCents ?? null),
+      economicType: base?.classification.economicType ?? '',
+      categoryId: base?.classification.categoryId ?? '',
+      operatorId: base?.classification.operatorId ?? '',
+      automatic: base?.mode === 'AUTO',
+      dateBasisConfirmed: base?.dateBasisConfirmed ?? false,
       reason: '',
       policy,
     },
@@ -92,9 +109,7 @@ export function RuleEditor({
     type = useWatch({ control: form.control, name: 'economicType' }),
     policyMode = useWatch({ control: form.control, name: 'policy.mode' });
   const consumption = ['EXPENSE', 'FEE'].includes(type);
-  const counterpartyId =
-    initial?.criteria.counterpartyTransactionId ??
-    (context?.counterpartyEligible ? context.transactionId : null);
+  const stale = initial && base && initial.version > base.version;
   const fieldError = (name: FieldPath<Fields>) =>
     form.getFieldState(name, form.formState).error?.message;
   const inline = (name: FieldPath<Fields>) =>
@@ -111,8 +126,13 @@ export function RuleEditor({
   }
   async function preview() {
     if (sending.current) return false;
+    if (conflict) {
+      setError('Recarregue a base e revise a edição antes de confirmar.');
+      return false;
+    }
     form.clearErrors();
     setError('');
+    setNotice('');
     try {
       const values = form.getValues();
       if (!/^(0|[1-9]\d{0,6})$/.test(values.priority) || Number(values.priority) > 1_000_000)
@@ -148,7 +168,7 @@ export function RuleEditor({
           policy: parsedPolicy,
         },
       });
-      setReview({ payload, reason });
+      setReview({ id: base?.id ?? null, version: base?.version ?? 0, payload, reason });
       return true;
     } catch (failure) {
       if (failure instanceof z.ZodError) {
@@ -189,14 +209,47 @@ export function RuleEditor({
           </p>
         )}
       </details>
-      {context?.description && (
-        <p className="[overflow-wrap:anywhere]">Origem: {context.description}.</p>
+      {originContext?.description && (
+        <p className="[overflow-wrap:anywhere]">Origem: {originContext.description}.</p>
       )}
       {hidden && (
         <p role="status">
           Mostre os valores para editar a regra. Seus campos permanecem preservados.
         </p>
       )}
+      {(conflict || stale) && !hidden && (
+        <div className="stack">
+          <p role="status">
+            A regra mudou em outra sessão. Sua edição e a base anterior foram preservadas.
+          </p>
+          <Button
+            variant="outline"
+            type="button"
+            size="icon"
+            aria-label="Recarregar base sem perder edição"
+            title="Recarregar base sem perder edição"
+            disabled={busy}
+            onClick={() => {
+              if (!initial || !base || initial.version <= base.version) {
+                router.refresh();
+                setNotice(
+                  'Atualizando a base disponível. Seus campos foram preservados; tente recarregar a base novamente.',
+                );
+                return;
+              }
+              setBase(initial);
+              setReview(null);
+              setConflict(false);
+              setError('');
+              setNotice('Base atualizada. Sua edição foi preservada; revise novamente.');
+              queueMicrotask(() => form.setFocus('name'));
+            }}
+          >
+            <Icon name="refresh" />
+          </Button>
+        </div>
+      )}
+      {notice && !hidden && <p role="status">{notice}</p>}
       <form
         className="form-panel"
         method="post"
@@ -277,7 +330,7 @@ export function RuleEditor({
                 {catalog.categories
                   .filter(
                     (category) =>
-                      !category.archived || category.id === initial?.classification.categoryId,
+                      !category.archived || category.id === form.getValues('categoryId'),
                   )
                   .map((category) => (
                     <option key={category.id} value={category.id}>
@@ -365,11 +418,12 @@ export function RuleEditor({
           </label>
           {inline('reason')}
           <FinancialConfirmation
+            key={`${base?.id ?? 'new'}:${base?.version ?? 0}`}
             triggerLabel="Revisar regra"
             title="Confirmar regra de classificação"
             beforeOpen={preview}
             onConfirm={async () => {
-              if (sending.current || !review)
+              if (sending.current || !review || conflict)
                 return { ok: false, message: 'Revise os dados antes de confirmar.' };
               sending.current = true;
               setBusy(true);
@@ -378,9 +432,9 @@ export function RuleEditor({
               keys.current.set(identity, key);
               try {
                 const result = await saveRule({
-                  id: initial?.id ?? null,
+                  id: review.id,
                   payload: review.payload,
-                  version: initial?.version ?? 0,
+                  version: review.version,
                   key,
                   reason: review.reason,
                 });
@@ -388,6 +442,10 @@ export function RuleEditor({
                   router.push(
                     visibilityHref(`/app/configuracoes/regras/${result.data.id}?${shell}`, hidden),
                   );
+                else if (result.code === 'VERSION_CONFLICT') {
+                  setConflict(true);
+                  router.refresh();
+                }
                 return result;
               } catch {
                 return {

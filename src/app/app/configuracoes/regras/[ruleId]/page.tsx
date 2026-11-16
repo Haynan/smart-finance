@@ -44,7 +44,7 @@ export default async function RuleDetail({
           >
             <Icon name="edit" />
           </Link>
-          <RuleActiveControl key={`${rule.id}:${rule.version}`} rule={rule} />
+          <RuleActiveControl key={rule.id} rule={rule} />
           <p>
             A aplicação ao histórico é uma ação separada: selecione os lançamentos e confira a
             prévia. Registros já confirmados permanecem preservados.
