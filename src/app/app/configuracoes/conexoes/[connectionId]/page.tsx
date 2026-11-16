@@ -342,7 +342,8 @@ export default async function ImportedHistory({
           {invoices.data.map((bill) => (
             <li key={bill.id}>
               <h4>
-                {accountName(bill.account_id)} · vencimento {formatCivil(bill.data.dueDate)}
+                {accountName(bill.account_id)} · vencimento{' '}
+                {bill.data.dueDate ? formatCivil(bill.data.dueDate) : 'Não informado'}
               </h4>
               <p>
                 Fechamento:{' '}

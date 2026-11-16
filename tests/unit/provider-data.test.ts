@@ -4,6 +4,7 @@ import {
   normalizeTransaction,
   normalizeBill,
 } from '../../src/domain/provider-data';
+import { importedBillSchema } from '@/domain/imports';
 const bank = {
   id: '33333333-3333-4333-8333-333333333333',
   itemId: '11111111-1111-4111-8111-111111111111',
@@ -25,6 +26,34 @@ const entry = {
   status: 'POSTED',
   updatedAt: '2026-11-09T02:00:00Z',
 };
+
+test('US-06-01: ausência de vencimento e total atravessa normalizador e DTO sem zero', () => {
+  for (const missing of [{}, { dueDate: null, totalAmount: null }]) {
+    const data = normalizeBill({ id: 'incompleta', totalAmountCurrencyCode: 'BRL', ...missing });
+    expect(data).toMatchObject({
+      dueDate: null,
+      dueDateRaw: null,
+      totalCents: null,
+      originalTotalCents: null,
+    });
+    expect(importedBillSchema.safeParse({ id: bank.id, account_id: bank.id, data }).success).toBe(
+      true,
+    );
+  }
+  for (const patch of [
+    { dueDate: '' },
+    { dueDate: '2026-02-30' },
+    { totalAmount: '' },
+    { totalAmount: '1.001' },
+    { totalAmount: '10000000000000' },
+    { totalAmountCurrencyCode: '' },
+    { id: '' },
+  ]) {
+    expect(() =>
+      normalizeBill({ id: 'incompleta', totalAmountCurrencyCode: 'BRL', ...patch }),
+    ).toThrow();
+  }
+});
 
 test('US-04-02 / CT-13/49/51: origem, centavos, direção e datas não confirmam pagamento', () => {
   const account = normalizeAccount({
