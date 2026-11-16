@@ -2,17 +2,19 @@
 
 **Objetivo vigente — 16/11/2026:** concluir as Sprints **06–12**, por novo pedido explícito do proprietário, seguindo TDD/Ponytail full, revisão independente `APPROVED`, PR/CI/merge e CI pós-merge **por sprint**. Sprint 05 integrada na [PR #6](https://github.com/Haynan/smart-finance/pull/6), squash `2e135aa`; árvore idêntica ao candidato aprovado e CI pós-merge [43916059609](https://github.com/Haynan/smart-finance/actions/runs/43916059609) success. Trabalho atual no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`, branch `codex/sprint-06-cartoes-faturas`. Preservar o visual finance-ai escuro/azul, Mulish, interface enxuta e PWA de smartphone.
 
-| Sprint                                      | Estado vigente                                              | Próximo gate                                                                        |
-| ------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 06 — cartões/faturas/parcelamentos          | Iniciada pela US-06-01; nenhum critério novo validado ainda | Contrato, RED/GREEN e validação por história                                        |
-| 07 — recorrências/calendário/orçamento      | Pendente                                                    | Após integração da Sprint 06                                                        |
-| 08 — conciliação/evidências                 | Pendente                                                    | Após integração da Sprint 07                                                        |
-| 09 — empréstimos/terceiros                  | Pendente                                                    | Após integração da Sprint 08                                                        |
-| 10 — acertos/fechamento/relatórios/gráficos | Pendente                                                    | Após integração da Sprint 09                                                        |
-| 11 — operação/backup/endurecimento          | Pendente                                                    | Após integração da Sprint 10                                                        |
-| 12 — homologação/entrega                    | Pendente; GS/G1/G2 e provas externas não executadas         | Implementar partes independentes; acesso/consentimento/publicação mantêm seus gates |
+| Sprint                                      | Estado vigente                                                       | Próximo gate                                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 06 — cartões/faturas/parcelamentos          | Contrato US-06-01 definido; implementação SQL exclusiva em andamento | RED/GREEN SQL e validação por história                                              |
+| 07 — recorrências/calendário/orçamento      | Pendente                                                             | Após integração da Sprint 06                                                        |
+| 08 — conciliação/evidências                 | Pendente                                                             | Após integração da Sprint 07                                                        |
+| 09 — empréstimos/terceiros                  | Pendente                                                             | Após integração da Sprint 08                                                        |
+| 10 — acertos/fechamento/relatórios/gráficos | Pendente                                                             | Após integração da Sprint 09                                                        |
+| 11 — operação/backup/endurecimento          | Pendente                                                             | Após integração da Sprint 10                                                        |
+| 12 — homologação/entrega                    | Pendente; GS/G1/G2 e provas externas não executadas                  | Implementar partes independentes; acesso/consentimento/publicação mantêm seus gates |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
+
+**US-06-01 — ponto atual:** SQL congelado em `0e17614`; migração aditiva 021 e **1.538 pgTAP aprovados**, incluindo 107 novos. Fase SQL recebeu `SPEC_PASS / QUALITY_APPROVED`; tipos gerados e typecheck aprovados. A história continua aberta: corrigir/provar ingresso real de metadados ausentes, implementar domínio/servidor/UI, executar gates e QA. O próximo incremento reutiliza o mesmo autor exclusivo, conforme contrato e parecer em `VALIDACAO.md`.
 
 **Entrega local e revisão independente concluídas — 16/11/2026:** US-05-01–05 validadas; parecer **APPROVED** para `a427f377`, tree `ed870fc9`, sem achados remanescentes. Gate completo `36952`: 492 Vitest, 1.431 pgTAP e 51 Chromium; QA `24210`: 69 telas/larguras e 13 hashes inalterados. Matriz, RED/GREEN e limites em `docs/VALIDACAO.md`. A integração e os links dos CIs pré/pós-merge são registrados na [PR da Sprint 05](https://github.com/Haynan/smart-finance/pulls?q=is%3Apr%20head%3Acodex%2Fsprint-05-revisao-lancamentos), que é a fonte do encerramento operacional. Sprint 06 exige novo pedido; sem autorização de produção, contas pessoais ou provas externas fictícias. Os registros seguintes são históricos.
 
