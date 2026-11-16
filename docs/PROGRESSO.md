@@ -1,5 +1,7 @@
 # Progresso
 
+**Entrega local e revisão independente concluídas — 16/11/2026:** US-05-01–05 validadas; parecer **APPROVED** para `a427f377`, tree `ed870fc9`, sem achados remanescentes. Gate completo `36952`: 492 Vitest, 1.431 pgTAP e 51 Chromium; QA `24210`: 69 telas/larguras e 13 hashes inalterados. Matriz, RED/GREEN e limites em `docs/VALIDACAO.md`. A integração e os links dos CIs pré/pós-merge são registrados na [PR da Sprint 05](https://github.com/Haynan/smart-finance/pulls?q=is%3Apr%20head%3Acodex%2Fsprint-05-revisao-lancamentos), que é a fonte do encerramento operacional. Sprint 06 exige novo pedido; sem autorização de produção, contas pessoais ou provas externas fictícias. Os registros seguintes são históricos.
+
 **Estado local vigente — 16/11/2026:** US-05-01–05 concluídas e validadas, incluindo o P2 remanescente de rascunho/CAS nos formulários de regras. `pnpm verify` **36952 exit 0**: **10 bootstrap, 492 Vitest/91 arquivos, 1.431 pgTAP/47 arquivos, três probes e 51 Chromium**; lint/formato/tipos/build/segurança aprovados e 53 arquivos cliente sem segredos. QA **24210 exit 0**: **69 telas/larguras, 13 hashes inalterados**, zero gravações financeiras/erros JS/rede externa. O timeout do CT-42 e as reexecuções sem alteração de código estão registrados em `docs/VALIDACAO.md`; gate completo final aprovado sem ampliar limites. Próximo passo: candidato congelado e revisão independente somente leitura até `APPROVED`, depois PR/CI/merge e CI pós-merge. GS/OAuth externos NOT_RUN; sem produção ou conta pessoal. Sprint 06 exige novo pedido. Os registros seguintes são checkpoints históricos.
 
 **Revisão independente 2 — REQUEST_CHANGES em `05bdc9e`:** conferência de todos os critérios, código, evidências e 32 PNGs finais encontrou um P2 remanescente: RuleEditor/RuleActiveControl ainda remontam por versão, descartando rascunhos após atualização RSC externa. Correção deve preservar também snapshot/CAS e exigir revisão explícita da nova base. US-05-02 e a garantia de rascunhos da US-05-05 estão reabertas; as demais histórias, finanças/segurança e direção visual/PWA foram consideradas conformes. Sem push/PR. Corrigir, repetir gates e obter APPROVED; os registros seguintes são checkpoints históricos.
@@ -21,8 +23,9 @@ Plano de encerramento sobre o PRD e o design já definidos:
 - [x] Concluir revisão do principal e corrigir achados com RED/GREEN.
 - [x] Executar `pnpm verify` completo sobre o candidato final.
 - [x] Conferir telas desktop/mobile, teclado, foco, rascunhos, privacidade e hashes financeiros durante QA.
-- [ ] Congelar o candidato e obter revisão independente somente leitura de toda a Sprint 05 até `APPROVED`.
-- [ ] Abrir PR, acompanhar CI, integrar e conferir árvore e CI pós-merge.
+- [x] Congelar o candidato e obter revisão independente somente leitura de toda a Sprint 05 até `APPROVED`.
+
+Acompanhar integração, árvore e CI pós-merge pela PR da Sprint 05 vinculada no estado vigente acima.
 
 **Checkpoint da revisão visual:** shell, coleções, detalhes, formulários e acesso/offline foram reformulados, mas a US-05-05 continua aberta. O gate `39647` terminou com 45/48 E2E. Overflow da fila corrigido e duas jornadas visuais aprovadas (`61221`/`90519b`); latência de contraparte corrigida em uma linha SQL, com 1.413 pgTAP e as duas jornadas anteriormente lentas aprovadas sobre massa retida, sem ampliar limites. Revisão interna adicional encontrou erro oculto do FormPanel e precedência da grade nos resumos; correções com TDD em andamento. O principal reconstruiu o banco local a frio e regenerou os tipos para o gate final. QA de todas as telas, revisão independente somente leitura e PR/CI/merge permanecem pendentes.
 

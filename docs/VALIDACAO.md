@@ -1,5 +1,19 @@
 # Evidências de validação
 
+## Revisão independente final da Sprint 05 — APPROVED
+
+**Parecer explícito APPROVED em 16/11/2026** para `a427f377f520667238325880c963fc99c835e25d`, tree `ed870fc9bd7c59b7d9ff89bf064abe26d21d605d`, worktree limpa. O auditor independente, somente leitura, conferiu toda a Sprint 05 desde `7e8205690aab675b8dddcb77cfb0216e171152f5`, reutilizando a matriz anterior para código comprovadamente idêntico. Nenhum achado acionável remanescente; o P2 de rascunhos/CAS está encerrado. Servidor, domínio, SQL/Supabase e dependências permanecem idênticos a `ab01046`.
+
+| História | Parecer final e evidência                                                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| US-05-01 | Conforme: filtros/paginação/seleção, detalhe/original, estados independentes, prévia/lote atômico, CT-17/42/44, recibos e rascunhos após RSC.                                       |
+| US-05-02 | Conforme: critérios/prioridade/empate, sugestão/AUTO opt-in, novos elegíveis, reversão e desligamento; P2 encerrado com snapshot, rebase explícito, foco, retry e ciclos.           |
+| US-05-03 | Conforme nesta camada: propósitos, uma/duas pontas, pendência, busca/vínculos/guards/reversão sem efeitos financeiros presumidos. CT-26/46 integrais permanecem nas US-06-03/10-02. |
+| US-05-04 | Conforme: proveniência, identidade, mesclagem/grafo reversível, IDs/FKs/originais/histórico, guards e DISTINCT/replay/reavaliação; CT-15/35/56.                                     |
+| US-05-05 | Conforme: fontes/tokens, finance-ai escuro/azul, Mulish/OFL, organização/componentes, ícones, PWA, teclado/foco/privacidade, valores e rascunhos.                                   |
+
+Auditor conferiu o gate `36952`, o QA `24210` e **18 PNGs atuais**, além das 32 capturas da rodada anterior, cujo código visual permaneceu idêntico. Não executou suítes nem alterou arquivos, banco, sessão, navegador ou configuração. Preservados os limites do writer E2E, do timeout anterior sem causa estabelecida, dos testes externos/aparelho físico NOT_RUN e do aviso moderado preexistente; G1/G2, contas pessoais e produção não estão aprovados. Revisão pré-PR satisfeita. Os registros seguintes preservam as evidências e os checkpoints anteriores.
+
 ## US-05-02 / US-05-05 — rascunhos de regras e candidato final
 
 **Gate vigente — `36952`, exit 0:** `pnpm verify`, log `%TEMP%/smart-finance-sprint05-release-final-rsc.log`: **10 bootstrap, 492 Vitest/91 arquivos, 1.431 pgTAP/47 arquivos, três probes e 51 E2E Chromium**. Lint, formato, tipos, build e segurança aprovados; 53 arquivos cliente sem segredos. Cobertura: 98,05% de linhas e 93,10% de branches; 11 arquivos de dinheiro/datas com 100% em todas as métricas. Nenhum limite, cenário ou threshold foi reduzido. Um aviso moderado preexistente de minimatch na cadeia ESLint; nenhum high/critical.

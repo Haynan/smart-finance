@@ -1693,7 +1693,9 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Estado local vigente — 16/11/2026:** P2 de edição/ativação de regras corrigido com preservação de rascunho, contraparte, prévia e CAS; recarregamento da base é explícito. `pnpm verify` **36952 exit 0**: 10 bootstrap, **492 Vitest/91 arquivos**, **1.431 pgTAP/47 arquivos**, três probes e **51 Chromium**, build/segurança aprovados e 53 arquivos cliente sem segredos. QA **24210**: **69 telas/larguras e 13 hashes inalterados**, zero gravações financeiras/erros JS/rede externa. Histórico RED/GREEN, timeout do CT-42 e repetição completa sem alteração de limites em `docs/VALIDACAO.md`. US-05-01–05 concluídas localmente; novo parecer independente ainda pendente.
 
-- [ ] **Revisão independente final:** após a reformulação visual e os gates integrados, subagente somente leitura confere todos os itens da Sprint 05 contra PRD/documentação, código e evidências; achados corrigidos e parecer explícito `APPROVED` registrado antes da PR.
+- [x] **Revisão independente final:** após a reformulação visual e os gates integrados, subagente somente leitura confere todos os itens da Sprint 05 contra PRD/documentação, código e evidências; achados corrigidos e parecer explícito `APPROVED` registrado antes da PR.
+
+**Parecer final — 16/11/2026:** **APPROVED** para `a427f377f520667238325880c963fc99c835e25d` (tree `ed870fc9`), sem achados remanescentes. Auditor conferiu os cinco conjuntos de critérios, o patch P2, gate `36952`, QA `24210` e 18 PNGs atuais, além das 32 capturas anteriores. Matriz e limites em `docs/VALIDACAO.md`; integração e CI pós-merge são registrados na PR da Sprint 05 vinculada em `docs/PROGRESSO.md`. GS/OAuth/aparelho físico NOT_RUN, sem aprovação de G1/G2/produção. Sprint 06 exige novo pedido.
 
 **Saída da sprint:** todas as histórias US-05-xx concluídas com evidências; dependências e limitações operacionais registradas; revisão independente final aprovada.
 

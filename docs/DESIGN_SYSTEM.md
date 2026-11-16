@@ -1,10 +1,10 @@
 # Design system — Finanças do Casal
 
-**Candidato corrigido e validado localmente — 16/11/2026:** P2 de rascunhos/CAS dos formulários de regras corrigido com RED/GREEN nos pais reais e Chromium. Gate `36952` completo aprovado: 492 Vitest, 1.431 pgTAP e 51 E2E; QA `24210`: 69 telas/larguras, 13 hashes inalterados e zero gravações/erros JS/rede externa. A direção visual/PWA já foi considerada conforme pela revisão anterior; novo parecer independente do candidato final ainda pendente, antes de PR/push.
+**Candidato validado e revisão independente APPROVED — 16/11/2026:** `a427f377`, tree `ed870fc9`, sem achados remanescentes. P2 de rascunhos/CAS corrigido com RED/GREEN nos pais reais e Chromium. Gate `36952`: 492 Vitest, 1.431 pgTAP e 51 E2E; QA `24210`: 69 telas/larguras, 13 hashes inalterados e zero gravações/erros JS/rede externa. Auditor conferiu 18 PNGs atuais, além das 32 capturas anteriores do mesmo visual. Integração e CI pós-merge são registrados na PR da Sprint 05, vinculada em `docs/PROGRESSO.md`.
 
 ## Direção vigente
 
-**Escolha explícita do proprietário em 16/11/2026: reproduzir o visual escuro do seu `finance-ai`, substituindo o verde por azul.** A interface clara do candidato `ab01046` foi rejeitada, apesar dos gates técnicos anteriores. A sugestão intermediária da Uber foi substituída por essa escolha. Implementação, gate integrado e QA desta versão foram concluídos localmente; a revisão independente e a integração estão pendentes. Nenhuma aprovação estética é inferida dos testes antigos.
+**Escolha explícita do proprietário em 16/11/2026: reproduzir o visual escuro do seu `finance-ai`, substituindo o verde por azul.** A interface clara do candidato `ab01046` foi rejeitada, apesar dos gates técnicos anteriores. A sugestão intermediária da Uber foi substituída por essa escolha. Implementação, gate integrado, QA e revisão independente desta versão estão concluídos; acompanhar integração na PR. Nenhuma aprovação estética é inferida dos testes antigos.
 
 Referência visual fixada: [Haynan/finance-ai, commit 890ff3708ac7e57b6eb18b5751c35b48869d3e3c](https://github.com/Haynan/finance-ai/tree/890ff3708ac7e57b6eb18b5751c35b48869d3e3c). O código público foi inspecionado diretamente. O endereço publicado informado pelo repositório não pôde ser confirmado; as medidas abaixo vêm das classes e tokens da referência, não de uma alegação de inspeção de sua aplicação autenticada.
 
@@ -96,8 +96,9 @@ Implementação por três frentes exclusivas: shared/tokens/shell; coleções/fi
 - [x] Inspecionar capturas desktop/mobile com dados sintéticos, estados e valores completos.
 - [x] Conferir teclado/foco, recibos/rascunhos, privacidade e hashes financeiros durante QA, incluindo os dois formulários de regra reabertos pela revisão independente.
 - [x] Congelar candidato; principal revisar todo o diff contra o PRD.
-- [ ] Obter revisão independente somente leitura de toda a Sprint 05 até `APPROVED`.
-- [ ] PR/CI/merge e CI pós-merge; encerrar Sprint 05, sem iniciar Sprint 06.
+- [x] Obter revisão independente somente leitura de toda a Sprint 05 até `APPROVED`.
+
+Integração e CI pós-merge: consultar o registro operacional da PR da Sprint 05 em `docs/PROGRESSO.md`; Sprint 06 exige novo pedido.
 
 Os resultados anteriores de `pnpm verify` (4214: 457 Vitest, 1.431 pgTAP, 49 E2E) e QA (57826: 66 telas/larguras) são checkpoints históricos do visual rejeitado. O P2 da revisão independente anterior foi reproduzido, corrigido e revalidado no candidato finance-ai. Gate final `63888`: 486 Vitest, 1.431 pgTAP e 50 E2E; QA `49347`: 69 telas/larguras, 13 hashes inalterados, zero gravações/erros JS/rede externa. Evidências detalhadas e limitações externas permanecem em `docs/VALIDACAO.md`.
 
