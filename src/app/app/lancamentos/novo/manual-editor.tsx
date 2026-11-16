@@ -58,7 +58,12 @@ export function ManualEditor({
   ) as [string, string] | undefined;
   return (
     <>
-      <p>Informe o tipo econômico; o sistema não deduz renda, consumo ou acerto pela descrição.</p>
+      <details className="disclosure">
+        <summary>Como funciona</summary>
+        <p>
+          Informe o tipo econômico; o sistema não deduz renda, consumo ou acerto pela descrição.
+        </p>
+      </details>
       {obligation && (
         <p>Compra vinculada: {obligation.approval.description}. Vincular não cria outra despesa.</p>
       )}
@@ -66,6 +71,7 @@ export function ManualEditor({
         <p role="status">Mostre os valores para editar. Os campos permanecem preservados.</p>
       )}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}

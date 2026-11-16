@@ -1,0 +1,75 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+select has_table('private','transfer_links','US-05-03: operação bilateral persistida');
+select has_function('public','preview_transfer_link',array['jsonb'],'US-05-03: prévia de vínculo');
+update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
+update private.classification_rules set active=false where household_id='11111111-1111-4111-8111-111111111111';
+create temp table transfer_case(a uuid,b uuid,account_a uuid default gen_random_uuid(),account_other uuid default gen_random_uuid(),account_b uuid default gen_random_uuid(),card_b uuid default gen_random_uuid(),out_id uuid,in_id uuid,link_id uuid,payload jsonb,entry jsonb,preview jsonb,result jsonb,first_result jsonb,key uuid default gen_random_uuid());
+insert into transfer_case(a,b) select
+  (select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  (select id from public.household_members where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+insert into private.accounts(id,household_id,name,type,ownership,owner_id)
+  select id,'11111111-1111-4111-8111-111111111111','Transferência sintética '||id,'BANK','INDIVIDUAL',a from transfer_case cross join lateral unnest(array[account_a,account_other]) id;
+insert into private.accounts(id,household_id,name,type,ownership,owner_id)
+  select account_b,'11111111-1111-4111-8111-111111111111','Conta B sintética '||account_b,'BANK','INDIVIDUAL',b from transfer_case;
+insert into private.accounts(id,household_id,name,type,ownership,owner_id)
+  select card_b,'11111111-1111-4111-8111-111111111111','Cartão B sintético '||card_b,'CREDIT_CARD','INDIVIDUAL',b from transfer_case;
+update transfer_case set entry=jsonb_build_object('accountId',account_a,'date','2050-03-15','description','Movimento de transferência sintético','cents','10000','direction','OUT','economicType','UNCLASSIFIED','payerId',a,'operatorId',null,'categoryId',null,'obligationId',null);
+grant select,update on transfer_case to authenticated;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
+set local role authenticated;
+update transfer_case set result=public.record_manual_entry(entry,0,gen_random_uuid(),'Saída sintética para vínculo');
+update transfer_case set out_id=(result->'data'->>'id')::uuid;
+update transfer_case set payload=jsonb_build_object('id',null,'kind','OWN_TRANSFER','outgoing',jsonb_build_object('id',out_id,'version',1),'incoming',null,'fromMemberId',null,'toMemberId',null);
+update transfer_case set preview=public.preview_transfer_link(payload);
+select is(preview->>'ok','true','Uma ponta tem prévia sem inventar contraparte') from transfer_case;
+select is(preview->'data'->>'version','0','Prévia nova declara versão zero do vínculo') from transfer_case;
+select is(preview->'data'->>'state','PENDING_COUNTERPART','Uma ponta conserva pendência explícita') from transfer_case;
+select is(preview->'data'->>'incomeDelta','0','Vínculo não cria renda') from transfer_case;
+select is(preview->'data'->>'consumptionDelta','0','Vínculo não cria consumo') from transfer_case;
+select is(jsonb_array_length(preview->'data'->'cashEffects'),1,'Prévia conserva somente o fluxo da conta conhecida') from transfer_case;
+select is((select count(*)::int from public.transfer_links_read where outgoing_transaction_id=c.out_id),0,'Prévia não grava operação') from transfer_case c;
+update transfer_case set first_result=public.save_transfer_link(payload,preview->'data',0,key,'Classificar movimentação patrimonial explícita');
+select is(first_result->>'ok','true','Uma operação pendente é salva') from transfer_case;
+update transfer_case set link_id=(first_result->'data'->>'id')::uuid;
+select is(public.save_transfer_link(payload,preview->'data',0,key,'Classificar movimentação patrimonial explícita'),first_result,'Replay de vínculo recupera recibo sem segunda classificação') from transfer_case;
+select is((select count(*)::int from public.transfer_transactions_read where id=c.out_id and economic_type='OWN_TRANSFER' and review_state='CONFIRMED' and active_transfer_id=c.link_id),1,'Classificação econômica e operação ficam conectadas') from transfer_case c;
+select is((select count(*)::int from public.payments_read where transaction_id=c.out_id),0,'Salvar transferência não cria pagamento') from transfer_case c;
+select is((select count(*)::int from public.transaction_obligation_links_read where transaction_id=c.out_id),0,'Salvar transferência não cria obrigação de consumo') from transfer_case c;
+update transfer_case set result=public.record_manual_entry(entry||jsonb_build_object('accountId',account_other,'direction','IN','payerId',null,'description','Contraparte sintética da mesma operação'),0,gen_random_uuid(),'Entrada sintética da transferência');
+update transfer_case set in_id=(result->'data'->>'id')::uuid;
+update transfer_case set payload=jsonb_build_object('id',link_id,'kind','OWN_TRANSFER','outgoing',jsonb_build_object('id',out_id,'version',2),'incoming',jsonb_build_object('id',in_id,'version',1),'fromMemberId',null,'toMemberId',null);
+update transfer_case set preview=public.preview_transfer_link(payload);
+select is(preview->>'ok','true','Adicionar contraparte mantém a operação existente') from transfer_case;
+select is(preview->'data'->>'state','LINKED','Duas pontas representam um único vínculo') from transfer_case;
+select is((select sum((value->>'centsSigned')::bigint)::text from jsonb_array_elements(preview->'data'->'cashEffects')),'0','Fluxo agregado entre contas fecha sem apagar efeitos individuais') from transfer_case;
+select set_config('request.jwt.claims','{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","aal":"aal2","role":"authenticated"}',true);
+update transfer_case set result=public.save_transfer_link(payload,preview->'data',1,gen_random_uuid(),'Segundo integrante confirma a contraparte');
+select is(result->'data'->>'id',link_id::text,'Ambos integrantes completam o mesmo ID, sem nova operação') from transfer_case;
+select is(result->>'version','2','Completar vínculo avança sua versão') from transfer_case;
+select is((select count(*)::int from public.transfer_links_read where id=c.link_id and state='LINKED'),1,'Uma transferência efetiva para dois lados') from transfer_case c;
+select is((select version from public.transfer_transactions_read where id=c.out_id),2,'Completar não reescreve classificação já confirmada da primeira ponta') from transfer_case c;
+select is(public.preview_transfer_link(jsonb_build_object('id',null,'kind','OWN_TRANSFER','outgoing',jsonb_build_object('id',out_id,'version',2),'incoming',null,'fromMemberId',null,'toMemberId',null))->>'code','VALIDATION_ERROR','A mesma ponta não entra em outra operação ativa') from transfer_case;
+select is(public.preview_transaction_classification(jsonb_build_object('records',jsonb_build_array(jsonb_build_object('id',out_id,'version',2,'purchase',null,'obligationId',null,'obligationVersion',null)),'economicType','LOAN_REPAYMENT','categoryId',null,'operatorId',null))->>'code','VALIDATION_ERROR','Classificação incompatível não rompe transferência ativa') from transfer_case;
+update transfer_case set preview=public.preview_transfer_reversal(link_id,2);
+select is(preview->>'ok','true','Reversão tem prévia atual das duas pontas') from transfer_case;
+select is(preview->'data'->>'state','REVERSED','Prévia da reversão explicita estado histórico') from transfer_case;
+select ok(preview->'data'->'warnings' ? 'CLASSIFICATION_PRESERVED','Prévia explica que a classificação será preservada') from transfer_case;
+update transfer_case set result=public.reverse_transfer_link(link_id,preview->'data',2,gen_random_uuid(),'Vínculo sintético incorreto, preservar origens');
+select is(result->>'ok','true','Reversão é auditável sem apagar origens') from transfer_case;
+select is((select count(*)::int from public.transfer_links_read where id=c.link_id and state='REVERSED' and reversed_at is not null),1,'Operação revertida permanece no histórico') from transfer_case c;
+select is((select count(*)::int from public.transfer_transactions_read where id in(c.out_id,c.in_id) and active_transfer_id is null and economic_type='OWN_TRANSFER'),2,'Reversão solta as pontas e mantém classificação explícita') from transfer_case c;
+select is((select count(*)::int from public.payments_read where transaction_id in(c.out_id,c.in_id)),0,'Reversão não cria nem reverte pagamento financeiro') from transfer_case c;
+select is((select count(*)::int from public.audit_events where entity_id=c.link_id and action='transfer.reverse'),1,'Reversão deixa um evento privado imutável') from transfer_case c;
+update transfer_case set payload=jsonb_build_object('records',jsonb_build_array(jsonb_build_object('id',in_id,'version',3,'purchase',null,'obligationId',null,'obligationVersion',null)),
+  'economicType','INCOME','categoryId',null,'operatorId',null);
+update transfer_case set preview=public.preview_transaction_classification(payload);
+select is(public.classify_transactions(payload,preview->'data',0,gen_random_uuid(),'Corrigir classificação após reverter vínculo')->>'ok','true','Correção posterior à reversão não reescreve o vínculo histórico') from transfer_case;
+select is((select to_jsonb(l)->'incoming_basis'->>'economicType' from public.transfer_links_read l where l.id=c.link_id),'OWN_TRANSFER','Histórico mantém a base financeira aceita da entrada') from transfer_case c;
+select is((select incoming->>'economicType' from public.transfer_links_read where id=c.link_id),'INCOME','Histórico distingue classificação atual da base aprovada') from transfer_case c;
+select is((select needs_review from public.transfer_links_read where id=c.link_id),true,'Divergência posterior não apaga nem falsifica retrato aprovado') from transfer_case c;
+reset role;
+select lives_ok($$set constraints all immediate$$,'Vínculos e reversão conservam integridade relacional');
+select * from finish();
+rollback;

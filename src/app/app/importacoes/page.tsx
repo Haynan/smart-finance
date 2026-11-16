@@ -1,3 +1,4 @@
+import { ImportCollection } from './import-collection';
 import { z } from 'zod';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
@@ -6,6 +7,9 @@ import { importBatchReadSchema } from '@/domain/imports';
 import { shellQuery } from '@/domain/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
 import { CollectionState } from '@/components/collection-state';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 export default async function FileImports({
   searchParams,
@@ -34,88 +38,55 @@ export default async function FileImports({
   const last = Math.max(1, Math.ceil((records.count ?? 0) / 20));
   if (!records.error && records.count !== null && page > last) redirect(href(last));
   return (
-    <section>
-      <h2>Extratos importados de arquivos</h2>
-      <p>
-        Use somente arquivos sintéticos. Importações não confirmam pagamentos nem alteram o saldo
-        informado das contas.
-      </p>
-      <Link className="action-link" href={`/app/importacoes/nova?${shell}`}>
-        Nova importação
-      </Link>
-      {records.error || records.count === null || !batches.success || !catalog ? (
-        <CollectionState state="error" />
-      ) : batches.data.length === 0 ? (
-        <CollectionState state="empty" />
-      ) : (
-        <>
-          <ul className="purchase-list">
-            {batches.data.map((batch) => (
-              <li key={batch.id} data-testid={`file-import-${batch.id}`}>
-                <h3>
-                  {catalog.accounts.find((account) => account.id === batch.account_id)?.name ??
-                    'Conta indisponível'}{' '}
-                  · {batch.format}
-                </h3>
-                <p>
-                  Situação:{' '}
-                  {
-                    { APPLYING: 'Em andamento', COMPLETE: 'Concluída', UNDONE: 'Desfeita' }[
-                      batch.state
-                    ]
-                  }
-                  .
-                </p>
-                <p>
-                  Criada em{' '}
-                  <time dateTime={batch.created_at}>
-                    {new Intl.DateTimeFormat('pt-BR', {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                      timeZone: 'America/Fortaleza',
-                    }).format(new Date(batch.created_at))}
-                  </time>{' '}
-                  (Fortaleza).
-                </p>
-                <p>
-                  {Math.min(batch.next_ordinal - 1, batch.total_rows)} de {batch.total_rows}{' '}
-                  registros processados · {batch.inserted} novos, {batch.unchanged} já conhecidos,{' '}
-                  {batch.review} em revisão, {batch.candidates} possíveis coincidências.
-                </p>
-                <Link className="action-link" href={`/app/importacoes/${batch.id}?${shell}`}>
-                  Ver resumo da importação
-                </Link>
-                {batch.state === 'APPLYING' && (
-                  <Link
-                    className="action-link"
-                    href={`/app/importacoes/nova?${shell}&retomar=${batch.id}`}
-                  >
-                    Continuar com o mesmo arquivo
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-          <nav aria-label="Paginação das importações" className="flex flex-wrap gap-4">
-            <p>
-              Página {page} de {last} · {records.count} importações.
-            </p>
-            {page > 1 && (
-              <Link className="action-link" href={href(page - 1)}>
-                Página anterior
-              </Link>
-            )}
-            {page < last && (
-              <Link className="action-link" href={href(page + 1)}>
-                Próxima página
-              </Link>
-            )}
-          </nav>
-        </>
-      )}
-      <Link className="action-link" href={`/app/lancamentos?${shell}`}>
-        Voltar aos lançamentos
-      </Link>
+    <section className="stack">
+      <PageHeader
+        title="Importações"
+        description="Arquivos sintéticos."
+        actions={
+          <Button asChild size="icon" aria-label="Nova importação" title="Nova importação">
+            <Link href={`/app/importacoes/nova?${shell}`}>
+              <Icon name="upload" />
+            </Link>
+          </Button>
+        }
+      />
+      <ContentPanel title="Importações registradas" flush>
+        {records.error || records.count === null || !batches.success || !catalog ? (
+          <CollectionState state="error" />
+        ) : batches.data.length === 0 ? (
+          <CollectionState state="empty" />
+        ) : (
+          <>
+            <ImportCollection
+              rows={batches.data.map((batch) => ({
+                ...batch,
+                accountName:
+                  catalog.accounts.find((account) => account.id === batch.account_id)?.name ??
+                  'Conta indisponível',
+              }))}
+              shell={shell}
+              pagination={{
+                page,
+                total: records.count,
+                pageSize: 20,
+                previousHref: page > 1 ? href(page - 1) : null,
+                nextHref: page < last ? href(page + 1) : null,
+              }}
+            />
+          </>
+        )}
+      </ContentPanel>
+      <Button
+        asChild
+        variant="outline"
+        size="icon"
+        aria-label="Voltar aos lançamentos"
+        title="Voltar aos lançamentos"
+      >
+        <Link href={`/app/lancamentos?${shell}`}>
+          <Icon name="arrow-left" />
+        </Link>
+      </Button>
     </section>
   );
 }

@@ -49,7 +49,7 @@ export function PwaRuntime({ children }: { children: React.ReactNode }) {
       </div>
       {offline && (
         <main>
-          <div role="alert">
+          <div role="alert" className="surface stack">
             <h1>Sem conexão</h1>
             <p>
               Nenhuma alteração pode ser salva. Seus campos serão preservados enquanto esta página

@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
@@ -23,6 +25,10 @@ import { openingSchema } from '@/domain/money/opening';
 import { OpeningSummary } from '@/components/opening-summary';
 import { connectionFields, connectionModeLabels } from '@/domain/connections';
 import { importCountsSchema } from '@/domain/imports';
+import { ReviewAudit } from '@/app/app/lancamentos/review-summary';
+import { RuleAudit } from '@/app/app/configuracoes/regras/rule-summary';
+import { TransferAudit } from '@/app/app/lancamentos/transfer-summary';
+import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -119,6 +125,12 @@ export default async function AuditDetail({
     .safeParse(changes.after);
   const catalog =
     data.action === 'transaction.manual' ||
+    data.action === 'transaction.classify' ||
+    data.action.startsWith('classification_rule.') ||
+    data.action.startsWith('transfer.') ||
+    ['transaction.merge', 'transaction.duplicate_distinct', 'transaction.merge_reverse'].includes(
+      data.action,
+    ) ||
     data.action === 'connection.alias' ||
     data.action === 'connection.reconnect' ||
     data.action === 'import.file' ||
@@ -141,8 +153,8 @@ export default async function AuditDetail({
     ? people?.data?.find((item) => item.id === incomeAfter.data.memberId)
     : null;
   return (
-    <section>
-      <h2>Detalhe da alteração</h2>
+    <section className="section-group stack">
+      <PageHeader title="Detalhe da alteração" />
       <p>
         Registrada em{' '}
         {new Intl.DateTimeFormat('pt-BR', {
@@ -163,6 +175,24 @@ export default async function AuditDetail({
           <dt>Nome depois da alteração</dt>
           <dd>{name(changes.after)}</dd>
         </dl>
+      ) : [
+          'transaction.merge',
+          'transaction.duplicate_distinct',
+          'transaction.merge_reverse',
+        ].includes(data.action) ? (
+        <DuplicateAudit
+          action={data.action}
+          changes={data.changes}
+          entityId={data.entity_id}
+          catalog={catalog}
+          query=""
+        />
+      ) : data.action.startsWith('transfer.') ? (
+        <TransferAudit changes={data.changes} catalog={catalog} shell="" />
+      ) : data.action.startsWith('classification_rule.') ? (
+        <RuleAudit action={data.action} changes={data.changes} catalog={catalog} shell="" />
+      ) : data.action === 'transaction.classify' ? (
+        <ReviewAudit changes={data.changes} catalog={catalog} shell="" />
       ) : data.action === 'sharing.accept' ? (
         <p>O integrante confirmou a política de compartilhamento da família.</p>
       ) : data.action === 'connection.register' ? (
@@ -176,7 +206,8 @@ export default async function AuditDetail({
             </p>
             <p>Origem: {connectionModeLabels[connection.data.mode]}.</p>
             <p>
-              Identificador da conexão: <code className="break-all">{connection.data.itemId}</code>.
+              Identificador da conexão:{' '}
+              <code className="[overflow-wrap:anywhere]">{connection.data.itemId}</code>.
             </p>
             <p>Conector verificado: {connection.data.connectorId}.</p>
           </div>
@@ -235,11 +266,11 @@ export default async function AuditDetail({
             </dd>
             <dt>Conexão no aplicativo</dt>
             <dd>
-              <code className="break-all">{alias.data.connectionId}</code>
+              <code className="[overflow-wrap:anywhere]">{alias.data.connectionId}</code>
             </dd>
             <dt>Referência externa</dt>
             <dd>
-              <code className="break-all">{alias.data.externalAccountId}</code>
+              <code className="[overflow-wrap:anywhere]">{alias.data.externalAccountId}</code>
             </dd>
           </dl>
         ) : (
@@ -257,19 +288,19 @@ export default async function AuditDetail({
             </dd>
             <dt>Referência externa anterior</dt>
             <dd>
-              <code className="break-all">{aliasBefore.data.externalAccountId}</code>
+              <code className="[overflow-wrap:anywhere]">{aliasBefore.data.externalAccountId}</code>
             </dd>
             <dt>Referência externa após reconexão</dt>
             <dd>
-              <code className="break-all">{alias.data.externalAccountId}</code>
+              <code className="[overflow-wrap:anywhere]">{alias.data.externalAccountId}</code>
             </dd>
             <dt>Conexão anterior</dt>
             <dd>
-              <code className="break-all">{aliasBefore.data.connectionId}</code>
+              <code className="[overflow-wrap:anywhere]">{aliasBefore.data.connectionId}</code>
             </dd>
             <dt>Conexão após reconexão</dt>
             <dd>
-              <code className="break-all">{alias.data.connectionId}</code>
+              <code className="[overflow-wrap:anywhere]">{alias.data.connectionId}</code>
             </dd>
           </dl>
         ) : (
@@ -303,8 +334,13 @@ export default async function AuditDetail({
               pagamentos nem altera o saldo informado.
             </p>
             {z.uuid().safeParse(data.entity_id).success && (
-              <Link className="action-link" href={`/app/importacoes/${data.entity_id}`}>
-                Ver resumo da importação
+              <Link
+                className="action-link icon-action"
+                href={`/app/importacoes/${data.entity_id}`}
+                aria-label="Ver resumo da importação"
+                title="Ver resumo da importação"
+              >
+                <Icon name="eye" />
               </Link>
             )}
           </div>
@@ -453,7 +489,7 @@ export default async function AuditDetail({
               Reversão em {formatCivil(reversal.data.date)}. Movimento e registros originais
               preservados.
             </p>
-            <dl className="purchase-totals">
+            <dl className="purchase-totals summary-grid">
               <div>
                 <dt>Valor original</dt>
                 <dd>
@@ -480,8 +516,13 @@ export default async function AuditDetail({
       ) : (
         <p>Alteração registrada no histórico da família.</p>
       )}
-      <Link className="action-link" href={auditReturn((await searchParams).voltar)}>
-        Voltar ao histórico
+      <Link
+        className="action-link icon-action"
+        href={auditReturn((await searchParams).voltar)}
+        aria-label="Voltar ao histórico"
+        title="Voltar ao histórico"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );

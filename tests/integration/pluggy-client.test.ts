@@ -16,6 +16,75 @@ function client(mode = config, budget: PluggyCallBudget = allowedBudget) {
   return createPluggyClient('A', mode, budget);
 }
 
+test('US-05-02: paymentData opcional fica apenas transitório e não depende de enriquecimento', async () => {
+  const accountId = '33333333-3333-4333-8333-333333333333';
+  server.use(
+    http.post('https://api.pluggy.ai/auth', () => HttpResponse.json({ apiKey: 'synthetic-key' })),
+    http.get('https://api.pluggy.ai/v2/transactions', () =>
+      HttpResponse.json({
+        results: [
+          {
+            id: 'one',
+            accountId,
+            description: 'Compra sintética',
+            amount: '-10.00',
+            currencyCode: 'BRL',
+            date: '2026-11-10',
+            type: 'DEBIT',
+            status: 'POSTED',
+            paymentData: {
+              receiver: {
+                name: 'Nome igual',
+                accountNumber: 'não guardar',
+                documentNumber: { type: 'CPF', value: '012.345.678-90' },
+              },
+            },
+          },
+          {
+            id: 'two',
+            accountId,
+            description: 'Compra sintética',
+            amount: '-10.00',
+            currencyCode: 'BRL',
+            date: '2026-11-10',
+            type: 'DEBIT',
+            status: 'POSTED',
+            paymentData: {
+              receiver: {
+                name: 'Nome igual',
+                documentNumber: { type: 'CPF', value: '123.456.789-09' },
+              },
+            },
+          },
+          {
+            id: 'three',
+            accountId,
+            description: 'Compra sintética',
+            amount: '-10.00',
+            currencyCode: 'BRL',
+            date: '2026-11-10',
+            type: 'DEBIT',
+            status: 'POSTED',
+            paymentData: { receiver: { documentNumber: { type: 'CPF', value: '***.456.789-**' } } },
+          },
+        ],
+        next: null,
+      }),
+    ),
+  );
+  const result = await client().listTransactions(accountId, {});
+  expect(result.results[0]).toHaveProperty('counterpartyDocument', {
+    type: 'CPF',
+    value: '01234567890',
+  });
+  expect(result.results[1]).toHaveProperty('counterpartyDocument', {
+    type: 'CPF',
+    value: '12345678909',
+  });
+  expect(result.results[2]).toHaveProperty('counterpartyDocument', null);
+  expect(JSON.stringify(result)).not.toMatch(/paymentData|Nome igual|não guardar/);
+});
+
 test('US-04-05 / CT-20: fixture expirada é somente sintética e mock ignora orçamento e credenciais', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch');
   const reserve = vi.fn(async () => {

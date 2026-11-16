@@ -41,6 +41,7 @@ export function ConnectionForm({
   const errors = form.formState.errors;
   return (
     <form
+      className="form-panel"
       aria-label="Configurar conexão"
       method="post"
       noValidate
@@ -84,7 +85,7 @@ export function ConnectionForm({
       {mode === 'mock' && (
         <p>
           Demonstração sintética disponível:{' '}
-          <code className="break-all">{mockConnectionItems[slot]}</code>.
+          <code className="[overflow-wrap:anywhere]">{mockConnectionItems[slot]}</code>.
         </p>
       )}
       {!configured && (
@@ -190,6 +191,7 @@ export function AliasForm({
       )}
       {choices && choices.length > 0 && (
         <form
+          className="form-panel"
           aria-label="Correspondência de conta"
           method="post"
           noValidate

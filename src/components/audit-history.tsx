@@ -2,12 +2,11 @@
 import { PrivateLink as Link } from '@/components/private-link';
 import { DataTable } from './data-table';
 import type { Tables } from '@/server/db/database.types';
-import { auditActions } from '@/domain/audit';
+import { auditLabel } from '@/domain/audit';
+import { Button } from './ui/button';
+import { Icon } from './ui/icon';
 
 type Event = Pick<Tables<'audit_events'>, 'id' | 'action' | 'reason' | 'created_at' | 'reverses'>;
-export function auditLabel(action: string) {
-  return Object.hasOwn(auditActions, action) ? auditActions[action] : 'Alteração registrada';
-}
 function when(date: string) {
   return new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
@@ -31,29 +30,33 @@ export function AuditHistory({
   returnHref: string;
 }) {
   const detail = (row: Event) => (
-    <Link
-      className="action-link"
-      href={`/app/configuracoes/historico/${row.id}?voltar=${encodeURIComponent(returnHref)}`}
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      aria-label={`Ver alteração de ${when(row.created_at)}`}
+      title={`Ver alteração de ${when(row.created_at)}`}
     >
-      Ver alteração<span className="sr-only"> de {when(row.created_at)}</span>
-    </Link>
+      <Link
+        href={`/app/configuracoes/historico/${row.id}?voltar=${encodeURIComponent(returnHref)}`}
+      >
+        <Icon name="arrow-right" />
+      </Link>
+    </Button>
   );
   return (
     <DataTable
-      key={returnHref}
       rows={rows}
       caption="Alterações registradas"
-      page={page}
-      total={total}
-      pageSize={5}
-      previousHref={previousHref}
-      nextHref={nextHref}
+      pagination={{ page, total, pageSize: 5, previousHref, nextHref }}
       columns={[
         {
           accessorKey: 'created_at',
           header: 'Quando (Fortaleza)',
           cell: ({ row }) => (
-            <time dateTime={row.original.created_at}>{when(row.original.created_at)}</time>
+            <time className="whitespace-nowrap" dateTime={row.original.created_at}>
+              {when(row.original.created_at)}
+            </time>
           ),
         },
         {
@@ -66,7 +69,11 @@ export function AuditHistory({
             </>
           ),
         },
-        { accessorKey: 'reason', header: 'Motivo' },
+        {
+          accessorKey: 'reason',
+          header: 'Motivo',
+          cell: ({ row }) => <p>{row.original.reason}</p>,
+        },
         { id: 'detail', header: 'Detalhe', cell: ({ row }) => detail(row.original) },
       ]}
       card={(row) => (

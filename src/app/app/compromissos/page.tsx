@@ -1,11 +1,14 @@
+import { PurchaseCollection } from './purchase-collection';
 import { PrivateLink as Link } from '@/components/private-link';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
 import { incomePeriod } from '@/domain/money/income';
-import { formatCivil, formatPeriod } from '@/domain/dates/civil';
-import { MoneyValue } from '@/components/financial-fields';
+import { formatPeriod } from '@/domain/dates/civil';
 import { CollectionState } from '@/components/collection-state';
 import { shellQuery } from '@/domain/navigation';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 export default async function Purchases({
   searchParams,
@@ -24,7 +27,7 @@ export default async function Purchases({
   if (!period.success)
     return (
       <section>
-        <h2>Compras por competência</h2>
+        <PageHeader title="Compromissos" />
         <p role="alert">Competência inválida. Use o campo Período no formato MM/aaaa.</p>
       </section>
     );
@@ -49,50 +52,39 @@ export default async function Purchases({
   const last = Math.max(1, Math.ceil((records.count ?? 0) / 20));
   if (!records.error && records.count !== null && page > last) redirect(href(last));
   return (
-    <section>
-      <h2>Compras por competência</h2>
-      <p>{formatPeriod(raw)} · Registrar responsabilidade não confirma pagamento.</p>
-      <Link className="action-link" href={`/app/compromissos/nova?${filters}`}>
-        Nova compra
-      </Link>
-      {records.error || records.count === null ? (
-        <CollectionState state="error" />
-      ) : !records.data?.length ? (
-        <CollectionState state="empty" />
-      ) : (
-        <>
-          <ul className="purchase-list">
-            {records.data.map((record) => (
-              <li key={record.id}>
-                <h3>{record.description}</h3>
-                <p>Vencimento {formatCivil(record.due_date)}</p>
-                <MoneyValue cents={record.total} />
-                <Link
-                  className="action-link"
-                  href={`/app/compromissos/${record.id}?${filters}&pagina=${page}`}
-                >
-                  Ver compra<span className="sr-only">: {record.description}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <nav aria-label="Paginação das compras">
-            <p>
-              Página {page} de {last} · {records.count} registros
-            </p>
-            {page > 1 && (
-              <Link className="action-link" href={href(page - 1)}>
-                Página anterior
-              </Link>
-            )}
-            {page < last && (
-              <Link className="action-link" href={href(page + 1)}>
-                Próxima página
-              </Link>
-            )}
-          </nav>
-        </>
-      )}
+    <section className="stack">
+      <PageHeader
+        title="Compromissos"
+        description={formatPeriod(raw)}
+        actions={
+          <Button asChild size="icon" aria-label="Nova compra" title="Nova compra">
+            <Link href={`/app/compromissos/nova?${filters}`}>
+              <Icon name="plus" />
+            </Link>
+          </Button>
+        }
+      />
+      <ContentPanel title="Compromissos registrados" flush>
+        {records.error || records.count === null ? (
+          <CollectionState state="error" />
+        ) : !records.data?.length ? (
+          <CollectionState state="empty" />
+        ) : (
+          <>
+            <PurchaseCollection
+              rows={records.data}
+              query={`${filters}&pagina=${page}`}
+              pagination={{
+                page,
+                total: records.count,
+                pageSize: 20,
+                previousHref: page > 1 ? href(page - 1) : null,
+                nextHref: page < last ? href(page + 1) : null,
+              }}
+            />
+          </>
+        )}
+      </ContentPanel>
     </section>
   );
 }

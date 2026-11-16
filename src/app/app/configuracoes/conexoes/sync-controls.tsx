@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '@/components/ui/icon';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { z } from 'zod';
@@ -104,8 +105,16 @@ export function SyncControls({
             Buscar dados disponíveis
           </Button>
         )}
-        <Button type="button" variant="outline" disabled={busy} onClick={() => router.refresh()}>
-          Atualizar situação
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={() => router.refresh()}
+          size="icon"
+          aria-label="Atualizar situação"
+          title="Atualizar situação"
+        >
+          <Icon name="refresh" />
         </Button>
       </div>
       {message && <p role="status">{message}</p>}

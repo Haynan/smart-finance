@@ -41,11 +41,11 @@ export function ManualSummary({
   const person = (id: string | null) =>
     catalog.members.find((m) => m.id === id)?.name ?? 'Não informado';
   return (
-    <div className="purchase-summary" data-testid="manual-summary">
+    <div className="purchase-summary section-group stack" data-testid="manual-summary">
       <h3>{entry.description}</h3>
       <dl>
         <dt>Valor do movimento</dt>
-        <dd>
+        <dd className="financial-value">
           <MoneyValue cents={entry.cents} />
         </dd>
         <dt>Data de caixa</dt>
@@ -72,8 +72,8 @@ export function ManualSummary({
             ? `${category.name}${category.archived ? ' (arquivada)' : ''}`
             : 'Sem categoria / revisar'}
         </dd>
-        <dt>Estado</dt>
-        <dd>{status === 'PENDING' ? 'Pendente de confirmação' : 'Confirmado'}</dd>
+        <dt>Estado do movimento</dt>
+        <dd>{status === 'PENDING' ? 'Pendente' : 'Processado'}</dd>
       </dl>
       <p>Registrar movimento não confirma pagamento nem altera a responsabilidade financeira.</p>
       {!entry.obligationId && (

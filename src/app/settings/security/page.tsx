@@ -1,3 +1,6 @@
+import { PageHeader } from '@/components/page-layout';
+import { Icon } from '@/components/ui/icon';
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { accessPage } from '@/server/auth/access';
 import { Mfa } from './totp';
@@ -16,8 +19,9 @@ export default async function SecurityPage() {
         ).data
       : null;
   return (
-    <main>
-      <h1>Segurança da conta</h1>
+    <main className="public-page stack">
+      <p className="public-brand">Finanças do Casal</p>
+      <PageHeader title="Segurança da conta" />
       <Mfa />
       {household && (
         <HouseholdForm
@@ -31,8 +35,10 @@ export default async function SecurityPage() {
         por e-mail.
       </p>
       <Link href="/onboarding">Política de compartilhamento</Link>
-      <form action="/auth/logout" method="post">
-        <button>Sair</button>
+      <form className="form-panel" action="/auth/logout" method="post">
+        <Button size="icon" aria-label="Sair" title="Sair">
+          <Icon name="logout" />
+        </Button>
       </form>
     </main>
   );

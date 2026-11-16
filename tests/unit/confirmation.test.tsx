@@ -34,10 +34,16 @@ it('US-03-03: prévia inicia no título antes dos controles de confirmação', a
       <p>Resumo dos valores e responsabilidades.</p>
     </FinancialConfirmation>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Revisar compra' }));
+  const trigger = screen.getByRole('button', { name: 'Revisar compra' });
+  expect(trigger).toHaveAttribute('aria-label', 'Revisar compra');
+  expect(trigger).toHaveAttribute('title', 'Revisar compra');
+  expect(trigger.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  fireEvent.click(trigger);
   await waitFor(() =>
     expect(screen.getByRole('heading', { name: 'Conferir compra' })).toHaveFocus(),
   );
+  expect(screen.getByRole('button', { name: 'Confirmar' })).toHaveTextContent('Confirmar');
+  expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveTextContent('Cancelar');
 });
 
 it('US-02-02: confirma uma vez, mantém erro e devolve foco ao cancelar', async () => {

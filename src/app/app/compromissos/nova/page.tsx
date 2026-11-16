@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { PrivateLink as Link } from '@/components/private-link';
 import { privatePage } from '@/server/auth/access';
 import { incomePeriod } from '@/domain/money/income';
@@ -27,8 +29,8 @@ export default async function NewPurchase({
     .eq('active', true)
     .order('member_order');
   return (
-    <section>
-      <h2>Nova compra</h2>
+    <section className="section-group stack">
+      <PageHeader title="Nova compra" />
       {!period.success ? (
         <p role="alert">Competência inválida. Use o campo Período no formato MM/aaaa.</p>
       ) : people.error || people.data?.length !== 2 ? (
@@ -41,8 +43,13 @@ export default async function NewPurchase({
           names={[people.data[0].profiles.display_name, people.data[1].profiles.display_name]}
         />
       )}
-      <Link className="action-link" href={`/app/compromissos${period.success ? `?${shell}` : ''}`}>
-        Voltar às compras
+      <Link
+        className="action-link icon-action"
+        href={`/app/compromissos${period.success ? `?${shell}` : ''}`}
+        aria-label="Voltar às compras"
+        title="Voltar às compras"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );

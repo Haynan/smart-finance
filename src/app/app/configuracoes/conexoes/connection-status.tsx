@@ -37,46 +37,63 @@ type Connection = Pick<
   | 'failure_kind'
 >;
 
-export function ConnectionStatus({ connection, now }: { connection: Connection; now: number }) {
+export function ConnectionStatus({
+  connection,
+  now,
+  compact = false,
+}: {
+  connection: Connection;
+  now: number;
+  compact?: boolean;
+}) {
   const expires = connection.consent_expires_at ? Date.parse(connection.consent_expires_at) : null;
   const expired = expires !== null && expires <= now;
   const expiresSoon = expires !== null && !expired && expires - now <= 7 * 86400000;
   const delayed =
     connection.last_success_at !== null && now - Date.parse(connection.last_success_at) > 86400000;
   return (
-    <div>
-      <dl className="purchase-totals">
-        <div>
-          <dt>Situação no aplicativo</dt>
-          <dd>
-            {{ ACTIVE: 'Ativa', PAUSED: 'Pausada', ARCHIVED: 'Arquivada' }[connection.status]}
-          </dd>
-        </div>
-        <div>
-          <dt>Situação na integração</dt>
-          <dd>{providerLabels[connection.provider_status] ?? 'Situação não reconhecida'}</dd>
-        </div>
-        <div>
-          <dt>Última tentativa</dt>
-          <dd>{instant(connection.last_attempt_at)} (Fortaleza)</dd>
-        </div>
-        <div>
-          <dt>Última importação concluída</dt>
-          <dd>
-            {connection.last_success_at
-              ? `${instant(connection.last_success_at)} (Fortaleza)`
-              : 'Nenhuma importação concluída'}
-          </dd>
-        </div>
-        <div>
-          <dt>Validade informada da autorização</dt>
-          <dd>{instant(connection.consent_expires_at)}</dd>
-        </div>
-      </dl>
-      <p>
-        Os dados não são instantâneos. O saldo e o histórico foram preservados durante pausas e
-        falhas.
-      </p>
+    <div className="stack">
+      {compact && (
+        <p className="status">
+          {providerLabels[connection.provider_status] ?? 'Situação não reconhecida'}
+        </p>
+      )}
+      {!compact && (
+        <dl className="purchase-totals summary-grid">
+          <div>
+            <dt>Situação no aplicativo</dt>
+            <dd>
+              {{ ACTIVE: 'Ativa', PAUSED: 'Pausada', ARCHIVED: 'Arquivada' }[connection.status]}
+            </dd>
+          </div>
+          <div>
+            <dt>Situação na integração</dt>
+            <dd>{providerLabels[connection.provider_status] ?? 'Situação não reconhecida'}</dd>
+          </div>
+          <div>
+            <dt>Última tentativa</dt>
+            <dd>{instant(connection.last_attempt_at)} (Fortaleza)</dd>
+          </div>
+          <div>
+            <dt>Última importação concluída</dt>
+            <dd>
+              {connection.last_success_at
+                ? `${instant(connection.last_success_at)} (Fortaleza)`
+                : 'Nenhuma importação concluída'}
+            </dd>
+          </div>
+          <div>
+            <dt>Validade informada da autorização</dt>
+            <dd>{instant(connection.consent_expires_at)}</dd>
+          </div>
+        </dl>
+      )}
+      {!compact && (
+        <p>
+          Os dados não são instantâneos. O saldo e o histórico foram preservados durante pausas e
+          falhas.
+        </p>
+      )}
       {connection.status === 'PAUSED' && (
         <p>
           A pausa no aplicativo não revoga a autorização externa. O histórico continua disponível.
@@ -105,13 +122,14 @@ export function ConnectionStatus({ connection, now }: { connection: Connection; 
           garantias de atualização do banco.
         </p>
       )}
-      {connection.last_error_code && (
-        <p role="status">
-          {connection.failure_kind === 'TRANSIENT' ? 'Falha temporária. ' : 'Ação necessária. '}
-          {errors[connection.last_error_code] ??
-            'Não foi possível concluir a última tentativa. Confira a conexão.'}
-        </p>
-      )}
+      {connection.last_error_code &&
+        !(expired && connection.last_error_code === 'CONSENT_EXPIRED') && (
+          <p role="status">
+            {connection.failure_kind === 'TRANSIENT' ? 'Falha temporária. ' : 'Ação necessária. '}
+            {errors[connection.last_error_code] ??
+              'Não foi possível concluir a última tentativa. Confira a conexão.'}
+          </p>
+        )}
     </div>
   );
 }

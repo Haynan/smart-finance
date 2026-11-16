@@ -139,7 +139,11 @@ export function normalizeAccount(input: unknown) {
   };
 }
 
-export function normalizeTransaction(input: unknown, accountInput: unknown) {
+export function normalizeTransaction(
+  input: unknown,
+  accountInput: unknown,
+  counterpartyKey: string | null = null,
+) {
   const entry = providerTransactionSchema.parse(input);
   const account = providerAccountSchema.parse(accountInput);
   if (entry.accountId !== account.id) throw new RangeError('Conta externa divergente.');
@@ -180,6 +184,11 @@ export function normalizeTransaction(input: unknown, accountInput: unknown) {
     direction,
     status: entry.status,
     economicType: 'UNCLASSIFIED' as const,
+    counterpartyKey: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .nullable()
+      .parse(counterpartyKey),
     accountType: account.type === 'BANK' ? ('BANK' as const) : ('CREDIT_CARD' as const),
     operationType: entry.operationType,
     cardMetadata: entry.creditCardMetadata,

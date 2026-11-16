@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/page-layout';
 import { z } from 'zod';
 import { notFound, redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
@@ -38,8 +39,10 @@ export default async function NewFileImport({
     .filter((account) => account.type !== 'CASH')
     .map(({ id, name, type, version }) => ({ id, name, type, version }));
   return (
-    <section>
-      <h2>{resume ? 'Continuar importação do extrato' : 'Importar extrato sintético'}</h2>
+    <section className="section-group stack">
+      <PageHeader
+        title={resume ? 'Continuar importação do extrato' : 'Importar extrato sintético'}
+      />
       {accounts.length === 0 ? (
         <p>Cadastre uma conta bancária ou cartão antes de importar um extrato.</p>
       ) : (

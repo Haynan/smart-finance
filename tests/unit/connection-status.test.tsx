@@ -17,6 +17,59 @@ const connection = {
   failure_kind: null,
 };
 const now = Date.parse('2026-11-10T12:00:00Z');
+
+test('vencimento local e mesmo erro da integração mostram um único aviso de suspensão e renovação', () => {
+  const { rerender } = render(
+    <ConnectionStatus
+      compact
+      now={now}
+      connection={{
+        ...connection,
+        last_success_at: null,
+        consent_expires_at: '2020-01-01T00:00:00Z',
+        last_error_code: 'CONSENT_EXPIRED',
+        failure_kind: 'BLOCKED',
+      }}
+    />,
+  );
+  expect(screen.getAllByText(/Autorização vencida/)).toHaveLength(1);
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'A leitura fica suspensa; renove no Dashboard oficial',
+  );
+  rerender(
+    <ConnectionStatus
+      compact
+      now={now}
+      connection={{
+        ...connection,
+        last_success_at: null,
+        last_error_code: 'CONSENT_EXPIRED',
+        failure_kind: 'BLOCKED',
+      }}
+    />,
+  );
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Autorização vencida. Renove no Dashboard oficial',
+  );
+});
+
+test('autorização vencida não oculta outro erro real da integração', () => {
+  render(
+    <ConnectionStatus
+      compact
+      now={now}
+      connection={{
+        ...connection,
+        last_success_at: null,
+        consent_expires_at: '2020-01-01T00:00:00Z',
+        last_error_code: 'PROVIDER_UNAVAILABLE',
+        failure_kind: 'TRANSIENT',
+      }}
+    />,
+  );
+  expect(screen.getByText(/A leitura fica suspensa/)).toBeVisible();
+  expect(screen.getByText(/Falha temporária. A integração está indisponível/)).toBeVisible();
+});
 test('US-04-05: avisa atraso local, consentimento próximo e preservação sem afirmar saldo zero', () => {
   render(
     <ConnectionStatus

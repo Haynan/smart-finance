@@ -1,13 +1,19 @@
 import { PrivateLink as Link } from '@/components/private-link';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
-import { manualTransaction } from '@/server/manual-transaction';
-import { incomePeriod } from '@/domain/money/income';
-import { formatCivil, formatPeriod } from '@/domain/dates/civil';
+import { readManualCatalog } from '@/server/manual-catalog';
+import { readTransactionReview } from '@/server/transaction-review';
+import { parseReviewFilters, reviewQuery } from '@/domain/transaction-review';
 import { shellQuery } from '@/domain/navigation';
-import { MoneyValue } from '@/components/financial-fields';
 import { CollectionState } from '@/components/collection-state';
-import { economicLabels } from '@/components/manual-summary';
+import { ReviewFilterForm } from './review-filters';
+import { ReviewQueue } from './review-queue';
+import { z } from 'zod';
+import { readClassificationRule, readRuleApplications } from '@/server/classification-rules';
+import { readCurrentTransfers } from '@/server/transfers';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 export default async function Transactions({
   searchParams,
@@ -21,99 +27,187 @@ export default async function Transactions({
     month: '2-digit',
     timeZone: 'America/Fortaleza',
   }).format(new Date());
-  const raw = typeof search.periodo === 'string' ? search.periodo : today;
-  const period = incomePeriod.safeParse(`${raw}-01`);
-  if (!period.success)
+  const parsed = parseReviewFilters(search, today);
+  if (!parsed.success)
     return (
       <section>
-        <h2>Lançamentos por data de caixa</h2>
-        <p role="alert">Período inválido. Use MM/aaaa.</p>
+        <PageHeader title="Lançamentos" />
+        <p role="alert">Filtros inválidos. Confira o período, a busca e os estados selecionados.</p>
+        <Button
+          asChild
+          variant="outline"
+          size="icon"
+          aria-label="Limpar filtros de revisão"
+          title="Limpar filtros de revisão"
+        >
+          <Link href={`/app/lancamentos?${shellQuery(search)}`}>
+            <Icon name="x" />
+          </Link>
+        </Button>
       </section>
     );
-  const page =
-    typeof search.pagina === 'string' && /^[1-9]\d{0,4}$/.test(search.pagina)
-      ? Number(search.pagina)
-      : 1;
-  const shell = shellQuery({ ...search, periodo: raw });
-  const href = (value: number) => `/app/lancamentos?${shell}&pagina=${value}`;
-  const records = await client
-    .from('transactions_read')
-    .select('*', { count: 'exact' })
-    .eq('household_id', membership.household_id)
-    .eq('source', 'MANUAL')
-    .eq('period', period.data)
-    .order('civil_date')
-    .order('id')
-    .range((page - 1) * 20, page * 20 - 1);
-  const last = Math.max(1, Math.ceil((records.count ?? 0) / 20));
-  if (!records.error && records.count !== null && page > last) redirect(href(last));
-  const rows = records.data?.map((row) => manualTransaction(row));
+  const filters = parsed.data;
+  const shell = shellQuery({ ...search, periodo: filters.period.slice(0, 7) });
+  const query = (page: number) => {
+    const params = new URLSearchParams(shell);
+    if (typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success)
+      params.set('regra', search.regra);
+    for (const [key, value] of new URLSearchParams(reviewQuery({ ...filters, page })))
+      params.set(key, value);
+    return params.toString();
+  };
+  const [catalog, records] = await Promise.all([
+    readManualCatalog(client, membership.household_id),
+    readTransactionReview(client, membership.household_id, filters),
+  ]);
+  if (records && filters.page > records.lastPage)
+    redirect(`/app/lancamentos?${query(records.lastPage)}`);
+  const [applications, rule, transfers] = await Promise.all([
+    records
+      ? readRuleApplications(
+          client,
+          membership.household_id,
+          records.rows.map((row) => row.id),
+        )
+      : null,
+    typeof search.regra === 'string' && z.uuid().safeParse(search.regra).success
+      ? readClassificationRule(client, membership.household_id, search.regra)
+      : null,
+    records
+      ? readCurrentTransfers(
+          client,
+          membership.household_id,
+          records.rows.map((row) => row.id),
+        )
+      : null,
+  ]);
   return (
-    <section>
-      <h2>Lançamentos por data de caixa</h2>
-      <p>
-        {formatPeriod(raw)} · Data do movimento não substitui competência do consumo. Relatos
-        pendentes não entram no caixa confirmado.
-      </p>
-      <Link className="action-link" href={`/app/lancamentos/novo?${shell}`}>
-        Novo lançamento manual
-      </Link>
-      <Link className="action-link" href={`/app/contas?${shell}`}>
-        Contas e categorias
-      </Link>
-      <Link className="action-link" href={`/app/configuracoes/conexoes?${shell}`}>
-        Histórico das conexões
-      </Link>
-      <Link className="action-link" href={`/app/importacoes?${shell}`}>
-        Importar extrato sintético
-      </Link>
-      {records.error || records.count === null || !rows || rows.some((row) => !row.success) ? (
+    <section className="stack">
+      <PageHeader
+        title="Lançamentos"
+        actions={
+          <>
+            <Button
+              asChild
+              size="icon"
+              aria-label="Novo lançamento manual"
+              title="Novo lançamento manual"
+            >
+              <Link href={`/app/lancamentos/novo?${shell}`}>
+                <Icon name="plus" />
+              </Link>
+            </Button>
+            <details className="disclosure">
+              <summary>Mais ações</summary>
+              <nav className="page-actions" aria-label="Ações dos lançamentos">
+                <Link
+                  className="action-link"
+                  href={`/app/lancamentos/duplicados?${query(filters.page)}`}
+                >
+                  Revisar possíveis duplicados
+                </Link>
+                <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
+                  Regras locais de classificação
+                </Link>
+                <Link className="action-link" href={`/app/contas?${shell}`}>
+                  Contas e categorias
+                </Link>
+                <Link className="action-link" href={`/app/configuracoes/conexoes?${shell}`}>
+                  Histórico das conexões
+                </Link>
+                <Link className="action-link" href={`/app/importacoes?${shell}`}>
+                  Importar extrato sintético
+                </Link>
+              </nav>
+            </details>{' '}
+          </>
+        }
+      />
+
+      {!catalog || !records ? (
         <CollectionState state="error" />
-      ) : !rows.length ? (
-        <CollectionState state="empty" />
       ) : (
-        <>
-          <ul className="purchase-list">
-            {rows.map(
-              (row) =>
-                row.success && (
-                  <li key={row.data.id}>
-                    <h3>{row.data.description}</h3>
-                    <p>
-                      {formatCivil(row.data.date)} ·{' '}
-                      {row.data.direction === 'OUT' ? 'Saída' : 'Entrada'} ·{' '}
-                      {economicLabels[row.data.economicType]}
-                    </p>
-                    <MoneyValue cents={row.data.cents} />
-                    <p>
-                      {row.data.status === 'PENDING' ? 'Pendente de confirmação' : 'Confirmado'}
-                    </p>
-                    <Link
-                      className="action-link"
-                      href={`/app/lancamentos/${row.data.id}?${shell}&pagina=${page}`}
-                    >
-                      Ver movimento<span className="sr-only">: {row.data.description}</span>
-                    </Link>
-                  </li>
-                ),
-            )}
-          </ul>
-          <nav aria-label="Paginação dos lançamentos">
-            <p>
-              Página {page} de {last} · {records.count} registros
+        <ContentPanel flush>
+          <ReviewFilterForm
+            filters={filters}
+            catalog={catalog}
+            perspective={typeof search.perspectiva === 'string' ? search.perspectiva : 'casal'}
+            ruleId={rule?.id}
+            clearHref={`/app/lancamentos?${shell}${rule ? `&regra=${rule.id}` : ''}`}
+          />
+          {applications === null && (
+            <p role="alert">
+              Não foi possível consultar sugestões e aplicações de regras. O histórico financeiro
+              permanece preservado.
             </p>
-            {page > 1 && (
-              <Link className="action-link" href={href(page - 1)}>
-                Página anterior
-              </Link>
+          )}
+          {transfers === null && (
+            <p role="alert">
+              Não foi possível consultar os vínculos entre movimentos. Os originais permanecem
+              preservados.
+            </p>
+          )}
+          {search.regra !== undefined && !rule && (
+            <p role="alert">
+              A regra selecionada não está disponível. Escolha uma regra válida antes de aplicar.
+            </p>
+          )}
+          {rule && (
+            <p>
+              Aplicação explícita da regra {rule.name}, versão {rule.version}. Selecione somente os
+              lançamentos que deseja revisar.
+            </p>
+          )}
+
+          <ReviewQueue
+            rows={records.rows}
+            catalog={catalog}
+            query={query(filters.page)}
+            applications={applications ?? []}
+            transfers={transfers ?? []}
+            rule={rule}
+          />
+          <nav className="pagination" aria-label="Paginação dos lançamentos">
+            <p>
+              Página {filters.page} de {records.lastPage} · {records.count} registros · até 50 por
+              página
+            </p>
+            {filters.page > 1 && (
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                aria-label="Página anterior"
+                title="Página anterior"
+              >
+                <Link href={`/app/lancamentos?${query(filters.page - 1)}`}>
+                  <Icon name="arrow-left" />
+                </Link>
+              </Button>
             )}
-            {page < last && (
-              <Link className="action-link" href={href(page + 1)}>
-                Próxima página
-              </Link>
+            {filters.page < records.lastPage && (
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                aria-label="Próxima página"
+                title="Próxima página"
+              >
+                <Link href={`/app/lancamentos?${query(filters.page + 1)}`}>
+                  <Icon name="arrow-right" />
+                </Link>
+              </Button>
             )}
           </nav>
-        </>
+          <details className="disclosure">
+            <summary>Como interpretar os registros</summary>
+            <p>
+              Data do movimento não substitui competência do consumo. Estado bancário, classificação
+              e pagamento são conferências separadas. A lista mostra apenas os registros desta
+              página, sem total financeiro parcial.
+            </p>
+          </details>
+        </ContentPanel>
       )}
     </section>
   );

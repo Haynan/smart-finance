@@ -19,17 +19,17 @@ export function PaymentSummary({
   preview?: boolean;
 }) {
   return (
-    <div className="purchase-summary" data-testid="payment-summary">
+    <div className="purchase-summary surface stack" data-testid="payment-summary">
       <h3>{preview ? 'Efeito proposto do pagamento' : 'Pagamento registrado'}</h3>
       <p>
         {preview ? 'Prévia · ' : ''}
         {paymentStatusLabels[status]}
         {value.accountType === 'CASH' ? ' · Espécie, origem manual' : ' · Banco informado'}
       </p>
-      <dl className="purchase-totals">
+      <dl className="purchase-totals summary-grid">
         <div>
           <dt>Valor do movimento</dt>
-          <dd>
+          <dd className="financial-value">
             <MoneyValue cents={value.amount} />
           </dd>
         </div>
@@ -44,7 +44,7 @@ export function PaymentSummary({
           <dd>{formatCivil(value.date)}</dd>
         </div>
       </dl>
-      <dl className="purchase-totals">
+      <dl className="purchase-totals summary-grid">
         {value.members.map((id, index) => (
           <div key={id}>
             <dt>Contribuição própria de {names[index]}</dt>
@@ -54,30 +54,7 @@ export function PaymentSummary({
           </div>
         ))}
       </dl>
-      <h4>
-        {status === 'PROVISIONAL'
-          ? 'Responsabilidade projetada neste pagamento'
-          : 'Responsabilidade financiada neste pagamento'}
-      </h4>
-      <ul className="purchase-components">
-        {value.allocations.map((item) => (
-          <li key={item.obligationId}>
-            <h4>{item.description}</h4>
-            <MoneyValue cents={item.cents} />
-            <dl className="purchase-totals">
-              {item.financed.map((cents, index) => (
-                <div key={index}>
-                  <dt>{names[index]}</dt>
-                  <dd>
-                    <MoneyValue cents={cents} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        ))}
-      </ul>
-      <dl className="purchase-totals">
+      <dl className="purchase-totals summary-grid">
         {value.credits.map((cents, index) => (
           <div key={index}>
             <dt>
@@ -94,22 +71,36 @@ export function PaymentSummary({
           </div>
         ))}
       </dl>
-      <p>
-        Positivo indica valor a receber; negativo, a reembolsar. O pagamento não adiciona outro
-        consumo.
-      </p>
+      <p>Positivo: a receber. Negativo: a reembolsar. Pagamento não adiciona consumo.</p>
       {status === 'PROVISIONAL' && (
-        <p>
-          Estas projeções não alteram o saldo confirmado e podem mudar conforme os pagamentos
-          ativos.
-        </p>
+        <p>Projeção: não altera o saldo confirmado e pode mudar com os pagamentos ativos.</p>
       )}
       {status === 'REVERSED' && (
-        <p>
-          Créditos originais anulados pela reversão. O movimento de caixa e o histórico foram
-          preservados.
-        </p>
-      )}
+        <p>Créditos originais anulados. Movimento de caixa e histórico preservados.</p>
+      )}{' '}
+      <h4>
+        {status === 'PROVISIONAL'
+          ? 'Responsabilidade projetada neste pagamento'
+          : 'Responsabilidade financiada neste pagamento'}
+      </h4>
+      <ul className="purchase-components">
+        {value.allocations.map((item) => (
+          <li key={item.obligationId}>
+            <h4>{item.description}</h4>
+            <MoneyValue cents={item.cents} />
+            <dl className="purchase-totals summary-grid">
+              {item.financed.map((cents, index) => (
+                <div key={index}>
+                  <dt>{names[index]}</dt>
+                  <dd>
+                    <MoneyValue cents={cents} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

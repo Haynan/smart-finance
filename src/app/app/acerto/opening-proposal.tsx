@@ -27,7 +27,7 @@ export function OpeningProposal({ names }: { names: [string, string] }) {
   });
   const errors = form.formState.errors;
   return (
-    <section>
+    <section className="section-group stack">
       <h3>Saldo inicial não definido</h3>
       <p>
         Informe somente o saldo anterior entre os integrantes ainda não representado pelos
@@ -35,6 +35,7 @@ export function OpeningProposal({ names }: { names: [string, string] }) {
       </p>
       {hidden && <p>Mostre os valores para propor o saldo inicial.</p>}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}

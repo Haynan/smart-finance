@@ -114,7 +114,7 @@ export function ImportOptions({
               <option value="COLUMN">Por uma coluna específica</option>
             </select>
           </div>
-          <details>
+          <details className="disclosure">
             <summary>Configuração da coluna de direção</summary>
             <p>Preencha somente quando escolher uma coluna específica.</p>
             <div className="field">

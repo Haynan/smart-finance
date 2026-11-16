@@ -9,6 +9,16 @@ export const auditActions: Readonly<Record<string, string>> = {
   'category.create': 'Categoria criada',
   'category.archive': 'Categoria arquivada / reativada',
   'transaction.manual': 'Movimento manual registrado',
+  'transaction.classify': 'Lançamento classificado',
+  'transaction.merge': 'Identidades de movimentos mescladas',
+  'transaction.duplicate_distinct': 'Movimentos confirmados como distintos',
+  'transaction.merge_reverse': 'Mesclagem de identidades desfeita',
+  'transfer.save': 'Vínculo entre movimentos identificado',
+  'transfer.reverse': 'Vínculo entre movimentos desfeito',
+  'classification_rule.save': 'Regra de classificação salva',
+  'classification_rule.active': 'Regra de classificação ativada / desligada',
+  'classification_rule.apply': 'Regra aplicada a lançamentos selecionados',
+  'classification_rule.undo': 'Classificação por regra desfeita',
   'payment.record': 'Pagamento registrado',
   'payment.reverse': 'Pagamento revertido',
   'opening.propose': 'Saldo inicial proposto',
@@ -24,6 +34,9 @@ export const auditActions: Readonly<Record<string, string>> = {
   'import.file': 'Extrato importado de arquivo',
   'undo.file': 'Importação de arquivo desfeita',
 };
+export function auditLabel(action: string) {
+  return Object.hasOwn(auditActions, action) ? auditActions[action] : 'Alteração registrada';
+}
 export function auditQuery(input: Search) {
   const page =
     typeof input.pagina === 'string' && /^[1-9]\d{0,4}$/.test(input.pagina)

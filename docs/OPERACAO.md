@@ -89,3 +89,33 @@ O histórico exibido é local e não chama a Pluggy ao abrir/recarregar a págin
 Conta sem correspondência confirmada não é importada. Tipo e moeda devem corresponder à conta interna; não presumir titularidade nem converter moedas. Não selecionar Faturas para uma conta BANK. Histórico manual e importado têm acessos separados nesta história; a classificação unificada vem na Sprint 05. Pausa, orçamento de chamadas e tratamento guiado dos erros seguem na US-04-05.
 
 Nesta fase usar somente mock ou sandbox sintético explicitamente configurado. **Smoke externo continua NOT_RUN enquanto PRE-25–26 não forem preparados.** Não copiar dados reais para testar a importação. Fontes do contrato: [contas/saldos](https://docs.pluggy.ai/en/docs/products/accounts), [transações/paginação e sinais](https://docs.pluggy.ai/en/docs/products/transactions), [faturas](https://docs.pluggy.ai/en/docs/products/credit-card-bills) e OpenAPI citada acima.
+
+## US-05-01 — revisar lançamentos sintéticos
+
+Lançamentos reúne movimentos manuais, de conexão mock e de arquivos CSV/OFX. Escolher período, busca, conta, origem, estado bancário, revisão e responsabilidade financeira; os filtros e a página permanecem na URL ao abrir o detalhe e voltar. Cada página contém até 50 registros. A seleção em lote vale somente para os registros marcados na página atual; mudar filtros ou página inicia outra seleção.
+
+Para classificar uma despesa sem vínculo, informar a composição e o rateio ou, no detalhe, escolher uma compra existente. Cada componente pode ter categoria e responsabilidade próprias; a soma deve fechar exatamente. A responsabilidade financeira é distinta do titular, do pagador e do responsável operacional. O lote aplica a política escolhida separadamente ao valor de cada movimento e apresenta cada resultado na prévia. Conferir origens, valores, categorias, responsabilidades e motivo antes de confirmar. Classificar não confirma pagamento nem transforma receita em renda de rateio.
+
+Se outro integrante tiver editado o registro, a gravação retorna conflito. Usar **Recarregar dados mantendo edição**, conferir as diferenças e gerar outra prévia; os campos digitados permanecem. Os componentes e rateios de compras já vinculadas são preservados. Origem desfeita, competência fechada e falta de valor BRL confirmado impedem nova classificação. Uma alteração financeira informada pelo provedor continua como pendência própria; confirmar metadados não resolve essa divergência.
+
+O detalhe conserva dados de origem, moeda e datas recebidas, componentes, shares, vínculos, pagamentos e histórico. Ocultar valores também oculta o editor financeiro e conserva a preferência após recarga. A auditoria de classificações fica em Configurações; o histórico manual anterior permanece disponível.
+
+## US-05-02 — regras locais
+
+Em Configurações → Regras locais de classificação, criar uma regra por descrição, conta, contraparte identificada e/ou faixa de valor. Todos os critérios precisam corresponder. O maior número de prioridade tem preferência; empate pede revisão. Sugestão é o padrão. Criar ou editar uma regra não reaplica decisões ao histórico, nem substitui classificações confirmadas.
+
+Automação é opt-in para novos registros elegíveis, somente de classificação. Para consumo, exige responsabilidade explícita e aceite da competência pelo mês do movimento e vencimento pela data do movimento; rateio proporcional exige rendas confirmadas. A regra nunca confirma pagamento. Ausência de informação suficiente ou divergência na origem deixa uma sugestão para revisão. Nome do destinatário não identifica a contraparte; o critério só é oferecido quando o ingresso dispõe de identidade adequada, sem exibir CPF/CNPJ.
+
+Para aplicar a registros anteriores, abrir a regra, escolher a aplicação explícita, selecionar somente os lançamentos desejados e conferir a prévia. Desligar a regra afeta somente o futuro. No detalhe de uma aplicação, desfazer exige motivo e nova prévia; edições posteriores, fechamento ou pagamento ativo podem impedir a ação. A compra gerada fica inativa, conservando sua composição e os detalhes históricos, inclusive de pagamentos já revertidos. Para corrigir uma decisão posterior, revisar as dependências indicadas; não apagar evidências.
+
+Identificação da contraparte usa HMAC com chave aleatória privada por família; documento bruto é transitório no servidor e não entra em auditoria, UI ou DTO de persistência. A futura implementação de backup/restauração da Sprint 11 deverá preservar essa chave privada com proteção adequada para manter a continuidade dos critérios. Isso não implementa nem valida backup nesta sprint.
+
+## US-05-03 — identificar operação e contraparte
+
+No detalhe de um movimento, abrir Identificar operação e contraparte. Escolher a finalidade explicitamente: transferência própria/patrimonial da família, pagamento de fatura ou acerto entre integrantes. Banco, revisão e vínculo têm estados separados. Identificar a operação não confirma quitação, gera pagamento ou baixa o saldo do acerto; esses efeitos continuam nos fluxos financeiros próprios.
+
+Localizar a outra ponta por busca/conta/mês, com 50 registros por página; o mês da contraparte é independente do filtro da fila. Somente contas distintas, direções opostas e mesmo valor positivo conhecido em BRL podem formar o par. Se a outra ponta ainda não apareceu, marcar a pendência; nenhum movimento é inventado. Quando localizada, completar a mesma operação existente, sem criar uma segunda.
+
+Acerto exige declarar quem financia e quem recebe. Titularidade fica visível e eventual divergência tem aviso na prévia; uma conta conjunta não presume metade para cada integrante. Conferir a classificação e revisão após confirmar, as origens e o motivo. Conflito exige recarregar mantendo a edição e revisar novamente, sem sobrescrever o outro integrante.
+
+Desfazer vínculo exige motivo e prévia; mantém classificação, originais e memória. Fechamento e dependências podem impedir a reversão. Desfazer regra ou arquivo usado requer antes liberar o vínculo. O histórico mostra a base aprovada separadamente dos dados atuais; valor atual desconhecido continua Não disponível, preservando a base positiva aprovada e a pendência de revisão.

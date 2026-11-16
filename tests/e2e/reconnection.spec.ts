@@ -8,9 +8,14 @@ const renewedAccount = '99999999-9999-4999-8999-999999999999';
 
 async function importAccount(page: Page, connectionId: string, aliasId: string) {
   await page.goto(`/app/configuracoes/conexoes/${connectionId}`);
+  await page
+    .locator('summary')
+    .filter({ hasText: /^Sincronização e gestão da conexão$/ })
+    .click();
   const form = page
     .getByRole('form', { name: 'Importar dados disponíveis' })
     .filter({ visible: true });
+  await expect(form).toBeVisible();
   await form.getByLabel('Conta para importar').selectOption(aliasId);
   await form.getByLabel('Início do intervalo').fill('09/11/2025');
   await form.getByLabel('Fim do intervalo').fill('10/11/2026');
@@ -57,6 +62,11 @@ test('US-04-03: reconexão conserva conta e registro original; compras iguais pe
       ).data;
       if (!connection) {
         await page.goto('/app/configuracoes/conexoes');
+        await page
+          .locator('summary')
+          .filter({ hasText: /^Nova conexão$/ })
+          .click();
+        await expect(page.getByRole('form', { name: 'Configurar conexão' })).toBeVisible();
         if (itemId === renewedItem)
           await page
             .getByRole('button', { name: 'Usar demonstração de reconexão', exact: true })
@@ -93,7 +103,12 @@ test('US-04-03: reconexão conserva conta e registro original; compras iguais pe
     ).data;
     if (!previous) {
       await page.goto('/app/configuracoes/conexoes');
+      await page
+        .locator('summary')
+        .filter({ hasText: /^Gerenciar conexões e correspondências$/ })
+        .click();
       const card = page.getByTestId(`connection-${original.id}`);
+      await expect(card).toBeVisible();
       await card.getByRole('button', { name: 'Consultar contas disponíveis', exact: true }).click();
       const form = card.getByRole('form', { name: 'Correspondência de conta' });
       await form.getByLabel('Conta da conexão').selectOption(originalAccount);
@@ -127,7 +142,12 @@ test('US-04-03: reconexão conserva conta e registro original; compras iguais pe
     const renewed = await ensureConnection(renewedItem);
     if (!previous.valid_until) {
       await page.goto('/app/configuracoes/conexoes');
+      await page
+        .locator('summary')
+        .filter({ hasText: /^Gerenciar conexões e correspondências$/ })
+        .click();
       const card = page.getByTestId(`connection-${renewed.id}`);
+      await expect(card).toBeVisible();
       await card
         .getByRole('button', { name: 'Consultar contas para reconexão', exact: true })
         .click();

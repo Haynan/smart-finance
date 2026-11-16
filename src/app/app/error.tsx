@@ -1,13 +1,15 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { CollectionState } from '@/components/collection-state';
+import { PageHeader } from '@/components/page-layout';
 export default function ErrorBoundary({ retry }: { retry: () => void }) {
   return (
-    <section>
-      <h2>Não foi possível abrir esta página</h2>
+    <section className="section-group stack">
+      <PageHeader title="Não foi possível abrir esta página" />
       <CollectionState state="error" />
-      <button type="button" onClick={retry}>
+      <Button variant="outline" type="button" onClick={retry}>
         Tentar novamente
-      </button>
+      </Button>
     </section>
   );
 }

@@ -208,14 +208,14 @@ export function ImportEditor({
     );
   return (
     <div>
-      <p>
-        Use exclusivamente arquivos sintéticos nesta etapa. Limite: 2 MiB e 10.000 registros;
-        gravação em blocos de até 200.
-      </p>
-      <p>
-        O arquivo permanece na memória desta página. Depois de recarregar, selecione novamente o
-        mesmo arquivo para continuar do ponto salvo.
-      </p>
+      <p>Arquivo sintético · até 2 MiB e 10.000 registros.</p>
+      <details className="disclosure">
+        <summary>Como funciona</summary>
+        <p>
+          O arquivo fica na memória desta página. Após recarregar, selecione o mesmo arquivo para
+          continuar do ponto salvo.
+        </p>
+      </details>
       {resume && (
         <p>
           Continuando importação: {resume.next_ordinal - 1} de {resume.total_rows} registros já
@@ -223,6 +223,7 @@ export function ImportEditor({
         </p>
       )}
       <form
+        className="form-panel"
         ref={form}
         aria-label="Preparar importação de extrato"
         method="post"

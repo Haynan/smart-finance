@@ -38,6 +38,13 @@ test('US-04-01: titular configura conexão sintética e confirma a correspondên
       page.getByRole('heading', { name: 'Conexões bancárias', exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel(/Client Secret|senha bancária/i)).toHaveCount(0);
+    const configure = page.getByRole('form', { name: 'Configurar conexão' });
+    await expect(configure).not.toBeVisible();
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Nova conexão$/ })
+      .click();
+    await expect(configure).toBeVisible();
     await page.getByLabel('Identificador da conexão').fill('99999999-9999-4999-8999-999999999999');
     await page.getByLabel('Motivo da configuração').fill('Conectar demonstração do integrante B');
     await page.getByRole('button', { name: 'Vincular conexão sintética', exact: true }).click();
@@ -62,6 +69,10 @@ test('US-04-01: titular configura conexão sintética e confirma a correspondên
     ).data!;
     expect(connection.mode).toBe('mock');
     expect(connection.owner_id).toBe(member.member_id);
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Gerenciar conexões e correspondências$/ })
+      .click();
     const card = page.getByTestId(`connection-${connection.id}`);
     await expect(card).toBeVisible();
     await card.getByRole('button', { name: 'Consultar contas disponíveis', exact: true }).click();
@@ -141,12 +152,21 @@ test('US-04-01: titular configura conexão sintética e confirma a correspondên
     );
     await page.goto('/app/configuracoes/conexoes');
     await page
+      .locator('summary')
+      .filter({ hasText: /^Gerenciar conexões e correspondências$/ })
+      .click();
+    await page
       .getByTestId(`connection-${connection.id}`)
       .getByRole('link', { name: 'Histórico importado', exact: true })
       .click();
     await expect(
       page.getByRole('heading', { name: 'Histórico da conexão', exact: true }),
     ).toBeVisible();
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Sincronização e gestão da conexão$/ })
+      .click();
+    await expect(page.getByRole('form', { name: 'Importar dados disponíveis' })).toBeVisible();
     await page.getByLabel('Conta para importar').selectOption(refs.data![0].id!);
     await page.getByLabel('Início do intervalo').fill('09/11/2025');
     await page.getByLabel('Fim do intervalo').fill('09/11/2026');
@@ -210,6 +230,10 @@ test('US-04-01: titular configura conexão sintética e confirma a correspondên
     ).data?.id;
     if (!cardAlias) {
       await page.goto('/app/configuracoes/conexoes');
+      await page
+        .locator('summary')
+        .filter({ hasText: /^Gerenciar conexões e correspondências$/ })
+        .click();
       const cardConnection = page.getByTestId(`connection-${connection.id}`);
       await cardConnection
         .getByRole('button', { name: 'Consultar contas disponíveis', exact: true })
@@ -238,6 +262,11 @@ test('US-04-01: titular configura conexão sintética e confirma a correspondên
       ).data!.id!;
     }
     await page.goto(`/app/configuracoes/conexoes/${connection.id}`);
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Sincronização e gestão da conexão$/ })
+      .click();
+    await expect(page.getByRole('form', { name: 'Importar dados disponíveis' })).toBeVisible();
     await page.getByLabel('Conta para importar').selectOption(cardAlias!);
     await page.getByLabel('Dados para importar').selectOption('BILLS');
     await page.getByLabel('Motivo da importação').fill('Importar fatura sintética');

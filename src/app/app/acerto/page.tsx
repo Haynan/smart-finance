@@ -1,18 +1,20 @@
+import { FormPanel } from '@/components/form-panel';
+import { PaymentCollection } from './payment-collection';
 import { PrivateLink as Link } from '@/components/private-link';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { paymentStatusSchema } from '@/domain/money/payments';
 import { incomeSchema } from '@/domain/money/income';
-import { civilDate, formatCivil } from '@/domain/dates/civil';
+import { civilDate } from '@/domain/dates/civil';
 import { shellQuery } from '@/domain/navigation';
 import { MoneyValue } from '@/components/financial-fields';
 import { CollectionState } from '@/components/collection-state';
-import { paymentStatusLabels } from '@/components/payment-summary';
 import { openingSchema } from '@/domain/money/opening';
 import { OpeningSummary } from '@/components/opening-summary';
 import { OpeningProposal } from './opening-proposal';
 import { OpeningDecision } from './opening-decision';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
 
 const balancesSchema = z
   .array(
@@ -96,50 +98,17 @@ export default async function Settlement({
       : people.data?.map((m) => m.profiles.display_name)
   ) as [string, string];
   return (
-    <section>
-      <h2>Acerto do casal</h2>
-      <p>
-        Saldos e pagamentos acumulados de todos os períodos. Período e perspectiva do topo são
-        preservados na navegação.
-      </p>
-      {opening.error ||
-      people.error ||
-      people.data?.length !== 2 ||
-      (opening.data && !initial?.success) ? (
-        <CollectionState state="error" />
-      ) : initial?.success ? (
-        <section>
-          <OpeningSummary value={initial.data} status={initial.data.status} names={openingNames} />
-          <p>
-            Proposto por{' '}
-            {people.data.find((m) => m.id === initial.data.proposedBy)?.profiles.display_name ??
-              'Integrante não disponível'}
-            .
-            {initial.data.acceptedBy &&
-              ` Aceito por ${people.data.find((m) => m.id === initial.data.acceptedBy)?.profiles.display_name ?? 'Integrante não disponível'}.`}
-          </p>
-          {initial.data.status === 'PENDING' &&
-            initial.data.proposedBy !== membership.member_id && (
-              <OpeningDecision
-                key={`${initial.data.id}:${initial.data.version}:ACCEPT`}
-                mode="ACCEPT"
-                entry={initial.data}
-                names={openingNames}
-              />
-            )}
-          <OpeningDecision
-            key={`${initial.data.id}:${initial.data.version}:REVERSE`}
-            mode="REVERSE"
-            entry={initial.data}
-            names={openingNames}
-          />
-        </section>
-      ) : (
-        <OpeningProposal names={openingNames} />
-      )}
-      <Link className="action-link" href={`/app/configuracoes?tipo=opening.propose&${shell}`}>
-        Histórico do saldo inicial
-      </Link>
+    <section className="stack">
+      <PageHeader
+        title="Acerto do casal"
+        description="Créditos e pagamentos de todos os períodos."
+        actions={
+          <Link className="action-link" href={`/app/lancamentos?${shell}`}>
+            Consultar movimentos de caixa
+          </Link>
+        }
+      />
+
       {balances.error ||
       people.error ||
       !parsedBalances.success ||
@@ -147,11 +116,11 @@ export default async function Settlement({
       !people.data.every((m) => parsedBalances.data.some((b) => b.member_id === m.id)) ? (
         <CollectionState state="error" />
       ) : (
-        <ul className="purchase-list">
+        <ul className="summary-grid">
           {people.data.map((person) => {
             const balance = parsedBalances.data.find((b) => b.member_id === person.id)!;
             return (
-              <li key={person.id} data-testid={`balance-${person.id}`}>
+              <li className="surface stack" key={person.id} data-testid={`balance-${person.id}`}>
                 <h3>{person.profiles.display_name}</h3>
                 <dl className="purchase-totals">
                   <div>
@@ -175,48 +144,80 @@ export default async function Settlement({
           })}
         </ul>
       )}
-      <h3>Pagamentos registrados</h3>
-      {payments.error || payments.count === null || !rows.success ? (
-        <CollectionState state="error" />
-      ) : !rows.data.length ? (
-        <CollectionState state="empty" />
-      ) : (
-        <>
-          <ul className="purchase-list">
-            {rows.data.map((payment) => (
-              <li key={payment.id}>
-                <h4>{paymentStatusLabels[payment.status]}</h4>
-                <p>Caixa em {formatCivil(payment.paid_on)}</p>
-                <MoneyValue cents={payment.amount} />
-                <Link
-                  className="action-link"
-                  href={`/app/acerto/pagamentos/${payment.id}?${shell}&pagina=${page}`}
-                >
-                  Ver pagamento
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <nav aria-label="Paginação dos pagamentos">
+      <FormPanel
+        title={`Saldo inicial e decisões${initial?.success && initial.data.status === 'PENDING' ? ' · aguardando aceite' : ''}`}
+        defaultOpen={Boolean(
+          opening.error ||
+          people.error ||
+          people.data?.length !== 2 ||
+          (opening.data && !initial?.success) ||
+          (initial?.success && initial.data.status === 'PENDING'),
+        )}
+      >
+        {opening.error ||
+        people.error ||
+        people.data?.length !== 2 ||
+        (opening.data && !initial?.success) ? (
+          <CollectionState state="error" />
+        ) : initial?.success ? (
+          <section>
+            <OpeningSummary
+              value={initial.data}
+              status={initial.data.status}
+              names={openingNames}
+            />
             <p>
-              Página {page} de {last} · {payments.count} registros
+              Proposto por{' '}
+              {people.data.find((m) => m.id === initial.data.proposedBy)?.profiles.display_name ??
+                'Integrante não disponível'}
+              .
+              {initial.data.acceptedBy &&
+                ` Aceito por ${people.data.find((m) => m.id === initial.data.acceptedBy)?.profiles.display_name ?? 'Integrante não disponível'}.`}
             </p>
-            {page > 1 && (
-              <Link className="action-link" href={href(page - 1)}>
-                Página anterior
-              </Link>
-            )}
-            {page < last && (
-              <Link className="action-link" href={href(page + 1)}>
-                Próxima página
-              </Link>
-            )}
-          </nav>
-        </>
-      )}
-      <Link className="action-link" href={`/app/lancamentos?${shell}`}>
-        Consultar movimentos de caixa
-      </Link>
+            {initial.data.status === 'PENDING' &&
+              initial.data.proposedBy !== membership.member_id && (
+                <OpeningDecision
+                  key={`${initial.data.id}:${initial.data.version}:ACCEPT`}
+                  mode="ACCEPT"
+                  entry={initial.data}
+                  names={openingNames}
+                />
+              )}
+            <OpeningDecision
+              key={`${initial.data.id}:${initial.data.version}:REVERSE`}
+              mode="REVERSE"
+              entry={initial.data}
+              names={openingNames}
+            />
+          </section>
+        ) : (
+          <OpeningProposal names={openingNames} />
+        )}
+        <Link className="action-link" href={`/app/configuracoes?tipo=opening.propose&${shell}`}>
+          Histórico do saldo inicial
+        </Link>{' '}
+      </FormPanel>
+      <ContentPanel title="Pagamentos registrados" flush>
+        {payments.error || payments.count === null || !rows.success ? (
+          <CollectionState state="error" />
+        ) : !rows.data.length ? (
+          <CollectionState state="empty" />
+        ) : (
+          <>
+            <PaymentCollection
+              rows={rows.data}
+              shell={`${shell}&pagina=${page}`}
+              pagination={{
+                page,
+                total: payments.count,
+                pageSize: 20,
+                previousHref: page > 1 ? href(page - 1) : null,
+                nextHref: page < last ? href(page + 1) : null,
+              }}
+            />
+          </>
+        )}
+      </ContentPanel>
     </section>
   );
 }

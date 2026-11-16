@@ -1,4 +1,3 @@
-'use client';
 import { MoneyValue } from './financial-fields';
 import { formatCivil, formatPeriod } from '@/domain/dates/civil';
 import type { PurchaseApproval } from '@/domain/money/responsibility';
@@ -20,16 +19,16 @@ export function PurchaseSummary({
   names: [string, string];
 }) {
   return (
-    <section className="purchase-summary" data-testid="purchase-summary">
+    <section className="purchase-summary surface stack" data-testid="purchase-summary">
       <h3>{approval.description}</h3>
       <p>
         Competência {formatPeriod(approval.period.slice(0, 7))} · Vencimento{' '}
         {formatCivil(approval.dueDate)}
       </p>
-      <dl className="purchase-totals">
+      <dl className="purchase-totals summary-grid">
         <div>
           <dt>Total</dt>
-          <dd>
+          <dd className="financial-value">
             <MoneyValue cents={approval.total} />
           </dd>
         </div>
@@ -42,14 +41,13 @@ export function PurchaseSummary({
           </div>
         ))}
       </dl>
-      <p>Registrar a compra não confirma pagamento. A quitação é registrada separadamente.</p>
+      <p>Compra não confirma pagamento.</p>
       {approval.incomeBasis && (
         <p>
           {approval.incomeBasis.status === 'projection'
             ? 'Projeção de rendas: exige revisão antes do fechamento'
             : 'Rendas confirmadas'}{' '}
-          · Origem {formatPeriod(approval.incomeBasis.sourcePeriod.slice(0, 7))}. Alterar renda não
-          recalcula esta responsabilidade automaticamente.
+          · Origem {formatPeriod(approval.incomeBasis.sourcePeriod.slice(0, 7))}.
         </p>
       )}
       <ul className="purchase-components">
@@ -67,6 +65,10 @@ export function PurchaseSummary({
           </li>
         ))}
       </ul>
+      <details className="disclosure">
+        <summary>Como funciona</summary>
+        <p>Alterar renda não recalcula esta responsabilidade automaticamente.</p>
+      </details>
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { PrivateLink as Link } from '@/components/private-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -12,6 +14,8 @@ import { shellQuery } from '@/domain/navigation';
 import { PaymentSummary } from '@/components/payment-summary';
 import { CollectionState } from '@/components/collection-state';
 import { ReversalEditor } from '../../reversal-editor';
+import { readTransactionIdentity } from '@/server/transaction-duplicates';
+import { DuplicateIdentityNotice } from '../../../lancamentos/duplicate-summary';
 
 export default async function PaymentDetail({
   params,
@@ -31,8 +35,8 @@ export default async function PaymentDetail({
     .maybeSingle();
   if (record.error)
     return (
-      <section>
-        <h2>Detalhe do pagamento</h2>
+      <section className="section-group stack">
+        <PageHeader title="Detalhe do pagamento" />
         <CollectionState state="error" />
       </section>
     );
@@ -40,10 +44,10 @@ export default async function PaymentDetail({
   const payment = record.data;
   const status = paymentStatusSchema.safeParse(payment.status);
   const generation = payment.status === 'REVERSED' ? payment.version - 1 : payment.version;
-  const [catalog, source, contributions, allocations] = await Promise.all([
+  const [catalog, source, contributions, allocations, identityDetail] = await Promise.all([
     readManualCatalog(client, membership.household_id),
     client
-      .from('transactions_read')
+      .from('review_transactions_history_read')
       .select('account_id')
       .eq('household_id', membership.household_id)
       .eq('id', payment.transaction_id)
@@ -61,11 +65,12 @@ export default async function PaymentDetail({
       .eq('payment_id', paymentId)
       .eq('payment_version', generation)
       .order('obligation_id'),
+    readTransactionIdentity(client, membership.household_id, payment.transaction_id),
   ]);
   const labels = allocations.data?.length
     ? await client
-        .from('obligations_read')
-        .select('id,description')
+        .from('obligations_history_read')
+        .select('id,description,cancelled')
         .eq('household_id', membership.household_id)
         .in(
           'id',
@@ -103,32 +108,58 @@ export default async function PaymentDetail({
     (id) => catalog?.members.find((m) => m.id === id)?.name ?? 'Integrante não disponível',
   ) as [string, string];
   return (
-    <section>
-      <h2>Detalhe do pagamento</h2>
+    <section className="section-group stack">
+      <PageHeader
+        title="Detalhe do pagamento"
+        actions={
+          <Link
+            className="action-link icon-action"
+            href={`/app/acerto?${shell}&pagina=${page}`}
+            aria-label="Ver acerto do casal"
+            title="Ver acerto do casal"
+          >
+            <Icon name="eye" />
+          </Link>
+        }
+      />
+      {identityDetail && (
+        <DuplicateIdentityNotice identity={identityDetail.identity} query={shell} />
+      )}
       {!breakdown || !status.success ? (
         <CollectionState state="error" />
       ) : (
         <>
           <PaymentSummary value={breakdown} status={status.data} names={names} />
-          {status.data !== 'REVERSED' && (
-            <ReversalEditor
-              key={`${paymentId}:${payment.version}`}
-              id={paymentId}
-              version={payment.version}
-              transactionId={payment.transaction_id}
-              value={breakdown}
-              names={names}
-              shell={shell}
-              provisional={status.data === 'PROVISIONAL'}
-            />
+          {labels?.data?.some((obligation) => obligation.cancelled) && (
+            <p role="status">
+              Este pagamento revertido conserva a memória de uma compra que ficou inativa após
+              desfazer a classificação. Os valores históricos não representam novo consumo ou
+              pagamento ativo.
+            </p>
           )}
+          {identityDetail &&
+            identityDetail.identity.transactionId === identityDetail.identity.canonicalId &&
+            status.data !== 'REVERSED' && (
+              <ReversalEditor
+                key={`${paymentId}:${payment.version}`}
+                id={paymentId}
+                version={payment.version}
+                transactionId={payment.transaction_id}
+                value={breakdown}
+                names={names}
+                shell={shell}
+                provisional={status.data === 'PROVISIONAL'}
+              />
+            )}
         </>
       )}
-      <Link className="action-link" href={`/app/lancamentos/${payment.transaction_id}?${shell}`}>
-        Ver movimento de caixa
-      </Link>
-      <Link className="action-link" href={`/app/acerto?${shell}&pagina=${page}`}>
-        Ver acerto do casal
+      <Link
+        className="action-link icon-action"
+        href={`/app/lancamentos/${payment.transaction_id}?${shell}`}
+        aria-label="Ver movimento de caixa"
+        title="Ver movimento de caixa"
+      >
+        <Icon name="eye" />
       </Link>
       <Link className="action-link" href={`/app/configuracoes?tipo=payment.record&${shell}`}>
         Histórico de pagamentos

@@ -15,7 +15,7 @@ export function OpeningSummary({
   preview?: boolean;
 }) {
   return (
-    <div className="purchase-summary" data-testid="opening-summary">
+    <div className="purchase-summary surface stack" data-testid="opening-summary">
       <h3>
         {preview
           ? 'Efeito proposto do saldo inicial'
@@ -25,16 +25,14 @@ export function OpeningSummary({
               ? 'Saldo inicial confirmado'
               : 'Saldo inicial revertido'}
       </h3>
-      <p>
-        Saldo anterior referente a {formatCivil(value.date)}, sem criar caixa, renda ou consumo.
-      </p>
-      <dl className="purchase-totals">
+      <p>Saldo anterior em {formatCivil(value.date)}. Não cria caixa, renda ou consumo.</p>
+      <dl className="purchase-totals summary-grid">
         {value.credits.map((cents, index) => (
           <div key={index}>
             <dt>
               {status === 'REVERSED' ? 'Crédito original' : 'Crédito inicial'} de {names[index]}
             </dt>
-            <dd>
+            <dd className="financial-value">
               <MoneyValue cents={cents} />
             </dd>
           </div>

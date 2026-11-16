@@ -57,9 +57,7 @@ test('US-02-01 / revisão Astra: ocultação acompanha links financeiros, histó
     const back = page.getByRole('link', { name: 'Voltar às compras' });
     await expect.soft(back).not.toHaveAttribute('href', /ocultar=1/);
     await back.click();
-    await expect(
-      page.getByRole('heading', { name: 'Compras por competência', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Compromissos', exact: true })).toBeVisible();
     await page.reload();
     await expect
       .soft(page.getByRole('button', { name: 'Ocultar valores' }))

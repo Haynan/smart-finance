@@ -1,3 +1,6 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
+import { FormPanel } from '@/components/form-panel';
 import { z } from 'zod';
 import { notFound, redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
@@ -60,8 +63,8 @@ export default async function FileImportSummary({
   const last = Math.max(1, Math.ceil(rows.count / 20));
   if (page > last) redirect(href(last));
   return (
-    <section>
-      <h2>Resumo da importação</h2>
+    <section className="section-group stack">
+      <PageHeader title="Resumo da importação" />
       <p>
         {catalog.accounts.find((account) => account.id === current.account_id)?.name ??
           'Conta indisponível'}{' '}
@@ -78,26 +81,70 @@ export default async function FileImportSummary({
         classificações próprias foram preservados.
       </p>
       {current.source_account_reference && (
-        <p className="break-all">
+        <p className="[overflow-wrap:anywhere]">
           Conta informada no arquivo: {current.source_account_reference} · moeda {current.currency}.
         </p>
       )}
       {current.state === 'APPLYING' && (
-        <Link className="action-link" href={`/app/importacoes/nova?${shell}&retomar=${batchId}`}>
-          Continuar com o mesmo arquivo
+        <Link
+          className="action-link icon-action"
+          href={`/app/importacoes/nova?${shell}&retomar=${batchId}`}
+          aria-label="Continuar com o mesmo arquivo"
+          title="Continuar com o mesmo arquivo"
+        >
+          <Icon name="arrow-right" />
         </Link>
       )}
-      <UndoImportForm batchId={batchId} state={current.state} />
+      <FormPanel title="Gerenciar importação">
+        <UndoImportForm batchId={batchId} state={current.state} />
+      </FormPanel>
       <h3>Registros do arquivo</h3>
+      <Link
+        className="action-link"
+        href={`/app/lancamentos/duplicados?${shell}&conta=${current.account_id}`}
+      >
+        Revisar possíveis duplicados desta conta
+      </Link>
       {entries.data.length === 0 ? (
         <CollectionState state="empty" />
       ) : (
         <ol className="purchase-list" start={(page - 1) * 20 + 1}>
           {entries.data.map((entry) => (
             <li key={entry.id} data-testid={`file-row-${entry.ordinal}`}>
-              <h4>{entry.canonical.description}</h4>
+              <h4>{entry.data.description}</h4>
+              <p className="financial-value">
+                <MoneyValue cents={entry.canonical.cents} />
+              </p>
               <p>
-                Registro {entry.ordinal} · {formatCivil(entry.canonical.civilDate)} ·{' '}
+                Origem física preservada · versão {entry.origin_version}
+                {entry.origin_transaction_id !== entry.canonical_id
+                  ? ' · Associada a outra identidade ativa'
+                  : ''}
+              </p>
+              <Link
+                className="action-link icon-action"
+                href={`/app/lancamentos/${entry.origin_transaction_id}?${shell}`}
+                aria-label="Ver origem física"
+                title="Ver origem física"
+              >
+                <Icon name="eye" />
+              </Link>
+              {entry.canonical_id !== entry.origin_transaction_id && (
+                <Link
+                  className="action-link icon-action"
+                  href={`/app/lancamentos/${entry.canonical_id}?${shell}`}
+                  aria-label="Ver identidade ativa"
+                  title="Ver identidade ativa"
+                >
+                  <Icon name="eye" />
+                </Link>
+              )}
+              {entry.data.description !== entry.canonical.description && (
+                <p>Descrição da identidade ativa: {entry.canonical.description}</p>
+              )}
+              <p>
+                Registro {entry.ordinal} · Data da identidade ativa{' '}
+                {formatCivil(entry.canonical.civilDate)} ·{' '}
                 {entry.canonical.direction === 'OUT' ? 'Saída' : 'Entrada'} ·{' '}
                 {
                   {
@@ -108,17 +155,17 @@ export default async function FileImportSummary({
                 }
                 .
               </p>
-              <MoneyValue cents={entry.canonical.cents} />
+
               {entry.canonical.cents === null && (
                 <p>Valor em reais pendente; sem conversão automática.</p>
               )}
               {entry.import_undone_at && (
                 <p>Importação desfeita; este histórico permanece guardado.</p>
               )}
-              <details>
+              <details className="disclosure">
                 <summary>Dados de origem do registro {entry.ordinal}</summary>
                 <p>Descrição no arquivo: {entry.data.description}.</p>
-                <p className="break-all">
+                <p className="[overflow-wrap:anywhere]">
                   Data original: {entry.data.sourceDateRaw}.{' '}
                   {entry.data.dateSemantic === 'INSTANT'
                     ? 'Horário convertido para Fortaleza.'
@@ -132,7 +179,9 @@ export default async function FileImportSummary({
                   />
                   .
                 </p>
-                {entry.external_id && <p className="break-all">FITID: {entry.external_id}.</p>}
+                {entry.external_id && (
+                  <p className="[overflow-wrap:anywhere]">FITID: {entry.external_id}.</p>
+                )}
               </details>
             </li>
           ))}
@@ -153,8 +202,13 @@ export default async function FileImportSummary({
           </Link>
         )}
       </nav>
-      <Link className="action-link" href={`/app/importacoes?${shell}`}>
-        Voltar às importações
+      <Link
+        className="action-link icon-action"
+        href={`/app/importacoes?${shell}`}
+        aria-label="Voltar às importações"
+        title="Voltar às importações"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );

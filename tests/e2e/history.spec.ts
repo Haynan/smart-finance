@@ -24,19 +24,15 @@ test('US-02-03: histórico paginado volta do detalhe com filtros e tem cards equ
   const table = page.getByRole('table', { name: 'Alterações registradas' });
   await expect(table.locator('tbody tr')).toHaveCount(5);
   const text = await table.innerText();
-  await page.getByLabel('Selecionar esta página (5 registros)').check();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'selecionados nesta página' }),
-  ).toHaveText('5 selecionados nesta página');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByText(/selecionad[oa]s? nesta página/)).toHaveCount(0);
   await table.getByRole('link', { name: 'Ver alteração' }).first().click();
   await expect(page.getByRole('heading', { name: 'Detalhe da alteração' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Configurações', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Detalhe da alteração');
   await page.getByRole('link', { name: 'Voltar ao histórico' }).click();
   await expect(page).toHaveURL(`/app/configuracoes?${query}`);
   await expect(table).toHaveText(text.replace(/\s+/g, ' '), { useInnerText: true });
-  await expect(
-    page.getByRole('status').filter({ hasText: 'selecionados nesta página' }),
-  ).toHaveText('0 selecionados nesta página');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
   await page.getByRole('link', { name: 'Próxima página' }).click();
   await expect(page).toHaveURL(/pagina=3/);
   await expect(page.getByLabel('Tipo de alteração')).toHaveValue('household.rename');

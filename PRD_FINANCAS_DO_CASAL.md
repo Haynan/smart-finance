@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00–03 integradas (PRs #1–4); objetivo ativo limitado pelo proprietário em 10/11/2026 à conclusão da Sprint 04, incluindo PR/CI/merge e verificação pós-merge. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.2 · **Estado:** Sprints 00–04 integradas (PRs #1–5); Sprint 05 autorizada pelo proprietário em 10/11/2026, incluindo PR/CI/merge e verificação pós-merge. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -40,7 +40,9 @@
 
 Este PRD é a fonte de requisitos do produto. Não depende de conversas anteriores, anexos, protótipos, arquivos compactados, documentos externos do proprietário nem de um sistema previamente implementado. As referências públicas no final fundamentam decisões e descrevem APIs; não substituem os requisitos aqui escritos.
 
-**Escopo atual:** o proprietário limitou o objetivo em 10/11/2026 a **concluir a Sprint 04** no repositório `Haynan/smart-finance`, com TDD/Ponytail full, revisão, PR/CI/merge e verificação pós-merge. Essa atualização substitui a continuidade de todas as sprints autorizada em 09/11/2026; a Sprint 05 aguarda novo pedido. O proprietário também autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+**Escopo atual:** o proprietário autorizou em 10/11/2026 a **Sprint 05** no repositório `Haynan/smart-finance`, com TDD/Ponytail full, revisão, PR/CI/merge e verificação pós-merge. Esse novo pedido sucede a entrega da Sprint 04 e não antecipa a Sprint 06. Em novo pedido na mesma sessão, o proprietário acrescentou a **US-05-05**, reformulação visual de todo o sistema no fim da sprint: pesquisar profundamente os padrões atuais de mercado, definir um design system moderno e implementá-lo nas telas existentes antes da PR. Essa autorização permite revisar a direção e os tokens visuais anteriores, preservando stack, segurança e regras financeiras. Em 16/11/2026, o proprietário substituiu o tema claro pelo visual escuro de seu `Haynan/finance-ai`, com azul no lugar do verde e Mulish local; GOV365 orienta apenas organização, sem seu visual ou fontes. O proprietário também autorizou subagentes independentes para implementar frentes com arquivos e contratos definidos, tendo o agente principal como orquestrador e revisor. Nenhum arquivo ou banco terá escritores concorrentes. Antes da PR, congelar o candidato, revisar o diff completo contra o PRD, corrigir os achados e executar os gates integrados; o principal verifica as evidências dos autores, além de executar a validação integrada. Esse fluxo substitui a exigência anterior de revisão por subagente Astra. Preservar os gates GS/G1/G2 e continuar as partes independentes quando faltar acesso externo. Se uma intervenção manual efetivamente impedir continuar, pausar o objetivo e orientar o proprietário. A continuidade não autoriza contas pessoais, contratação/alteração de planos nem publicação em produção; essas ações preservam a autorização específica prevista no documento. As três skills oficiais Pluggy permanecem no perfil do Codex (§16).
+
+**Revisão independente final — pedido adicional de 10/11/2026:** após implementar e validar a reformulação visual, congelar o candidato e executar um subagente somente leitura para conferir todos os itens da Sprint 05 contra este PRD, a documentação, o diff completo, os testes e as evidências. A revisão complementa a do principal; corrigir os achados e repetir a revisão até parecer explícito `APPROVED`, antes da PR/CI/merge. Registrar por item conformidade, prova e limitações reais; gates externos pendentes não recebem aprovação por inferência.
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -408,9 +410,9 @@ Os limites numéricos de densidade e a organização de telas a seguir são **de
 
 ### 6.2 Navegação definida
 
-**Desktop:** menu lateral com Visão geral, Lançamentos, Contas e cartões, Compromissos, Conciliação, Acerto do casal e Relatórios. Configurações ficam no rodapé do menu.
+**Desktop:** menu lateral com Visão geral, Lançamentos, Contas e cartões, Importações de extratos, Compromissos, Conciliação, Acerto do casal e Relatórios. Configurações ficam no rodapé do menu.
 
-**Mobile:** barra inferior com Início, Lançamentos, Compromissos, Conciliação e Mais. “Mais” abre Contas e cartões, Acerto do casal, Relatórios e Configurações. Não esconder tarefas primárias em menus sem rótulos.
+**Mobile:** barra inferior com Início, Lançamentos, Compromissos, Conciliação e Mais. “Mais” abre Contas e cartões, Importações de extratos, Acerto do casal, Relatórios e Configurações. Não esconder tarefas primárias em menus sem rótulos.
 
 **Compromissos:** abas Recorrentes, Empréstimos e cartões de terceiros, Calendário. Contas de cartão próprio ficam em Contas e cartões.
 
@@ -445,11 +447,15 @@ Os limites numéricos de densidade e a organização de telas a seguir são **de
 
 O requisito de 44 px é uma escolha mais exigente deste produto; o mínimo AA de WCAG 2.5.8 tem regras e exceções próprias, não deve ser confundido com essa decisão. [S22]
 
+**Direção adicional de conteúdo e PWA (16/11/2026):** o proprietário exige interface intuitiva, com texto apenas quando necessário e ícones em ações reconhecíveis. Reduzir explicações permanentes e repetidas; preservar nomes acessíveis, rótulos necessários, erros, estados bloqueantes e efeitos financeiros nas confirmações. A versão PWA deve se parecer com um aplicativo de smartphone: barras, navegação, hierarquia, ações de toque e áreas seguras próprios do mobile, mantendo privacidade e restrições offline.
+
 ### 6.4 Tokens visuais definidos
 
-Tema claro na primeira versão. Fundo `#F8FAFC`, superfícies `#FFFFFF`, texto principal `#0F172A`, secundário `#475569`, bordas `#CBD5E1`, primária `#1D4ED8`, sucesso `#166534`, alerta `#92400E`, erro `#B91C1C`. Validar contraste em cada combinação efetiva; não usar cor sem texto/ícone.
+Direção escolhida explicitamente pelo proprietário em 16/11/2026: **visual escuro do seu `Haynan/finance-ai`, trocando o verde por azul**. Essa decisão substitui a direção clara anterior e a referência intermediária da Uber. Fonte visual fixada no commit `890ff3708ac7e57b6eb18b5751c35b48869d3e3c`; arquivos e decisões em `docs/DESIGN_SYSTEM.md`. GOV365 orienta apenas a organização: shell estável, cabeçalho único com ações, toolbar, painel de conteúdo e grupos de campos. Não usar sua estética, fontes, pacote ou stack.
 
-Tipografia: pilha de fontes do sistema, sem download remoto; corpo 16 px, auxiliar mínimo 14 px, títulos 24–32 px. Espaçamento em múltiplos de 4 px, base de 8 px; margens 16 px mobile e 24 px desktop; raio de 8 px. Largura máxima de conteúdo 1440 px; formulários de leitura simples limitados a 720 px. Sombras discretas. Sem gradientes decorativos, fotos genéricas, ilustrações financeiras e animações contínuas.
+Canvas `#0C0A09`, texto principal `#F2F2F2`, secundário `#A1A1AA`, cards transparentes, borda decorativa `#27272A`, controle com borda de contraste próprio, primária `#2563EB` com texto branco, links/foco/seleção em azul claro `#60A5FA`. Sucesso, atenção e erro têm papéis e rótulos próprios. Corrigir os tokens CSS malformados da referência, preservando sua aparência; validar contraste nas combinações reais. A borda decorativa não delimita sozinha um controle essencial.
+
+Mulish hospedada localmente, com licença OFL; nenhuma requisição de fonte em runtime. Corpo 16/24 px, auxiliares e rótulos com pelo menos 14 px; título de página 24/32 px, peso 700, seções 18/26 px. Dinheiro integral em BRL com dígitos tabulares, até 32 px conforme espaço/comprimento, sem abreviar centavos. Espaçamentos de 4/8/12/16/24/32/40/48 px; conteúdo com 16 px no mobile e 24 px no desktop; cards e diálogos com raio de 8 px, controles de 6 px, ações principais arredondadas. Manter alvos mínimos 44×44 px e ação principal mobile de 48 px. Tabelas com texto de 14 px, cabeçalho de 48 px, células de 16 px e divisórias discretas. Coleções integram filtros, lista e paginação no mesmo painel, sem várias caixas aninhadas nem título repetido. Não importar dashboard, IA, planos, autenticação, persistência ou cálculos do laboratório.
 
 Respeitar `prefers-reduced-motion`. Animações utilitárias até 180 ms. Reservar espaço para carregamento para evitar deslocamento de conteúdo. Formatar centavos explicitamente em toda conferência; não abreviar valores como “2,6k” em conciliação.
 
@@ -1593,69 +1599,105 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 ---
 
-### Sprint 05 — Revisão de lançamentos e transferências
+### Sprint 05 — Revisão de lançamentos, transferências e reformulação visual
 
-**Objetivo:** Tornar o histórico revisável, explicável e eficiente para o casal.
+**Objetivo:** Tornar o histórico revisável, explicável e eficiente para o casal e, ao fim das histórias funcionais, reformular o visual do sistema com um design system moderno fundamentado em pesquisa atual.
 
 **Dependências:** Sprints 02, 03 e 04. **Gate:** G0.
 
 #### US-05-01 — Fila de revisão e detalhe completo
 
-- [ ] **Entregar a história:** Como integrante, quero classificar os novos movimentos de forma rápida e segura.
+- [x] **Entregar a história:** Como integrante, quero classificar os novos movimentos de forma rápida e segura.
 
 **Depende de:** US-04-03, US-02-03. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar filtros, paginação, seleção em lote e edição concorrente.
-- [ ] Criar lista de lançamentos com status bancário, revisão, responsável e origem separados.
-- [ ] Criar detalhe com original preservado, componentes, shares, vínculos, histórico e pendências.
-- [ ] Adicionar ações em lote somente para os registros selecionados e com prévia.
-- [ ] **GREEN/REFACTOR:** executar CT-17, CT-42, CT-44; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar filtros, paginação, seleção em lote e edição concorrente.
+- [x] Criar lista de lançamentos com status bancário, revisão, responsável e origem separados.
+- [x] Criar detalhe com original preservado, componentes, shares, vínculos, histórico e pendências.
+- [x] Adicionar ações em lote somente para os registros selecionados e com prévia.
+- [x] **GREEN/REFACTOR:** executar CT-17, CT-42, CT-44; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Voltar preserva filtros; uma classificação concluída continua após sync; conflito não sobrescreve edição.
 
+**Validada:** `pnpm verify` 98363 exit 0, com 292 Vitest, 991 pgTAP e 37 E2E Chromium; revisão e QA desktop/mobile do principal, incluindo conflito, privacidade e ausência de gravação financeira durante QA. Evidências RED/GREEN e limitações em `docs/VALIDACAO.md`.
+
 #### US-05-02 — Regras locais de classificação
 
-- [ ] **Entregar a história:** Como integrante, quero reaproveitar decisões frequentes sem pagar enriquecimento.
+- [x] **Entregar a história:** Como integrante, quero reaproveitar decisões frequentes sem pagar enriquecimento.
 
 **Depende de:** US-05-01. **Skills:** B0 + K06, K03.
 
-- [ ] **RED:** Testar empate entre regras, prioridade e registro já confirmado.
-- [ ] Criar regras por critérios claros, prioridade e modo padrão de sugestão.
-- [ ] Permitir automação opt-in apenas de classificação e mostrar regra aplicada.
-- [ ] Implementar desfazer, desligar regra e não retroagir sem ação explícita.
-- [ ] **GREEN/REFACTOR:** executar testes das regras de classificação da seção 7.6 e CT-17; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar empate entre regras, prioridade e registro já confirmado.
+- [x] Criar regras por critérios claros, prioridade e modo padrão de sugestão.
+- [x] Permitir automação opt-in apenas de classificação e mostrar regra aplicada.
+- [x] Implementar desfazer, desligar regra e não retroagir sem ação explícita.
+- [x] **GREEN/REFACTOR:** executar testes das regras de classificação da seção 7.6 e CT-17; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Regra não confirma pagamento nem altera histórico aprovado; empate pede revisão.
 
+**Validada:** `pnpm verify` 76764 exit 0: 330 Vitest, 1.127 pgTAP e 39 E2E Chromium. QA do principal em 1440×900/360×800 conferiu teclado, foco, rascunho, privacidade e integridade dos dados. Evidências RED/GREEN, revisão e limitações em `docs/VALIDACAO.md`.
+
 #### US-05-03 — Transferências e vínculos bilaterais
 
-- [ ] **Entregar a história:** Como casal, queremos que movimentar dinheiro entre contas não distorça renda e gasto.
+- [x] **Entregar a história:** Como casal, queremos que movimentar dinheiro entre contas não distorça renda e gasto.
 
 **Depende de:** US-05-01, US-03-05. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar dois lados de transferência, apenas um lado importado e propósitos distintos.
-- [ ] Criar classificação de transferência própria, pagamento de fatura e acerto, com vínculo entre lados.
-- [ ] Permitir correspondência manual e pendência de contraparte sem criar receita fictícia.
-- [ ] Excluir transferências próprias dos totais de consumo/renda; preservar fluxo individual por conta.
-- [ ] **GREEN/REFACTOR:** executar CT-26, CT-46; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar dois lados de transferência, apenas um lado importado e propósitos distintos.
+- [x] Criar classificação de transferência própria, pagamento de fatura e acerto, com vínculo entre lados.
+- [x] Permitir correspondência manual e pendência de contraparte sem criar receita fictícia.
+- [x] Excluir transferências próprias dos totais de consumo/renda; preservar fluxo individual por conta.
+- [x] **GREEN/REFACTOR:** executar CT-26, CT-46; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Os dois lados representam uma operação; nome do destinatário não define o propósito automaticamente.
 
+**Validada nesta camada:** `pnpm verify` 43136 exit 0: 372 Vitest, 1.247 pgTAP e 41 E2E Chromium; corrida real, revisão e QA desktop/mobile do principal. Consumo/renda, pagamentos e postings permanecem inalterados; CT-26/46 integrais de quitação/baixa ficam nas US-06-03/10-02 conforme §11.1. Evidências em `docs/VALIDACAO.md`.
+
 #### US-05-04 — Duplicados, correções e origem manual
 
-- [ ] **Entregar a história:** Como integrante, quero corrigir coincidências sem perder evidências.
+- [x] **Entregar a história:** Como integrante, quero corrigir coincidências sem perder evidências.
 
 **Depende de:** US-05-01, US-04-06, US-01-05. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar manual+importado, duas compras iguais e mudança de ID conciliado.
-- [ ] Criar revisão de possível duplicidade com valores, datas, descrições e proveniência lado a lado.
-- [ ] Mesclar identidades somente após confirmação, preservando links e histórico.
-- [ ] Reverter merges incorretos de forma auditável; bloquear ação que viole pagamento já encerrado.
-- [ ] **GREEN/REFACTOR:** executar CT-15, CT-35, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar manual+importado, duas compras iguais e mudança de ID conciliado.
+- [x] Criar revisão de possível duplicidade com valores, datas, descrições e proveniência lado a lado.
+- [x] Mesclar identidades somente após confirmação, preservando links e histórico.
+- [x] Reverter merges incorretos de forma auditável; bloquear ação que viole pagamento já encerrado.
+- [x] **GREEN/REFACTOR:** executar CT-15, CT-35, CT-56; aplicar a Definition of Done e registrar evidências. `pnpm verify` 81505 aprovado; 416 Vitest, 1.409 pgTAP e 46 E2E, corrida real e QA desktop/mobile com hashes inalterados. Detalhes e falhas corrigidas em `docs/VALIDACAO.md`.
 
 **Aceite verificável:** Usuário pode confirmar que registros iguais são distintos; nenhum histórico é apagado silenciosamente.
 
-**Saída da sprint:** todas as histórias US-05-xx concluídas com evidências; dependências e limitações operacionais registradas.
+#### US-05-05 — Reformulação visual e design system
+
+- [x] **Entregar a história:** Como casal, queremos um sistema moderno, coerente e fácil de consultar, com visual adequado ao uso financeiro doméstico.
+
+**Depende de:** US-05-01–04. **Skills:** B0 + K13, K06, K07, K16. **Origem:** novo pedido explícito do proprietário durante a Sprint 05. A pesquisa pode avançar em paralelo; a implementação visual ocorre no fim da sprint funcional.
+
+- [x] Pesquisar profundamente padrões atuais de produtos financeiros e design systems em fontes primárias; estudar telas relevantes e documentar fontes, decisões, adaptações e padrões rejeitados.
+- [x] Definir e documentar direção visual, tokens semânticos, tipografia, espaçamento, densidade, navegação, estados e componentes em `docs/DESIGN_SYSTEM.md`, atualizando §6 conforme a direção implementada.
+- [x] **RED:** Reproduzir os desvios de hierarquia, navegação, layout ou interação que a reformulação deve resolver; preservar testes financeiros e de privacidade existentes.
+- [x] Implementar o design system no shell, navegação, listas/tabelas/cards, formulários, detalhes, confirmações e estados das telas existentes, sem antecipar módulos ou dados financeiros fictícios.
+- [x] **GREEN/REFACTOR:** executar `pnpm verify`, revisar o diff integrado e validar visualmente as jornadas afetadas em 360×800 e 1440×900, com teclado, foco, privacidade e ausência de overflow.
+
+**Aceite verificável:** O sistema inteiro usa os tokens e componentes documentados; a mudança visual é perceptível e coerente em desktop/mobile, sem perder funções, precisão financeira, rascunhos, filtros, confirmações ou histórico. Fontes e decisões de design são verificáveis; não usar marcas, assets proprietários, serviços pagos ou leitor de tela sem autorização.
+
+**Checkpoint técnico do visual claro posteriormente rejeitado:** `pnpm verify` 4214 exit 0: 10 bootstrap, 457 Vitest, 1.431 pgTAP, três probes e 49 E2E Chromium. QA final 57826: 66 combinações de tela/largura, hashes de 13 conjuntos inalterados, zero gravações financeiras/erros JS/requisições externas. Inspeção do principal e correções RED/GREEN de legibilidade, fonte auxiliar, histórico e vínculo registradas em `docs/VALIDACAO.md`. Revisão independente final permanece no item próprio abaixo.
+
+**Direção visual reaberta pelo proprietário:** reproduzir `finance-ai` escuro com azul e Mulish, conforme §6.4 e `docs/DESIGN_SYSTEM.md`. A implementação e os gates desta nova direção têm evidência própria em `docs/VALIDACAO.md`.
+
+**Histórico da revisão independente anterior:** candidato `ab01046` recebeu `REQUEST_CHANGES` por P2 de UX-20: chaves React por versão remontam os editores e descartam recibo/estado após o refresh RSC. As entregas de US-05-01/02/05 foram reabertas nesse checkpoint; o P2 foi corrigido com RED/GREEN, e o novo gate integrado está aprovado. O parecer independente do candidato atual permanece no item seguinte. Dados e auditoria persistidos permanecem preservados; não houve PR/push/CI/merge desse candidato.
+
+**Candidato finance-ai validado localmente em 16/11/2026:** `pnpm verify` **63888 exit 0**: 10 bootstrap, **486 Vitest/90 arquivos**, **1.431 pgTAP/47 arquivos**, três probes e **50 E2E Chromium**, build/segurança aprovados e 53 arquivos cliente sem segredos. QA `49347`: **69 telas/larguras**, 13 hashes financeiros/auditoria inalterados, zero gravações financeiras/erros JS/rede externa. Tema escuro/Mulish/azul, textos enxutos/ícones e PWA de smartphone implementados; gráficos completos seguem na US-10-04 conforme confirmação do proprietário. GS/OAuth externos continuam NOT_RUN; nenhuma produção ou conta pessoal autorizada.
+
+**Revisão independente 2 — REQUEST_CHANGES (05bdc9e):** um P2 consolidado permanece na edição/ativação de regras: keys por versão desmontam RuleEditor/RuleActiveControl ao receber RSC novo; remover a key também exige conservar snapshot/CAS da decisão. US-05-02 e a garantia de rascunhos da US-05-05 reabertas até RED/GREEN nos pais reais, novo gate e novo parecer. Demais critérios financeiros, segurança, visual e PWA considerados conformes na revisão somente leitura, com 32 PNGs finais efetivamente inspecionados. Nenhum push/PR/merge.
+
+**Estado local vigente — 16/11/2026:** P2 de edição/ativação de regras corrigido com preservação de rascunho, contraparte, prévia e CAS; recarregamento da base é explícito. `pnpm verify` **36952 exit 0**: 10 bootstrap, **492 Vitest/91 arquivos**, **1.431 pgTAP/47 arquivos**, três probes e **51 Chromium**, build/segurança aprovados e 53 arquivos cliente sem segredos. QA **24210**: **69 telas/larguras e 13 hashes inalterados**, zero gravações financeiras/erros JS/rede externa. Histórico RED/GREEN, timeout do CT-42 e repetição completa sem alteração de limites em `docs/VALIDACAO.md`. US-05-01–05 concluídas localmente; novo parecer independente ainda pendente.
+
+- [x] **Revisão independente final:** após a reformulação visual e os gates integrados, subagente somente leitura confere todos os itens da Sprint 05 contra PRD/documentação, código e evidências; achados corrigidos e parecer explícito `APPROVED` registrado antes da PR.
+
+**Parecer final — 16/11/2026:** **APPROVED** para `a427f377f520667238325880c963fc99c835e25d` (tree `ed870fc9`), sem achados remanescentes. Auditor conferiu os cinco conjuntos de critérios, o patch P2, gate `36952`, QA `24210` e 18 PNGs atuais, além das 32 capturas anteriores. Matriz e limites em `docs/VALIDACAO.md`; integração e CI pós-merge são registrados na PR da Sprint 05 vinculada em `docs/PROGRESSO.md`. GS/OAuth/aparelho físico NOT_RUN, sem aprovação de G1/G2/produção. Sprint 06 exige novo pedido.
+
+**Saída da sprint:** todas as histórias US-05-xx concluídas com evidências; dependências e limitações operacionais registradas; revisão independente final aprovada.
 
 ---
 
@@ -2008,7 +2050,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [ ] **RED:** Testar E03, denominador ausente, descontos e diferença ainda sem motivo.
 - [ ] Implementar quatro indicadores principais e pendências prioritárias; relatórios por competência/caixa explicitamente separados.
 - [ ] Criar comparativo previsto×pago, custos evitáveis brutos, reajustes, orçamento e fim de parcelas.
-- [ ] Adicionar gráficos simples e tabelas equivalentes; cada total tem drill-down e fórmula visível.
+- [ ] Adicionar gráficos simples que facilitem a compreensão das despesas, conforme preferência explícita do proprietário em 16/11/2026; unidade, período, categorias e valores claros, com tabela equivalente, drill-down e fórmula visível. Não criar métricas fictícias nem confundir consumo, caixa e pagamento.
 - [ ] **GREEN/REFACTOR:** executar CT-12, CT-42, CT-48, CT-51; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** R$ 180 pendentes não aparecem como economia; desconto não oculta multa; renda ausente não gera nota.

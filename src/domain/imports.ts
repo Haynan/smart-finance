@@ -48,20 +48,25 @@ export const importPageResultSchema = importCountsSchema.extend({
   total: z.number().int().nonnegative().nullable(),
 });
 export type ImportPageResult = z.infer<typeof importPageResultSchema>;
-export const importedTransactionSchema = z.object({
-  transaction_id: z.uuid(),
-  account_id: z.uuid(),
-  description: z.string().min(1).max(1000),
-  civil_date: civilDate,
-  source_date_raw: z.string(),
-  date_semantic: z.enum(['CIVIL', 'INSTANT']),
-  direction: z.enum(['IN', 'OUT']),
-  status: z.enum(['PENDING', 'POSTED']),
-  cents: cents.nullable(),
-  original_cents: signedCents,
-  original_currency: z.string().regex(/^[A-Z]{3}$/),
-  needs_review: z.boolean(),
-});
+export const importedTransactionSchema = z
+  .object({
+    transaction_id: z.uuid(),
+    origin_transaction_id: z.uuid(),
+    canonical_id: z.uuid(),
+    origin_version: z.number().int().positive(),
+    account_id: z.uuid(),
+    description: z.string().min(1).max(1000),
+    civil_date: civilDate,
+    source_date_raw: z.string(),
+    date_semantic: z.enum(['CIVIL', 'INSTANT']),
+    direction: z.enum(['IN', 'OUT']),
+    status: z.enum(['PENDING', 'POSTED']),
+    cents: cents.nullable(),
+    original_cents: signedCents,
+    original_currency: z.string().regex(/^[A-Z]{3}$/),
+    needs_review: z.boolean(),
+  })
+  .refine((value) => value.transaction_id === value.origin_transaction_id);
 export const importedBillSchema = z.object({
   id: z.uuid(),
   account_id: z.uuid(),
@@ -132,25 +137,30 @@ export const importBatchReadSchema = z.object({
   undone_at: z.iso.datetime({ offset: true }).nullable(),
 });
 export type ImportBatchRecord = z.infer<typeof importBatchReadSchema>;
-export const importRowReadSchema = z.object({
-  id: z.uuid(),
-  household_id: z.uuid(),
-  batch_id: z.uuid(),
-  ordinal: z.number().int().positive(),
-  transaction_id: z.uuid(),
-  external_id: z.string().nullable(),
-  outcome: z.enum(['INSERTED', 'UNCHANGED', 'REVIEW']),
-  data: statementRowSchema,
-  canonical: z.object({
-    description: z.string(),
-    civilDate,
-    cents: cents.nullable(),
-    originalCents: signedCents.nullable(),
-    originalCurrency: z.string().nullable(),
-    direction: z.enum(['IN', 'OUT']),
-    status: z.enum(['PENDING', 'POSTED']),
-    version: z.number().int().positive(),
-  }),
-  import_undone_at: z.iso.datetime({ offset: true }).nullable(),
-  created_at: z.iso.datetime({ offset: true }),
-});
+export const importRowReadSchema = z
+  .object({
+    id: z.uuid(),
+    household_id: z.uuid(),
+    batch_id: z.uuid(),
+    ordinal: z.number().int().positive(),
+    transaction_id: z.uuid(),
+    origin_transaction_id: z.uuid(),
+    canonical_id: z.uuid(),
+    origin_version: z.number().int().positive(),
+    external_id: z.string().nullable(),
+    outcome: z.enum(['INSERTED', 'UNCHANGED', 'REVIEW']),
+    data: statementRowSchema,
+    canonical: z.object({
+      description: z.string(),
+      civilDate,
+      cents: cents.nullable(),
+      originalCents: signedCents.nullable(),
+      originalCurrency: z.string().nullable(),
+      direction: z.enum(['IN', 'OUT']),
+      status: z.enum(['PENDING', 'POSTED']),
+      version: z.number().int().positive(),
+    }),
+    import_undone_at: z.iso.datetime({ offset: true }).nullable(),
+    created_at: z.iso.datetime({ offset: true }),
+  })
+  .refine((value) => value.transaction_id === value.origin_transaction_id);

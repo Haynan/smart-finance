@@ -23,6 +23,7 @@ import {
 import { parseResult, commandLog, type CommandResult } from '@/server/commands/result';
 import { importBatchSchema, importCountsSchema, type ImportPageResult } from '@/domain/imports';
 import { normalizeAccount, normalizeBill, normalizeTransaction } from '@/domain/provider-data';
+import { fingerprintCounterparties } from '@/server/pluggy/counterparty';
 
 const created = z.object({ id: z.uuid() });
 const envelope = { key: z.uuid(), version: z.literal(0) };
@@ -496,13 +497,20 @@ export async function importBatch(input: unknown): Promise<CommandResult<ImportP
               to: values.to,
             })
           : await session.api.listBills(account.id, values.page);
+      const service = createServiceClient();
+      const fingerprints =
+        values.product === 'TRANSACTIONS'
+          ? await fingerprintCounterparties(service, session.connection.id, page.results)
+          : [];
       const transactions =
         values.product === 'TRANSACTIONS'
-          ? page.results.map((entry) => normalizeTransaction(entry, account))
+          ? page.results.map((entry, index) =>
+              normalizeTransaction(entry, account, fingerprints[index]),
+            )
           : [];
       const bills =
         values.product === 'BILLS' ? page.results.map((entry) => normalizeBill(entry)) : [];
-      const written = await createServiceClient().rpc('import_connection_batch', {
+      const written = await service.rpc('import_connection_batch', {
         p_actor_user_id: session.membership.user_id,
         p_session_aal: session.claims.aal ?? '',
         p_payload: {

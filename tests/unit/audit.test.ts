@@ -1,5 +1,50 @@
 import { expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
+it('US-05-04: histórico reconhece distinção, mesclagem e desfazimento de identidades', async () => {
+  const { auditQuery, auditLabel } = await import('@/domain/audit');
+  for (const action of [
+    'transaction.merge',
+    'transaction.duplicate_distinct',
+    'transaction.merge_reverse',
+  ]) {
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+    expect(auditLabel(action)).not.toBe('Alteração registrada');
+  }
+});
+it('US-05-03: histórico reconhece identificar e desfazer vínculo bilateral', async () => {
+  const { auditQuery, auditLabel } = await import('@/domain/audit');
+  for (const action of ['transfer.save', 'transfer.reverse']) {
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+    expect(auditLabel(action)).not.toBe('Alteração registrada');
+  }
+});
+it('US-05-02: histórico reconhece salvar, ativar, aplicar e desfazer regras', async () => {
+  const { auditQuery, auditLabel } = await import('@/domain/audit');
+  for (const action of [
+    'classification_rule.save',
+    'classification_rule.active',
+    'classification_rule.apply',
+    'classification_rule.undo',
+  ]) {
+    expect(auditQuery({ tipo: action }).action).toBe(action);
+    expect(auditLabel(action)).not.toBe('Alteração registrada');
+  }
+});
+it('US-05-01: rótulo de auditoria compartilhado resolve ações conhecidas e protege fallback', async () => {
+  const { auditLabel } = await import('@/domain/audit');
+  expect(auditLabel('transaction.classify')).toBe('Lançamento classificado');
+  for (const action of ['ação desconhecida', '__proto__', 'constructor'])
+    expect(auditLabel(action)).toBe('Alteração registrada');
+});
+
+it('US-05-01: histórico reconhece classificação e preserva filtros', async () => {
+  const { auditQuery, auditHref, auditActions } = await import('@/domain/audit');
+  expect(auditQuery({ tipo: 'transaction.classify' }).action).toBe('transaction.classify');
+  expect(auditActions['transaction.classify']).toBe('Lançamento classificado');
+  expect(auditHref(auditQuery({ tipo: 'transaction.classify', ocultar: '1' }), 2)).toContain(
+    'ocultar=1&tipo=transaction.classify',
+  );
+});
 
 it('US-03-05: histórico filtra proposta, aceite e reversão do saldo inicial', async () => {
   const { auditQuery } = await import('@/domain/audit');

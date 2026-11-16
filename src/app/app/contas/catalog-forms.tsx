@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
@@ -22,6 +23,7 @@ export function AccountForm({ members }: Pick<ManualCatalog, 'members'>) {
   const errors = form.formState.errors;
   return (
     <form
+      className="form-panel"
       aria-label="Nova conta manual"
       method="post"
       noValidate
@@ -115,9 +117,9 @@ export function AccountForm({ members }: Pick<ManualCatalog, 'members'>) {
             {errors.ownerId?.message}
           </p>
         </div>
-        <button type="submit">
+        <Button type="submit">
           {form.formState.isSubmitting ? 'Criando conta…' : 'Criar conta'}
-        </button>
+        </Button>
       </fieldset>
     </form>
   );
@@ -133,6 +135,7 @@ export function CategoryForm() {
   const errors = form.formState.errors;
   return (
     <form
+      className="form-panel"
       aria-label="Nova categoria"
       method="post"
       noValidate
@@ -193,9 +196,9 @@ export function CategoryForm() {
             ))}
           </select>
         </div>
-        <button type="submit">
+        <Button type="submit">
           {form.formState.isSubmitting ? 'Criando categoria…' : 'Criar categoria'}
-        </button>
+        </Button>
       </fieldset>
     </form>
   );
@@ -208,7 +211,8 @@ export function CategoryToggle({ category }: { category: ManualCatalog['categori
   const action = category.archived ? 'Reativar' : 'Arquivar';
   return (
     <>
-      <button
+      <Button
+        variant="outline"
         type="button"
         disabled={busy}
         onClick={async () => {
@@ -232,7 +236,7 @@ export function CategoryToggle({ category }: { category: ManualCatalog['categori
         }}
       >
         {busy ? 'Alterando…' : `${action} ${category.name}`}
-      </button>
+      </Button>
       {error && <p role="alert">{error}</p>}
     </>
   );

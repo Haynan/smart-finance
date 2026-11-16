@@ -39,7 +39,7 @@ export function OpeningDecision({
       ? reverseAllocation([BigInt(entry.credits[0]), BigInt(entry.credits[1])]).map(String)
       : ['0', '0'];
   return (
-    <section>
+    <section className="section-group stack">
       <h4>
         {accept
           ? 'Aceitar saldo inicial'
@@ -49,6 +49,7 @@ export function OpeningDecision({
       </h4>
       {hidden && <p>Mostre os valores para revisar o acordo.</p>}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}
@@ -120,7 +121,7 @@ export function OpeningDecision({
                   A reversão preserva o acordo e anula somente seu efeito confirmado. Proposta sem
                   aceite não gerou crédito.
                 </p>
-                <dl className="purchase-totals">
+                <dl className="purchase-totals summary-grid">
                   {inverse.map((cents, index) => (
                     <div key={index}>
                       <dt>Variação no crédito confirmado de {names[index]}</dt>

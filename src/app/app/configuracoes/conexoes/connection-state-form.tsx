@@ -83,6 +83,7 @@ export function ConnectionStateForm({
   }
   return (
     <form
+      className="form-panel"
       aria-label="Administrar conexão"
       method="post"
       onSubmit={(event) => event.preventDefault()}

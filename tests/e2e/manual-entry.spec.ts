@@ -15,19 +15,35 @@ test('US-03-04: espécie conjunta, pagador explícito e categoria arquivada com 
   const categoryName = `Consumo sintético ${suffix}`;
   const description = `Saída sintética ${suffix}`;
   await page.goto('/app/contas?periodo=2039-03&perspectiva=b');
+  await page
+    .locator('summary')
+    .filter({ hasText: /^Nova conta$/ })
+    .click();
   const account = page.getByRole('form', { name: 'Nova conta manual' });
   await account.getByLabel('Nome da conta').fill(accountName);
   await account.getByLabel('Tipo da conta').selectOption('CASH');
   await account.getByLabel('Titularidade').selectOption('JOINT');
   await account.getByLabel('Motivo do cadastro').fill('Conta sintética para testes');
   await account.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page.getByRole('heading', { name: accountName })).toBeVisible();
+  await expect(
+    page
+      .getByRole('table', { name: 'Contas cadastradas' })
+      .getByRole('cell', { name: accountName, exact: true }),
+  ).toBeVisible();
+  await page
+    .locator('summary')
+    .filter({ hasText: /^Nova categoria$/ })
+    .click();
   const category = page.getByRole('form', { name: 'Nova categoria' });
   await category.getByLabel('Nome da categoria').fill(categoryName);
   await category.getByLabel('Grupo da categoria').selectOption('CONSUMPTION');
   await category.getByLabel('Motivo do cadastro').fill('Categoria sintética para testes');
   await category.getByRole('button', { name: 'Criar categoria' }).click();
-  await expect(page.getByRole('heading', { name: categoryName })).toBeVisible();
+  await expect(
+    page
+      .getByRole('table', { name: 'Categorias cadastradas' })
+      .getByRole('cell', { name: categoryName, exact: true }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Novo lançamento manual' }).click();
   await page.getByLabel('Conta do movimento').selectOption({ label: accountName });
   await page.getByLabel('Descrição do movimento').fill(description);
@@ -53,9 +69,20 @@ test('US-03-04: espécie conjunta, pagador explícito e categoria arquivada com 
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Detalhe do movimento' })).toBeVisible();
   await expect(page).toHaveURL(/perspectiva=b/);
-  const summary = page.getByRole('heading', { name: description, exact: true }).locator('..');
+  await page
+    .locator('summary')
+    .filter({ hasText: /^Conferir dados originais do lançamento$/ })
+    .click();
+  const summary = page.getByTestId('manual-summary');
   await expect(summary).toHaveCount(1);
-  await expect(summary).toContainText('Pendente de confirmação');
+  await expect(summary.getByText('Estado do movimento', { exact: true })).toBeVisible();
+  await expect(summary.locator('dt:has-text("Estado do movimento") + dd')).toHaveText('Pendente');
+  await expect(
+    summary.getByText(
+      'Registrar movimento não confirma pagamento nem altera a responsabilidade financeira.',
+      { exact: true },
+    ),
+  ).toBeVisible();
   const movementId = new URL(page.url()).pathname.split('/').pop()!;
   const record = (
     await client
@@ -71,11 +98,19 @@ test('US-03-04: espécie conjunta, pagador explícito e categoria arquivada com 
     cents: '80000',
   });
   await page.goto('/app/contas?periodo=2039-03');
+  await page
+    .locator('summary')
+    .filter({ hasText: /^Arquivar ou reativar categorias$/ })
+    .click();
   await page.getByRole('button', { name: `Arquivar ${categoryName}`, exact: true }).click();
   await expect(
     page.getByRole('button', { name: `Reativar ${categoryName}`, exact: true }),
   ).toBeVisible();
   await page.goto(`/app/lancamentos/${movementId}?periodo=2039-03`);
+  await page
+    .locator('summary')
+    .filter({ hasText: /^Conferir dados originais do lançamento$/ })
+    .click();
   await expect(summary).toContainText(`${categoryName} (arquivada)`);
   await page.getByRole('button', { name: 'Ocultar valores' }).click();
   await expect(summary).toHaveCount(1);

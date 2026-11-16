@@ -1,3 +1,6 @@
+import { PageHeader } from '@/components/page-layout';
+import { Icon } from '@/components/ui/icon';
+import { Button } from '@/components/ui/button';
 import { accessPage } from '@/server/auth/access';
 import { acceptPolicy } from './actions';
 import Link from 'next/link';
@@ -28,9 +31,19 @@ export default async function Onboarding({
   const step = onboardingSteps.find((value) => value === draft?.step) ?? 'profile';
   const { error } = await searchParams;
   return (
-    <main className="onboarding">
-      <h1>Antes de compartilhar</h1>
-      <section>
+    <main className="public-page onboarding stack">
+      <p className="public-brand">Finanças do Casal</p>
+      <PageHeader
+        title="Antes de compartilhar"
+        actions={
+          <form className="page-actions" action="/auth/logout" method="post">
+            <Button size="icon" aria-label="Sair" title="Sair">
+              <Icon name="logout" />
+            </Button>
+          </form>
+        }
+      />
+      <section className="section-group stack">
         <h2>Perfil do integrante</h2>
         <p>{membership.display_name}</p>
         <p>
@@ -38,7 +51,7 @@ export default async function Onboarding({
           espaço.
         </p>
       </section>
-      <section>
+      <section className="section-group stack">
         <h2>Visibilidade do orçamento</h2>
         <p>
           Os dois integrantes visualizam todos os dados adicionados à família. Uma despesa pessoal
@@ -47,18 +60,15 @@ export default async function Onboarding({
         {error && (
           <p role="alert">Não foi possível registrar o aceite. Recarregue e tente novamente.</p>
         )}
-        <form action={acceptPolicy}>
+        <form className="form-panel" action={acceptPolicy}>
           <label>
             <input type="checkbox" name="accept" value="yes" required /> Li e aceito essa política
             de compartilhamento.
           </label>
-          <button>Confirmar e proteger acesso</button>
-        </form>
-        <form action="/auth/logout" method="post">
-          <button>Sair</button>
+          <Button>Confirmar e proteger acesso</Button>
         </form>
       </section>
-      <section>
+      <section className="section-group stack">
         <h2>Proteção com MFA</h2>
         <p>
           Compartilhamento: {accepted ? 'aceito' : 'aceite pendente'}. MFA:{' '}

@@ -20,12 +20,14 @@ function Field({
   id,
   label,
   help,
+  hideHelp = false,
   error,
   children,
 }: {
   id: string;
   label: string;
   help: string;
+  hideHelp?: boolean;
   error?: string;
   children: React.ReactNode;
 }) {
@@ -33,7 +35,7 @@ function Field({
     <div className="field">
       <label htmlFor={id}>{label}</label>
       {children}
-      <p id={`${id}-help`} className="field-help">
+      <p id={`${id}-help`} className={hideHelp ? 'sr-only' : 'field-help'}>
         {help}
       </p>
       {error && (
@@ -46,8 +48,15 @@ function Field({
 }
 export function MoneyField({ id, label, error, ...props }: FieldProps) {
   return (
-    <Field id={id} label={label} error={error} help="Use reais e centavos, por exemplo 1.234,56.">
+    <Field
+      id={id}
+      label={label}
+      error={error}
+      hideHelp
+      help="Use reais e centavos, por exemplo 1.234,56."
+    >
       <input
+        placeholder="0,00"
         {...props}
         id={id}
         type="text"
@@ -66,6 +75,7 @@ export function CivilDateField({ id, label, error, ...props }: FieldProps) {
       label={label}
       error={error}
       help="Formato dd/MM/aaaa. A data não inclui horário."
+      hideHelp
     >
       <input
         {...props}
@@ -86,7 +96,7 @@ export function CivilDateField({ id, label, error, ...props }: FieldProps) {
 }
 export function PeriodField({ id, label, error, ...props }: FieldProps) {
   return (
-    <Field id={id} label={label} error={error} help="Formato MM/aaaa.">
+    <Field id={id} label={label} error={error} hideHelp help="Formato MM/aaaa.">
       <input
         {...props}
         id={id}
@@ -144,11 +154,13 @@ export function MoneyValue({
   currency?: string;
 }) {
   const hidden = useContext(HiddenValues);
+  const displayed =
+    hidden && cents !== null
+      ? 'Valor oculto'
+      : formatBRL(cents).replace('R$', currency === 'BRL' ? 'R$' : currency);
   return (
-    <span className="money">
-      {hidden && cents !== null
-        ? 'Valor oculto'
-        : formatBRL(cents).replace('R$', currency === 'BRL' ? 'R$' : currency)}
+    <span className="money" data-extended={displayed.length > 16 ? true : undefined}>
+      {displayed}
     </span>
   );
 }

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/page-layout';
 import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
 import { navigation } from '@/components/navigation';
@@ -8,10 +9,12 @@ export default async function Section({ params }: { params: Promise<{ section: s
   const { section } = await params;
   if (!navigation.some((n) => n.slug === section)) notFound();
   return (
-    <section>
-      <h2>
-        {section === 'configuracoes' ? 'Prepare seu espaço' : 'Ainda não há dados confirmados'}
-      </h2>
+    <section className="section-group stack">
+      <PageHeader
+        title={
+          section === 'configuracoes' ? 'Prepare seu espaço' : 'Ainda não há dados confirmados'
+        }
+      />
       <p>
         {section === 'configuracoes'
           ? 'Conclua a configuração inicial e confira a segurança da sua conta.'
