@@ -144,11 +144,13 @@ export function MoneyValue({
   currency?: string;
 }) {
   const hidden = useContext(HiddenValues);
+  const displayed =
+    hidden && cents !== null
+      ? 'Valor oculto'
+      : formatBRL(cents).replace('R$', currency === 'BRL' ? 'R$' : currency);
   return (
-    <span className="money">
-      {hidden && cents !== null
-        ? 'Valor oculto'
-        : formatBRL(cents).replace('R$', currency === 'BRL' ? 'R$' : currency)}
+    <span className="money" data-extended={displayed.length > 16 ? true : undefined}>
+      {displayed}
     </span>
   );
 }

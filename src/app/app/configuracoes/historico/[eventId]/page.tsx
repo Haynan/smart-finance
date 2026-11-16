@@ -151,8 +151,8 @@ export default async function AuditDetail({
     ? people?.data?.find((item) => item.id === incomeAfter.data.memberId)
     : null;
   return (
-    <section>
-      <h2>Detalhe da alteração</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Detalhe da alteração</h2>
       <p>
         Registrada em{' '}
         {new Intl.DateTimeFormat('pt-BR', {
@@ -204,7 +204,8 @@ export default async function AuditDetail({
             </p>
             <p>Origem: {connectionModeLabels[connection.data.mode]}.</p>
             <p>
-              Identificador da conexão: <code className="break-all">{connection.data.itemId}</code>.
+              Identificador da conexão:{' '}
+              <code className="[overflow-wrap:anywhere]">{connection.data.itemId}</code>.
             </p>
             <p>Conector verificado: {connection.data.connectorId}.</p>
           </div>
@@ -263,11 +264,11 @@ export default async function AuditDetail({
             </dd>
             <dt>Conexão no aplicativo</dt>
             <dd>
-              <code className="break-all">{alias.data.connectionId}</code>
+              <code className="[overflow-wrap:anywhere]">{alias.data.connectionId}</code>
             </dd>
             <dt>Referência externa</dt>
             <dd>
-              <code className="break-all">{alias.data.externalAccountId}</code>
+              <code className="[overflow-wrap:anywhere]">{alias.data.externalAccountId}</code>
             </dd>
           </dl>
         ) : (
@@ -285,19 +286,19 @@ export default async function AuditDetail({
             </dd>
             <dt>Referência externa anterior</dt>
             <dd>
-              <code className="break-all">{aliasBefore.data.externalAccountId}</code>
+              <code className="[overflow-wrap:anywhere]">{aliasBefore.data.externalAccountId}</code>
             </dd>
             <dt>Referência externa após reconexão</dt>
             <dd>
-              <code className="break-all">{alias.data.externalAccountId}</code>
+              <code className="[overflow-wrap:anywhere]">{alias.data.externalAccountId}</code>
             </dd>
             <dt>Conexão anterior</dt>
             <dd>
-              <code className="break-all">{aliasBefore.data.connectionId}</code>
+              <code className="[overflow-wrap:anywhere]">{aliasBefore.data.connectionId}</code>
             </dd>
             <dt>Conexão após reconexão</dt>
             <dd>
-              <code className="break-all">{alias.data.connectionId}</code>
+              <code className="[overflow-wrap:anywhere]">{alias.data.connectionId}</code>
             </dd>
           </dl>
         ) : (
@@ -481,7 +482,7 @@ export default async function AuditDetail({
               Reversão em {formatCivil(reversal.data.date)}. Movimento e registros originais
               preservados.
             </p>
-            <dl className="purchase-totals">
+            <dl className="purchase-totals summary-grid">
               <div>
                 <dt>Valor original</dt>
                 <dd>

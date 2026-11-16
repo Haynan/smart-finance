@@ -26,6 +26,7 @@ export function UndoImportForm({
   if (hidden) return <p>Mostre os valores para revisar o desfazimento da importação.</p>;
   return (
     <form
+      className="form-panel"
       aria-label="Desfazer importação"
       method="post"
       onSubmit={(event) => event.preventDefault()}

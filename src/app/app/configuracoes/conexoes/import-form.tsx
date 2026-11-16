@@ -29,6 +29,7 @@ export function ImportForm({
   const [success, setSuccess] = useState(false);
   return (
     <form
+      className="form-panel"
       aria-label="Importar dados disponíveis"
       method="post"
       noValidate

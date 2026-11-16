@@ -68,7 +68,7 @@ export function TransferAudit({
   const query = new URLSearchParams(shell);
   if (after.id) query.set('vinculo', after.id);
   return (
-    <section data-testid="transfer-audit">
+    <section className="section-group stack" data-testid="transfer-audit">
       <h3>
         {after.state === 'REVERSED'
           ? 'Desfazer vínculo preservando originais'
@@ -106,7 +106,7 @@ export function TransferLegSummary({
     catalog.members.find((person) => person.id === leg.ownerId)?.name ??
     'Integrante não disponível';
   return (
-    <section className="purchase-summary">
+    <section className="purchase-summary section-group stack">
       <h4>
         {side === 'saída' ? 'Saída' : 'Entrada'}: {leg.description}
       </h4>
@@ -149,7 +149,7 @@ export function TransferSummary({
   const member = (id: string | null) =>
     catalog.members.find((person) => person.id === id)?.name ?? 'Não informado';
   return (
-    <section data-testid="transfer-summary">
+    <section className="section-group stack" data-testid="transfer-summary">
       <h3>{transferKindLabels[value.kind]}</h3>
       <p>{states[value.state]}</p>
       <p>
@@ -164,6 +164,20 @@ export function TransferSummary({
           {member(value.toMemberId)}
         </p>
       )}
+      {value.warnings.map((warning) => (
+        <p key={warning}>{warnings[warning]}</p>
+      ))}
+      {'needsReview' in value && value.needsReview && (
+        <p role="alert">
+          Origem alterada após o vínculo. Confira os dados atuais e a base aprovada; o vínculo exige
+          revisão.
+        </p>
+      )}
+      <p>Identificar esta operação não confirma quitação nem baixa o saldo entre integrantes.</p>
+      <p>
+        Renda adicional: <MoneyValue cents={value.incomeDelta} /> · Consumo adicional:{' '}
+        <MoneyValue cents={value.consumptionDelta} />
+      </p>
       <h4>Dados atuais das origens</h4>
       {value.outgoing && (
         <TransferLegSummary leg={value.outgoing} catalog={catalog} side="saída" shell={shell} />
@@ -172,7 +186,7 @@ export function TransferSummary({
         <TransferLegSummary leg={value.incoming} catalog={catalog} side="entrada" shell={shell} />
       )}
       {'outgoingBasis' in value && (
-        <details>
+        <details className="disclosure">
           <summary>Base aprovada do vínculo</summary>
           <p>
             Memória financeira preservada na identificação da operação. Compare esta base com os
@@ -192,7 +206,7 @@ export function TransferSummary({
                 ? value[side]?.accountName
                 : 'Conta preservada na base');
             return (
-              <section key={side} className="purchase-summary">
+              <section key={side} className="purchase-summary section-group stack">
                 <h4>{side === 'outgoing' ? 'Saída' : 'Entrada'} na base aprovada</h4>
                 <p>
                   {account} · {accountTypeLabels[basis.accountType]} ·{' '}
@@ -208,23 +222,9 @@ export function TransferSummary({
           })}
         </details>
       )}
-      {value.warnings.map((warning) => (
-        <p key={warning}>{warnings[warning]}</p>
-      ))}
-      {'needsReview' in value && value.needsReview && (
-        <p role="alert">
-          Origem alterada após o vínculo. Confira os dados atuais e a base aprovada; o vínculo exige
-          revisão.
-        </p>
-      )}
-      <p>Identificar esta operação não confirma quitação nem baixa o saldo entre integrantes.</p>
-      <p>
-        Renda adicional: <MoneyValue cents={value.incomeDelta} /> · Consumo adicional:{' '}
-        <MoneyValue cents={value.consumptionDelta} />
-      </p>
       {value.cashEffects.length > 0 && (
-        <details>
-          <summary>Fluxos originais preservados por conta</summary>
+        <section className="section-group stack">
+          <h4>Fluxos originais preservados por conta</h4>
           <p>
             Valores dos movimentos já existentes, com seu estado bancário; identificar o vínculo não
             cria novos fluxos.
@@ -239,7 +239,7 @@ export function TransferSummary({
               </li>
             ))}
           </ul>
-        </details>
+        </section>
       )}
     </section>
   );
@@ -247,7 +247,7 @@ export function TransferSummary({
 
 export function TransferNotice({ value, href }: { value: TransferRecord; href: string }) {
   return (
-    <section data-testid="transfer-notice">
+    <section className="section-group stack" data-testid="transfer-notice">
       <p>
         {transferKindLabels[value.kind]} · {states[value.state]}
       </p>

@@ -1,3 +1,4 @@
+import { formatCivil } from '@/domain/dates/civil';
 import {
   effectiveDuplicateTransaction,
   type TransactionIdentity,
@@ -72,7 +73,7 @@ export function DuplicateAudit({
   if (action !== 'transaction.duplicate_distinct' && (reversal?.success || entityId))
     params.set('mesclagem', reversal?.success ? reversal.data.id : entityId!);
   return (
-    <div className="min-w-0 break-all" data-testid="duplicate-audit">
+    <div className="section-group stack min-w-0" data-testid="duplicate-audit">
       <h3>
         {action === 'transaction.duplicate_distinct'
           ? 'Decisão registrada: operações diferentes'
@@ -134,10 +135,24 @@ export function DuplicateSideSummary({
   const effective = effectiveDuplicateTransaction(side),
     finance = side.financial;
   return (
-    <div className="min-w-0 break-all">
+    <div className="section-group stack min-w-0">
       <h3>{label}</h3>
-      <h4>Registro físico preservado</h4>
-      <ReviewOriginal row={side.transaction} catalog={catalog} />
+      <p className="[overflow-wrap:anywhere]">{effective.description}</p>
+      <p className="financial-value">
+        <MoneyValue cents={effective.cents} />
+      </p>
+      <p>
+        {formatCivil(effective.date)} · {effective.accountName}
+      </p>
+      <p className="status">
+        {economicLabels[effective.economicType]} · {reviewLabels[effective.reviewState]} ·{' '}
+        {effective.status === 'POSTED' ? 'Processado' : 'Pendente'}
+      </p>
+      <details className="disclosure">
+        <summary>Conferir origem física preservada</summary>
+        <h4>Registro físico preservado</h4>
+        <ReviewOriginal row={side.transaction} catalog={catalog} />
+      </details>
       <Link
         className="action-link"
         href={`/app/lancamentos/${side.transaction.id}${query ? `?${query}` : ''}`}
@@ -146,10 +161,11 @@ export function DuplicateSideSummary({
       </Link>
       <DuplicateIdentityNotice identity={side.identity} query={query} />
       {side.effectiveTransaction && (
-        <>
+        <details className="disclosure">
+          <summary>Conferir identidade efetiva</summary>
           <h4>Identidade efetiva</h4>
           <ReviewOriginal row={side.effectiveTransaction} catalog={catalog} />
-        </>
+        </details>
       )}
       <p>
         {side.source.externalRefCount} referências bancárias · {side.source.importRowCount}{' '}
@@ -219,7 +235,7 @@ export function DuplicateComparison({
   query: string;
 }) {
   return (
-    <div className="min-w-0 break-all" data-testid="duplicate-comparison">
+    <div className="section-group stack min-w-0" data-testid="duplicate-comparison">
       <h3>{duplicateStateLabels[candidate.effectiveState]}</h3>
       <p>
         {candidate.matchKind === 'ATTRIBUTES'
@@ -229,7 +245,7 @@ export function DuplicateComparison({
             : 'Coincidência de referência informada pelo banco.'}
       </p>
       {candidate.matchedValue && (
-        <p className="break-all">Referência de origem: {candidate.matchedValue}</p>
+        <p className="[overflow-wrap:anywhere]">Referência de origem: {candidate.matchedValue}</p>
       )}
       {candidate.state !== candidate.effectiveState && (
         <p role="status">
@@ -290,7 +306,7 @@ export function DuplicateMergeEffect({
         .find((row) => row.id === preview.canonicalId)
     : preview.canonical.transaction;
   return (
-    <div className="min-w-0 break-all" data-testid="duplicate-effect">
+    <div className="section-group stack min-w-0" data-testid="duplicate-effect">
       <h3>{merge ? 'Efeito proposto da mesclagem' : 'Efeito proposto do desfazimento'}</h3>
       <p>
         Identidades ativas: {preview.activeCountBefore} → {preview.activeCountAfter}
@@ -373,7 +389,7 @@ export function DuplicateIdentityNotice({
 }) {
   if (identity.transactionId === identity.canonicalId) return null;
   return (
-    <div className="min-w-0 break-all" data-testid="identity-history">
+    <div className="section-group stack min-w-0" data-testid="identity-history">
       <p role="status">
         Origem histórica associada a outra identidade. Esta página é somente leitura; o registro
         físico e seus vínculos permanecem preservados.

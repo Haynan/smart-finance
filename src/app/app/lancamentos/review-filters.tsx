@@ -1,23 +1,32 @@
 import type { ReviewFilters } from '@/domain/transaction-review';
 import type { ManualCatalog } from '@/server/manual-catalog';
 import { VisibilityField } from '@/components/privacy';
+import { PrivateLink as Link } from '@/components/private-link';
 
 export function ReviewFilterForm({
   filters,
   catalog,
   perspective,
   ruleId,
+  clearHref,
 }: {
   filters: ReviewFilters;
   catalog: ManualCatalog;
   perspective: string;
   ruleId?: string;
+  clearHref?: string;
 }) {
+  const secondaryCount = [
+    filters.accountId,
+    filters.source,
+    filters.bankStatus,
+    filters.responsibility,
+  ].filter(Boolean).length;
   return (
     <form
       method="get"
       action="/app/lancamentos"
-      className="history-filters"
+      className="collection-toolbar"
       aria-label="Filtrar lançamentos"
     >
       <input type="hidden" name="periodo" value={filters.period.slice(0, 7)} />
@@ -29,35 +38,6 @@ export function ReviewFilterForm({
         <input name="busca" maxLength={100} defaultValue={filters.search} />
       </label>
       <label>
-        Conta
-        <select name="conta" defaultValue={filters.accountId ?? ''}>
-          <option value="">Todas as contas</option>
-          {catalog.accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Origem
-        <select name="origem" defaultValue={filters.source ?? ''}>
-          <option value="">Todas as origens</option>
-          <option value="MANUAL">Manual</option>
-          <option value="PLUGGY">Conexão bancária</option>
-          <option value="CSV">Arquivo CSV</option>
-          <option value="OFX">Arquivo OFX</option>
-        </select>
-      </label>
-      <label>
-        Estado bancário
-        <select name="bancario" defaultValue={filters.bankStatus ?? ''}>
-          <option value="">Todos os estados</option>
-          <option value="PENDING">Pendente</option>
-          <option value="POSTED">Processado</option>
-        </select>
-      </label>
-      <label>
         Revisão
         <select name="revisao" defaultValue={filters.reviewState ?? ''}>
           <option value="">Todas as revisões</option>
@@ -66,18 +46,53 @@ export function ReviewFilterForm({
           <option value="NEEDS_REVIEW">Alteração da origem a revisar</option>
         </select>
       </label>
-      <label>
-        Responsabilidade financeira
-        <select name="responsabilidade" defaultValue={filters.responsibility ?? ''}>
-          <option value="">Todas as responsabilidades</option>
-          <option value="UNASSIGNED">Sem rateio aprovado</option>
-          <option value="PERSONAL_A">Pessoal de {catalog.members[0].name}</option>
-          <option value="PERSONAL_B">Pessoal de {catalog.members[1].name}</option>
-          <option value="SHARED">Compartilhada</option>
-          <option value="MIXED">Responsabilidade mista por componentes</option>
-        </select>
-      </label>
       <button type="submit">Aplicar filtros</button>
+      <details className="disclosure">
+        <summary>Mais filtros{secondaryCount ? ` (${secondaryCount} ativos)` : ''}</summary>
+        <div className="form-fields">
+          <label>
+            Conta
+            <select name="conta" defaultValue={filters.accountId ?? ''}>
+              <option value="">Todas as contas</option>
+              {catalog.accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Origem
+            <select name="origem" defaultValue={filters.source ?? ''}>
+              <option value="">Todas as origens</option>
+              <option value="MANUAL">Manual</option>
+              <option value="PLUGGY">Conexão bancária</option>
+              <option value="CSV">Arquivo CSV</option>
+              <option value="OFX">Arquivo OFX</option>
+            </select>
+          </label>
+          <label>
+            Estado bancário
+            <select name="bancario" defaultValue={filters.bankStatus ?? ''}>
+              <option value="">Todos os estados</option>
+              <option value="PENDING">Pendente</option>
+              <option value="POSTED">Processado</option>
+            </select>
+          </label>
+          <label>
+            Responsabilidade financeira
+            <select name="responsabilidade" defaultValue={filters.responsibility ?? ''}>
+              <option value="">Todas as responsabilidades</option>
+              <option value="UNASSIGNED">Sem rateio aprovado</option>
+              <option value="PERSONAL_A">Pessoal de {catalog.members[0].name}</option>
+              <option value="PERSONAL_B">Pessoal de {catalog.members[1].name}</option>
+              <option value="SHARED">Compartilhada</option>
+              <option value="MIXED">Responsabilidade mista por componentes</option>
+            </select>
+          </label>
+          {clearHref && <Link href={clearHref}>Limpar filtros de revisão</Link>}
+        </div>
+      </details>
     </form>
   );
 }

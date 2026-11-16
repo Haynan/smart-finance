@@ -24,8 +24,8 @@ export default async function RuleDetail({
     readClassificationRule(client, membership.household_id, ruleId),
   ]);
   return (
-    <section>
-      <h2>Detalhe da regra</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Detalhe da regra</h2>
       {!catalog || !rule ? (
         <CollectionState state="error" />
       ) : (

@@ -1,4 +1,4 @@
-const CACHE = 'finance-public-v1';
+const CACHE = 'finance-public-v2';
 const PUBLIC = ['/offline-v1.html', '/icons/finance-v1-192.png', '/icons/finance-v1-512.png'];
 self.addEventListener('install', (event) => {
   event.waitUntil(

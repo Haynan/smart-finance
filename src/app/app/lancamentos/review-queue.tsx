@@ -3,16 +3,25 @@ import { useState } from 'react';
 import type { ReviewTransaction } from '@/domain/transaction-review';
 import type { ManualCatalog } from '@/server/manual-catalog';
 import type { RuleApplication, RuleRecord } from '@/domain/classification-rules';
-import { RuleApplicationNotice } from '../configuracoes/regras/rule-summary';
 import { RuleApplyForm } from '../configuracoes/regras/rule-controls';
 import { formatCivil } from '@/domain/dates/civil';
 import { MoneyValue } from '@/components/financial-fields';
 import { economicLabels } from '@/components/manual-summary';
 import { PrivateLink as Link } from '@/components/private-link';
+import { DataTable } from '@/components/data-table';
+import { FormPanel } from '@/components/form-panel';
 import { ReviewEditor } from './review-editor';
 import { sourceLabels, reviewLabels, responsibilityNames } from './review-labels';
 import type { TransferRecord } from '@/domain/transfers';
-import { TransferNotice } from './transfer-summary';
+const ruleReasons: Record<RuleApplication['reasonCode'], string> = {
+  SUGGESTION: 'Sugestão de regra para revisar',
+  TIE: 'Empate entre regras; revisão manual',
+  INCOME_REQUIRED: 'Renda confirmada necessária; revisão pendente',
+  INVALID_ACTION: 'Classificação automática indisponível',
+  ORIGIN_REVIEW: 'Origem requer revisão',
+  APPLIED: 'Regra aplicada',
+};
+
 export function ReviewQueue({
   rows,
   catalog,
@@ -29,95 +38,103 @@ export function ReviewQueue({
   transfers?: TransferRecord[];
 }) {
   const [selected, setSelected] = useState<string[]>([]);
-  const selection = rows.filter((row) => selected.includes(row.id));
-  return (
-    <>
-      <p>
-        {selection.length} {selection.length === 1 ? 'selecionado' : 'selecionados'} nesta página.
-      </p>
-      <p>A seleção vale somente para esta página; mudar filtros ou página inicia outra seleção.</p>
-      <ul className="purchase-list">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <label className="flex min-h-12 items-center gap-2">
-              <input
-                type="checkbox"
-                aria-label={`Selecionar ${row.description}`}
-                disabled={row.importUndoneAt !== null || row.cents === null}
-                checked={selected.includes(row.id)}
-                onChange={(event) =>
-                  setSelected((current) =>
-                    event.target.checked
-                      ? [...current, row.id]
-                      : current.filter((id) => id !== row.id),
-                  )
-                }
-              />
-              Selecionar
-            </label>
-            <h3>{row.description}</h3>
-            <p>
-              {formatCivil(row.date)} · {row.direction === 'OUT' ? 'Saída' : 'Entrada'} ·{' '}
-              {row.accountName}
-            </p>
-            <MoneyValue cents={row.cents} />
-            <dl>
-              <dt>Estado bancário</dt>
-              <dd>{row.status === 'POSTED' ? 'Processado' : 'Pendente'}</dd>
-              <dt>Revisão</dt>
-              <dd>
-                {reviewLabels[row.reviewState]}
-                {row.needsReview ? ' · Alteração da origem a revisar' : ''}
-              </dd>
-              <dt>Origem</dt>
-              <dd>{sourceLabels[row.source]}</dd>
-              <dt>Tipo econômico</dt>
-              <dd>{economicLabels[row.economicType]}</dd>
-              <dt>Categoria</dt>
-              <dd>
-                {catalog.categories.find((category) => category.id === row.categoryId)?.name ??
-                  'Sem categoria / revisar'}
-              </dd>
-              <dt>Responsabilidade financeira</dt>
-              <dd>{responsibilityNames[row.responsibility]}</dd>
-            </dl>
-            {row.importUndoneAt && (
-              <p>Importação desfeita. Origem preservada; classificação indisponível.</p>
-            )}
-            {row.cents === null && <p>Conversão em BRL pendente; classificação indisponível.</p>}
-            {applications.find((application) => application.transactionId === row.id) && (
-              <RuleApplicationNotice
-                application={applications.find(
-                  (application) => application.transactionId === row.id,
-                )!}
-                catalog={catalog}
-                shell={query}
-                detailHref={`/app/lancamentos/${row.id}?${query}`}
-              />
-            )}
-            {transfers
-              .filter((transfer) => [transfer.outgoing?.id, transfer.incoming?.id].includes(row.id))
-              .map((transfer) => (
-                <TransferNotice
-                  key={transfer.id}
-                  value={transfer}
-                  href={`/app/lancamentos/${row.id}/vinculo?${query}`}
-                />
-              ))}
-            <Link className="action-link" href={`/app/lancamentos/${row.id}?${query}`}>
-              Ver movimento<span className="sr-only">: {row.description}</span>
-            </Link>
-            <Link
-              className="action-link"
-              href={`/app/lancamentos/duplicados?${query}&lancamento=${row.id}`}
-            >
-              Revisar coincidências deste movimento
-            </Link>
-          </li>
+  const eligible = (row: ReviewTransaction) =>
+    row.importUndoneAt === null && row.cents !== null && row.cents !== '0';
+  const selection = rows.filter((row) => selected.includes(row.id) && eligible(row));
+  const categories = new Map(catalog.categories.map((category) => [category.id, category.name]));
+  const applicationById = new Map(
+    applications.map((application) => [application.transactionId, application]),
+  );
+  const title = (row: ReviewTransaction) => (
+    <div className="stack">
+      <strong>{row.description}</strong>
+      <Link href={`/app/lancamentos/${row.id}?${query}`}>
+        Ver movimento<span className="sr-only">: {row.description}</span>
+      </Link>
+    </div>
+  );
+  const states = (row: ReviewTransaction) => (
+    <div className="status-list">
+      <span className="status">
+        Banco: <span>{row.status === 'POSTED' ? 'Processado' : 'Pendente'}</span>
+      </span>
+      <span className="status">
+        Revisão: <span>{reviewLabels[row.reviewState]}</span>
+      </span>
+      {row.needsReview && <span className="status">Alteração da origem a revisar</span>}
+      {row.importUndoneAt && <span>Importação desfeita; classificação indisponível.</span>}
+      {row.cents === null && <span>Conversão em BRL pendente; classificação indisponível.</span>}
+      {applicationById.has(row.id) && (
+        <span className="status">
+          {applicationById.get(row.id)!.state === 'UNDONE'
+            ? 'Aplicação de regra desfeita'
+            : ruleReasons[applicationById.get(row.id)!.reasonCode]}
+        </span>
+      )}
+      {transfers
+        .filter((transfer) => [transfer.outgoing?.id, transfer.incoming?.id].includes(row.id))
+        .map((transfer) => (
+          <span key={transfer.id} className="status">
+            {transfer.needsReview
+              ? 'Vínculo com divergência a revisar'
+              : transfer.state === 'PENDING_COUNTERPART'
+                ? 'Contraparte pendente'
+                : 'Operação vinculada'}
+          </span>
         ))}
-      </ul>
+    </div>
+  );
+  const context = (row: ReviewTransaction) => (
+    <div>
+      <span>
+        {formatCivil(row.date)} · {row.direction === 'OUT' ? 'Saída' : 'Entrada'}
+      </span>
+      <p>
+        {row.accountName} · {sourceLabels[row.source]}
+      </p>
+    </div>
+  );
+  const classification = (row: ReviewTransaction) => (
+    <div>
+      <span>{economicLabels[row.economicType]}</span>
+      <p>{categories.get(row.categoryId ?? '') ?? 'Sem categoria / revisar'}</p>
+      <small>{responsibilityNames[row.responsibility]}</small>
+    </div>
+  );
+  const associations = (row: ReviewTransaction) => {
+    const application = applicationById.get(row.id);
+    const operations = transfers.filter((transfer) =>
+      [transfer.outgoing?.id, transfer.incoming?.id].includes(row.id),
+    );
+    return (
+      <details className="disclosure">
+        <summary>Origem e vínculos</summary>
+        <div className="stack">
+          {application && (
+            <Link href={`/app/lancamentos/${row.id}?${query}`}>
+              Ver regra e revisão deste movimento
+            </Link>
+          )}
+          {operations.map((transfer) => (
+            <Link key={transfer.id} href={`/app/lancamentos/${row.id}/vinculo?${query}`}>
+              Conferir operação e contraparte
+            </Link>
+          ))}
+          <Link href={`/app/lancamentos/duplicados?${query}&lancamento=${row.id}`}>
+            Revisar coincidências deste movimento
+          </Link>
+        </div>
+      </details>
+    );
+  };
+  return (
+    <div className="stack">
       {selection.length > 0 && (
-        <>
+        <FormPanel defaultOpen title={`Classificar selecionados (${selection.length})`}>
+          <p>
+            {selection.length} {selection.length === 1 ? 'selecionado' : 'selecionados'} nesta
+            página.
+          </p>
           {rule && (
             <RuleApplyForm
               key={`rule:${rule.id}:${rule.version}:${selection.map((row) => `${row.id}:${row.version}`).join(',')}`}
@@ -131,8 +148,56 @@ export function ReviewQueue({
             rows={selection}
             catalog={catalog}
           />
-        </>
+        </FormPanel>
       )}
-    </>
+      <DataTable
+        rows={rows}
+        caption="Lançamentos por data de caixa"
+        selection={{
+          selectedIds: selected,
+          onChange: setSelected,
+          isRowSelectable: eligible,
+          getRowLabel: (row) => row.description,
+        }}
+        columns={[
+          { id: 'movement', header: 'Movimento', cell: ({ row }) => title(row.original) },
+          { id: 'context', header: 'Data e conta', cell: ({ row }) => context(row.original) },
+          {
+            id: 'amount',
+            header: 'Valor',
+            cell: ({ row }) => (
+              <div className="financial-value">
+                <MoneyValue cents={row.original.cents} />
+              </div>
+            ),
+          },
+          { id: 'states', header: 'Conferências', cell: ({ row }) => states(row.original) },
+          {
+            id: 'classification',
+            header: 'Classificação',
+            cell: ({ row }) => (
+              <div className="stack">
+                {classification(row.original)}
+                {associations(row.original)}
+              </div>
+            ),
+          },
+        ]}
+        card={(row) => (
+          <div className="stack">
+            <div className="collection-toolbar">
+              {title(row)}
+              <div className="financial-value">
+                <MoneyValue cents={row.cents} />
+              </div>
+            </div>
+            {context(row)}
+            {states(row)}
+            {classification(row)}
+            {associations(row)}
+          </div>
+        )}
+      />
+    </div>
   );
 }

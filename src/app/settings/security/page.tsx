@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { accessPage } from '@/server/auth/access';
 import { Mfa } from './totp';
@@ -16,8 +17,8 @@ export default async function SecurityPage() {
         ).data
       : null;
   return (
-    <main>
-      <h1>Segurança da conta</h1>
+    <main className="stack mx-auto w-full max-w-3xl px-4 py-8">
+      <h1 className="page-title">Segurança da conta</h1>
       <Mfa />
       {household && (
         <HouseholdForm
@@ -31,8 +32,8 @@ export default async function SecurityPage() {
         por e-mail.
       </p>
       <Link href="/onboarding">Política de compartilhamento</Link>
-      <form action="/auth/logout" method="post">
-        <button>Sair</button>
+      <form className="form-panel" action="/auth/logout" method="post">
+        <Button>Sair</Button>
       </form>
     </main>
   );

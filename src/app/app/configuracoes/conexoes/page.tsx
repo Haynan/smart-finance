@@ -1,3 +1,5 @@
+import { FormPanel } from '@/components/form-panel';
+import { ConnectionCollection } from './connection-collection';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
@@ -83,8 +85,10 @@ export default async function Connections() {
   });
   const now = new Date().getTime();
   return (
-    <section>
-      <h2>Conexões bancárias</h2>
+    <section className="stack">
+      <header className="page-title">
+        <h2>Conexões bancárias</h2>
+      </header>
       <p>Ambiente: {modeLabels[env.PLUGGY_MODE]}. Cada integrante configura seu próprio espaço.</p>
       <p>
         Esta etapa prepara a conexão e a correspondência de contas. As movimentações serão buscadas
@@ -99,81 +103,99 @@ export default async function Connections() {
             : 'ainda não confirmado'}
         . O desenvolvimento utiliza dados sintéticos.
       </p>
-      <ConnectionForm slot={slot.data} mode={env.PLUGGY_MODE} configured={configured} />
+      <FormPanel className="form-panel" title="Nova conexão">
+        <ConnectionForm slot={slot.data} mode={env.PLUGGY_MODE} configured={configured} />
+      </FormPanel>
       <h3>Conexões cadastradas</h3>
-      {parsed.data.length === 0 ? (
-        <CollectionState state="empty" />
-      ) : (
-        <ul className="purchase-components">
-          {parsed.data.map((connection) => (
-            <li key={connection.id} data-testid={`connection-${connection.id}`}>
-              <h3>{connection.connector_name ?? 'Nome da integração não informado'}</h3>
-              <Link className="action-link" href={`/app/configuracoes/conexoes/${connection.id}`}>
-                Histórico importado
-              </Link>
-              <dl className="purchase-totals">
-                <div>
-                  <dt>Titular</dt>
-                  <dd>
-                    {catalog.members.find((member) => member.id === connection.owner_id)?.name ??
-                      'Integrante indisponível'}{' '}
-                    · espaço {connection.slot}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Origem</dt>
-                  <dd>{modeLabels[connection.mode]}</dd>
-                </div>
-              </dl>
-              <ConnectionStatus connection={connection} now={now} />
-              <p>
-                Identificador: <code className="break-all">{connection.item_id}</code>.
-              </p>
-              {connection.owner_id === context.data.member_id &&
-                connection.mode === env.PLUGGY_MODE &&
-                connection.status !== 'ARCHIVED' && (
-                  <ConnectionStateForm
-                    connectionId={connection.id}
-                    version={connection.version}
-                    status={connection.status}
-                    configured={configured}
-                  />
-                )}
-              <h4>Correspondências atuais</h4>
-              {refs.data?.filter((ref) => ref.connection_id === connection.id).length === 0 ? (
-                <p>Nenhuma conta vinculada.</p>
-              ) : (
-                <ul>
-                  {refs.data
-                    ?.filter((ref) => ref.connection_id === connection.id)
-                    .map((ref) => (
-                      <li key={ref.id}>
-                        {catalog.accounts.find((account) => account.id === ref.account_id)?.name ??
-                          'Conta indisponível'}{' '}
-                        · referência <code className="break-all">{ref.external_account_id}</code>
-                      </li>
-                    ))}
-                </ul>
-              )}
-              {connection.owner_id === context.data.member_id &&
-                connection.mode === env.PLUGGY_MODE &&
-                connection.status === 'ACTIVE' &&
-                configured && (
-                  <>
-                    <AliasForm connectionId={connection.id} accounts={accounts} />
-                    {previousAliases.length > 0 && (
-                      <ReconnectionForm
+      <ConnectionCollection
+        rows={parsed.data.map((connection) => ({
+          id: connection.id,
+          name: connection.connector_name ?? 'Nome da integração não informado',
+          owner: `${catalog.members.find((member) => member.id === connection.owner_id)?.name ?? 'Integrante indisponível'} · espaço ${connection.slot}`,
+          mode: modeLabels[connection.mode],
+          status: connection.status,
+          lastSuccess: connection.last_success_at,
+          statusDetails: <ConnectionStatus connection={connection} now={now} compact />,
+        }))}
+      />
+      <FormPanel className="disclosure" title="Gerenciar conexões e correspondências">
+        {parsed.data.length === 0 ? (
+          <CollectionState state="empty" />
+        ) : (
+          <ul className="purchase-components">
+            {parsed.data.map((connection) => (
+              <li key={connection.id} data-testid={`connection-${connection.id}`}>
+                <h3>{connection.connector_name ?? 'Nome da integração não informado'}</h3>
+                <Link className="action-link" href={`/app/configuracoes/conexoes/${connection.id}`}>
+                  Histórico importado
+                </Link>
+                <dl className="purchase-totals">
+                  <div>
+                    <dt>Titular</dt>
+                    <dd>
+                      {catalog.members.find((member) => member.id === connection.owner_id)?.name ??
+                        'Integrante indisponível'}{' '}
+                      · espaço {connection.slot}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Origem</dt>
+                    <dd>{modeLabels[connection.mode]}</dd>
+                  </div>
+                </dl>
+                <ConnectionStatus connection={connection} now={now} />
+                <FormPanel className="disclosure" title="Identificadores e correspondências">
+                  <p>
+                    Identificador: <code className="break-all">{connection.item_id}</code>.
+                  </p>
+                  {connection.owner_id === context.data.member_id &&
+                    connection.mode === env.PLUGGY_MODE &&
+                    connection.status !== 'ARCHIVED' && (
+                      <ConnectionStateForm
                         connectionId={connection.id}
                         version={connection.version}
-                        aliases={previousAliases}
+                        status={connection.status}
+                        configured={configured}
                       />
                     )}
-                  </>
-                )}
-            </li>
-          ))}
-        </ul>
-      )}
+                  <h4>Correspondências atuais</h4>
+                  {refs.data?.filter((ref) => ref.connection_id === connection.id).length === 0 ? (
+                    <p>Nenhuma conta vinculada.</p>
+                  ) : (
+                    <ul>
+                      {refs.data
+                        ?.filter((ref) => ref.connection_id === connection.id)
+                        .map((ref) => (
+                          <li key={ref.id}>
+                            {catalog.accounts.find((account) => account.id === ref.account_id)
+                              ?.name ?? 'Conta indisponível'}{' '}
+                            · referência{' '}
+                            <code className="break-all">{ref.external_account_id}</code>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </FormPanel>
+                {connection.owner_id === context.data.member_id &&
+                  connection.mode === env.PLUGGY_MODE &&
+                  connection.status === 'ACTIVE' &&
+                  configured && (
+                    <>
+                      <AliasForm connectionId={connection.id} accounts={accounts} />
+                      {previousAliases.length > 0 && (
+                        <ReconnectionForm
+                          connectionId={connection.id}
+                          version={connection.version}
+                          aliases={previousAliases}
+                        />
+                      )}
+                    </>
+                  )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </FormPanel>
       <nav aria-label="Navegação de conexões" className="flex flex-wrap gap-4">
         <Link className="action-link" href="/app/contas">
           Contas e cartões

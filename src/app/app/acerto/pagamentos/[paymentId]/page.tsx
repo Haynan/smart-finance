@@ -33,8 +33,8 @@ export default async function PaymentDetail({
     .maybeSingle();
   if (record.error)
     return (
-      <section>
-        <h2>Detalhe do pagamento</h2>
+      <section className="section-group stack">
+        <h2 className="page-title">Detalhe do pagamento</h2>
         <CollectionState state="error" />
       </section>
     );
@@ -106,8 +106,8 @@ export default async function PaymentDetail({
     (id) => catalog?.members.find((m) => m.id === id)?.name ?? 'Integrante não disponível',
   ) as [string, string];
   return (
-    <section>
-      <h2>Detalhe do pagamento</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Detalhe do pagamento</h2>
       {identityDetail && (
         <DuplicateIdentityNotice identity={identityDetail.identity} query={shell} />
       )}

@@ -163,6 +163,7 @@ test('US-05-02: sugestão, aplicação explícita, empate e prioridade preservam
       .getByRole('link', { name: 'Aplicar explicitamente a lançamentos existentes', exact: true })
       .click();
     const main = page.locator('main').filter({ visible: true });
+    await main.getByText(/^Mais filtros/).click();
     await main.getByRole('combobox', { name: 'Conta', exact: true }).selectOption(accountId);
     await main.getByRole('button', { name: 'Aplicar filtros', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`regra=${ruleId}`));

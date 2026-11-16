@@ -46,8 +46,8 @@ export default async function DuplicateDetail({
   ])
     if (typeof search[key] === 'string') query.set(key, search[key]);
   return (
-    <section>
-      <h2>Comparar possíveis duplicados</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Comparar possíveis duplicados</h2>
       <p>
         Confira o registro físico, a identidade efetiva e os vínculos de cada lado. Nenhum registro
         será apagado.

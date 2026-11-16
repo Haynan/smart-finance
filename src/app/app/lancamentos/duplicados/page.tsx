@@ -1,3 +1,4 @@
+import { DuplicateCollection } from './duplicate-collection';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
@@ -5,12 +6,9 @@ import { readDuplicateCandidates } from '@/server/transaction-duplicates';
 import { duplicateFiltersSchema } from '@/domain/transaction-duplicates';
 import { shellQuery } from '@/domain/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
-import { MoneyValue } from '@/components/financial-fields';
 import { VisibilityField } from '@/components/privacy';
 import { CollectionState } from '@/components/collection-state';
 import { duplicateStateLabels } from '../duplicate-summary';
-import { formatCivil } from '@/domain/dates/civil';
-import { sourceLabels } from '../review-labels';
 
 export default async function DuplicateList({
   searchParams,
@@ -61,8 +59,10 @@ export default async function DuplicateList({
   ]);
   if (records && filters.data.page > records.lastPage) redirect(href(records.lastPage));
   return (
-    <section>
-      <h2>Revisar possíveis duplicados</h2>
+    <section className="stack">
+      <header className="page-title">
+        <h2>Revisar possíveis duplicados</h2>
+      </header>
       <p>
         Coincidência de data, valor ou descrição não prova que é a mesma operação. Compare origens e
         vínculos antes de decidir.
@@ -71,7 +71,11 @@ export default async function DuplicateList({
         <CollectionState state="error" />
       ) : (
         <>
-          <form method="get" aria-label="Filtrar possíveis duplicados" className="history-filters">
+          <form
+            method="get"
+            aria-label="Filtrar possíveis duplicados"
+            className="collection-toolbar"
+          >
             {[...query]
               .filter(([key]) => !['estado', 'conta', 'ocultar'].includes(key))
               .map(([key, value]) => (
@@ -105,47 +109,23 @@ export default async function DuplicateList({
           {!records.rows.length ? (
             <CollectionState state="empty" />
           ) : (
-            <ul className="purchase-list">
-              {records.rows.map((candidate) => (
-                <li key={candidate.id}>
-                  <h3>{duplicateStateLabels[candidate.effectiveState]}</h3>
-                  {[candidate.first, candidate.second].map((side) => (
-                    <p key={side.transaction.id}>
-                      {side.transaction.description} · {formatCivil(side.transaction.date)} ·{' '}
-                      {sourceLabels[side.transaction.source]} ·{' '}
-                      <MoneyValue cents={side.transaction.cents} />
-                    </p>
-                  ))}
-                  <Link
-                    className="action-link"
-                    href={`/app/lancamentos/duplicados/${candidate.id}?${new URLSearchParams(href(filters.data.page).split('?')[1])}`}
-                  >
-                    Comparar registros
-                    <span className="sr-only">
-                      : {candidate.first.transaction.description} /{' '}
-                      {candidate.second.transaction.description}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <DuplicateCollection
+              rows={records.rows.map((candidate) => ({
+                id: candidate.id,
+                effectiveState: candidate.effectiveState,
+                first: candidate.first.transaction,
+                second: candidate.second.transaction,
+              }))}
+              query={href(filters.data.page).split('?')[1]}
+              pagination={{
+                page: filters.data.page,
+                total: records.count,
+                pageSize: 50,
+                previousHref: filters.data.page > 1 ? href(filters.data.page - 1) : null,
+                nextHref: filters.data.page < records.lastPage ? href(filters.data.page + 1) : null,
+              }}
+            />
           )}
-          <nav aria-label="Paginação de possíveis duplicados">
-            <p>
-              Página {filters.data.page} de {records.lastPage} · {records.count} coincidências · até
-              50 por página
-            </p>
-            {filters.data.page > 1 && (
-              <Link className="action-link" href={href(filters.data.page - 1)}>
-                Coincidências anteriores
-              </Link>
-            )}
-            {filters.data.page < records.lastPage && (
-              <Link className="action-link" href={href(filters.data.page + 1)}>
-                Próximas coincidências
-              </Link>
-            )}
-          </nav>
         </>
       )}
       <Link className="action-link" href={`/app/lancamentos?${query}`}>

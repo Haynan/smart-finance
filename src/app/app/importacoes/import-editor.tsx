@@ -223,6 +223,7 @@ export function ImportEditor({
         </p>
       )}
       <form
+        className="form-panel"
         ref={form}
         aria-label="Preparar importação de extrato"
         method="post"

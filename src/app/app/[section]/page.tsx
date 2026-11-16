@@ -8,8 +8,8 @@ export default async function Section({ params }: { params: Promise<{ section: s
   const { section } = await params;
   if (!navigation.some((n) => n.slug === section)) notFound();
   return (
-    <section>
-      <h2>
+    <section className="section-group stack">
+      <h2 className="page-title">
         {section === 'configuracoes' ? 'Prepare seu espaço' : 'Ainda não há dados confirmados'}
       </h2>
       <p>

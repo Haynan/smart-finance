@@ -83,6 +83,11 @@ async function prepareTarget(page: Page, client: Client) {
       : originalItem;
     expect(configured.data?.some((row) => row.item_id === itemId)).toBe(false);
     await page.goto('/app/configuracoes/conexoes');
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Nova conexão$/ })
+      .click();
+    await expect(page.getByRole('form', { name: 'Configurar conexão' })).toBeVisible();
     await page.getByLabel('Identificador da conexão').fill(itemId);
     await page.getByLabel('Motivo da configuração').fill('Preparar sincronização sintética A');
     await page.getByRole('button', { name: 'Vincular conexão sintética', exact: true }).click();
@@ -117,20 +122,35 @@ async function prepareTarget(page: Page, client: Client) {
       const member = await client.from('my_membership').select('member_id').single();
       expect(member.error).toBeNull();
       await page.goto('/app/contas');
+      await page
+        .locator('summary')
+        .filter({ hasText: /^Nova conta$/ })
+        .click();
       const form = page.getByRole('form', { name: 'Nova conta manual' }).filter({ visible: true });
+      await expect(form).toBeVisible();
       await form.getByLabel('Nome da conta').fill(name);
       await form.getByLabel('Tipo da conta').selectOption('BANK');
       await form.getByLabel('Titularidade').selectOption('INDIVIDUAL');
       await form.getByLabel('Titular da conta').selectOption(member.data!.member_id!);
       await form.getByLabel('Motivo do cadastro').fill('Conta para sincronização sintética');
       await form.getByRole('button', { name: 'Criar conta', exact: true }).click();
-      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expect(
+        page
+          .getByRole('table', { name: 'Contas cadastradas' })
+          .getByRole('row')
+          .filter({ hasText: name }),
+      ).toBeVisible();
       const saved = await client.from('accounts_read').select('id').eq('name', name).single();
       expect(saved.error).toBeNull();
       accountId = saved.data!.id;
     }
     await page.goto('/app/configuracoes/conexoes');
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Gerenciar conexões e correspondências$/ })
+      .click();
     const card = page.getByTestId(`connection-${connection.id}`);
+    await expect(card).toBeVisible();
     await card.getByRole('button', { name: 'Consultar contas disponíveis', exact: true }).click();
     const form = card.getByRole('form', { name: 'Correspondência de conta' });
     await form.getByLabel('Conta da conexão').selectOption(externalAccountId);
@@ -163,6 +183,10 @@ test('US-04-04: busca em segundo plano conclui e webhook repetido conserva o his
     const { connection, alias } = await prepareTarget(page, client);
     const before = await currentJob(client, connection.id!);
     await page.goto(`/app/configuracoes/conexoes/${connection.id}`);
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Sincronização e gestão da conexão$/ })
+      .click();
     await expect(
       page.getByRole('heading', { name: 'Sincronização em segundo plano', exact: true }),
     ).toBeVisible();

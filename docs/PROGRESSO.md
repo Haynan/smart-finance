@@ -1,5 +1,17 @@
 # Progresso
 
+**Candidato de encerramento — 16/11/2026:** US-05-01–05 implementadas e validadas localmente. `pnpm verify` **4214 exit 0**: **10 bootstrap, 457 Vitest, 1.431 pgTAP, três probes e 49 E2E Chromium**, build/segurança aprovados e 52 arquivos cliente sem segredos. QA final **57826 exit 0**: **66 combinações de tela/largura**, hashes de 13 conjuntos inalterados, zero gravações financeiras/erros JS/requisições externas. Principal conferiu o diff e as capturas; achados de autorização, consultas, legibilidade, fonte auxiliar, histórico e vínculo corrigidos com RED/GREEN. Revisão independente, PR/CI/merge e pós-merge continuam pendentes neste candidato. Sprint 06 exige novo pedido. Os checkpoints anteriores abaixo preservam o histórico.
+
+Plano de encerramento sobre o PRD e o design já definidos:
+
+- [x] Concluir revisão do principal e corrigir achados com RED/GREEN.
+- [x] Executar `pnpm verify` completo sobre o candidato final.
+- [x] Conferir telas desktop/mobile, teclado, foco, rascunhos, privacidade e hashes financeiros durante QA.
+- [ ] Congelar o candidato e obter revisão independente somente leitura de toda a Sprint 05 até `APPROVED`.
+- [ ] Abrir PR, acompanhar CI, integrar e conferir árvore e CI pós-merge.
+
+**Checkpoint da revisão visual:** shell, coleções, detalhes, formulários e acesso/offline foram reformulados, mas a US-05-05 continua aberta. O gate `39647` terminou com 45/48 E2E. Overflow da fila corrigido e duas jornadas visuais aprovadas (`61221`/`90519b`); latência de contraparte corrigida em uma linha SQL, com 1.413 pgTAP e as duas jornadas anteriormente lentas aprovadas sobre massa retida, sem ampliar limites. Revisão interna adicional encontrou erro oculto do FormPanel e precedência da grade nos resumos; correções com TDD em andamento. O principal reconstruiu o banco local a frio e regenerou os tipos para o gate final. QA de todas as telas, revisão independente somente leitura e PR/CI/merge permanecem pendentes.
+
 **US-05-05 iniciada após o aceite funcional:** três frentes exclusivas implementam shared/shell, coleções e detalhes/forms/public/offline sobre `8277fcb`. Baselines inspecionados pelo principal; RED de geometria real `4a7bdd` mediu cabeçalho mobile 399,125px contra teto 240px na build funcional. Gates, QA visual final, revisão independente somente leitura de todos os itens e PR/CI/merge continuam pendentes. Nenhum checkbox visual é encerrado pelo início da implementação.
 
 **Checkpoint atual — US-05-01–04 concluídas; US-05-05 liberada:** `pnpm verify` **81505 exit 0**: **10 bootstrap, 416 Vitest/79 arquivos, 1.409 pgTAP/46 arquivos, três probes e 46 E2E Chromium**; lint, formato, tipos, build e segurança aprovados, 45 bundles cliente sem segredos. QA adicional **dc82c1 exit 0** em 1440×900/360×800: prévia, foco/Enter/Escape, rascunho/privacidade e origem histórica readonly aprovados; hashes de696 movimentos,20 pagamentos,76 compras,6 regras,10 aplicações,6 vínculos,13 mesclagens e50 contas inalterados, zero erros JS/rede externa. Corrida real: um merge/um conflito sob lock. Correção de desempenho comprovada também com fixtures E2E retidas, sem reset ou aumento do limite. Baselines visuais fora de coverage em `%TEMP%/smart-finance-design-baseline`; a captura confirma hierarquia e composição ainda deficientes. Agora implementar o design system em todas as telas. Revisão independente final, PR/CI/merge e conferência pós-merge continuam pendentes; nenhuma Sprint 06 autorizada.

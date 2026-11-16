@@ -16,7 +16,12 @@ async function ensureConnection(page: Page, client: Client, itemId: string) {
   expect(result.error).toBeNull();
   if (!result.data) {
     await page.goto('/app/configuracoes/conexoes');
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Nova conexão$/ })
+      .click();
     const form = page.getByRole('form', { name: 'Configurar conexão' }).filter({ visible: true });
+    await expect(form).toBeVisible();
     await form.getByLabel('Identificador da conexão').fill(itemId);
     await form.getByLabel('Motivo da configuração').fill('Conferir autorização sintética A');
     await form.getByRole('button', { name: 'Vincular conexão sintética', exact: true }).click();
@@ -61,9 +66,18 @@ test('US-04-05 / CT-20,52: vencimento não apaga histórico; pausa, conferência
       page.getByRole('button', { name: 'Buscar dados disponíveis', exact: true }),
     ).toHaveCount(0);
     await expect(page.getByRole('form', { name: 'Importar dados disponíveis' })).toHaveCount(0);
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Sincronização e gestão da conexão$/ })
+      .click();
     const expiredForm = page
       .getByRole('form', { name: 'Administrar conexão' })
       .filter({ visible: true });
+    await expect(expiredForm).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Buscar dados disponíveis', exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByRole('form', { name: 'Importar dados disponíveis' })).toHaveCount(0);
     await expiredForm
       .getByLabel('Motivo da alteração')
       .fill('Conferir autorização sintética vencida');
@@ -115,7 +129,12 @@ test('US-04-05 / CT-20,52: vencimento não apaga histórico; pausa, conferência
     expect(stale.error).toBeNull();
     expect(stale.data).toMatchObject({ ok: true, data: { blockedCode: 'CONSENT_EXPIRED' } });
     await page.goto(`/app/configuracoes/conexoes/${connection.id}`);
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Sincronização e gestão da conexão$/ })
+      .click();
     const form = page.getByRole('form', { name: 'Administrar conexão' }).filter({ visible: true });
+    await expect(form).toBeVisible();
     await form.getByLabel('Motivo da alteração').fill('Conferir renovação do mesmo item sintético');
     await form.getByRole('button', { name: 'Verificar autorização', exact: true }).click();
     await expect(

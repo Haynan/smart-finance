@@ -170,14 +170,14 @@ export function RuleEditor({
     }
   }
   return (
-    <section>
+    <section className="section-group stack">
       <h2>{initial ? 'Editar regra' : 'Nova regra local'}</h2>
       <p>
         Sugestões preservam sua decisão. Automação é opcional, somente para novos registros
         elegíveis; nenhum modo confirma pagamento.
       </p>
       {context?.description && (
-        <p className="break-all">
+        <p className="[overflow-wrap:anywhere]">
           Lançamento de origem: {context.description}. Refine o trecho de descrição e os critérios
           antes de salvar.
         </p>
@@ -188,6 +188,7 @@ export function RuleEditor({
         </p>
       )}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { PrivateLink as Link } from '@/components/private-link';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
@@ -26,8 +27,8 @@ export default async function Settings({
     redirect(auditHref(query, Math.max(1, Math.ceil(count / 5))));
   const shell = [...new URLSearchParams(query.shell)].filter(([name]) => name !== 'ocultar');
   return (
-    <section>
-      <h2>Histórico de alterações</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Histórico de alterações</h2>
       <nav aria-label="Seções de configuração" className="flex flex-wrap gap-4">
         <Link
           className="action-link"
@@ -79,7 +80,7 @@ export default async function Settings({
             <option value="asc">Mais antigas primeiro</option>
           </select>
         </label>
-        <button type="submit">Filtrar histórico</button>
+        <Button type="submit">Filtrar histórico</Button>
       </form>
       {error || count === null || data === null ? (
         <>

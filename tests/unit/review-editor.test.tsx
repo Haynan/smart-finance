@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ReviewEditor } from '@/app/app/lancamentos/review-editor';
 import { ReviewQueue } from '@/app/app/lancamentos/review-queue';
@@ -173,7 +173,11 @@ test('US-05-01: somente selecionados entram na prévia; cancelamento e conflito 
       query="periodo=2026-11&origem=CSV"
     />,
   );
-  fireEvent.click(screen.getByLabelText('Selecionar Mercado sintético'));
+  fireEvent.click(
+    within(screen.getByRole('table', { name: 'Lançamentos por data de caixa' })).getByLabelText(
+      'Selecionar Mercado sintético',
+    ),
+  );
   expect(screen.getByText('1 selecionado nesta página.')).toBeVisible();
   fireEvent.change(screen.getByLabelText('Tipo econômico da classificação'), {
     target: { value: 'INCOME' },

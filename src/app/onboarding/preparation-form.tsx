@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useForm, type FieldErrors } from 'react-hook-form';
@@ -75,7 +76,7 @@ export function PreparationForm({
   }
   const preview = onboardingFields.safeParse(summary);
   return (
-    <section>
+    <section className="section-group stack">
       <h2>Sua preparação</h2>
       <p>
         Salve cada etapa para retomar depois. Estes valores são rascunhos; não geram renda
@@ -93,6 +94,7 @@ export function PreparationForm({
       </h3>
       {message && <p role="alert">{message}</p>}
       <form
+        className="form-panel"
         method="post"
         noValidate
         onSubmit={(event) => {
@@ -171,7 +173,7 @@ export function PreparationForm({
             </>
           )}
           {step !== 'ready' && step !== 'integrations' && (
-            <button type="submit">{pending ? 'Salvando…' : 'Salvar e continuar'}</button>
+            <Button type="submit">{pending ? 'Salvando…' : 'Salvar e continuar'}</Button>
           )}
           {step === 'integrations' && (
             <FinancialConfirmation
@@ -196,9 +198,9 @@ export function PreparationForm({
             </FinancialConfirmation>
           )}
           {step !== 'profile' && (
-            <button type="button" onClick={() => setStep('profile')}>
+            <Button variant="outline" type="button" onClick={() => setStep('profile')}>
               Revisar desde o perfil
-            </button>
+            </Button>
           )}
         </fieldset>
       </form>

@@ -1,3 +1,4 @@
+import { FormPanel } from '@/components/form-panel';
 import { z } from 'zod';
 import { notFound, redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
@@ -60,8 +61,8 @@ export default async function FileImportSummary({
   const last = Math.max(1, Math.ceil(rows.count / 20));
   if (page > last) redirect(href(last));
   return (
-    <section>
-      <h2>Resumo da importação</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Resumo da importação</h2>
       <p>
         {catalog.accounts.find((account) => account.id === current.account_id)?.name ??
           'Conta indisponível'}{' '}
@@ -78,7 +79,7 @@ export default async function FileImportSummary({
         classificações próprias foram preservados.
       </p>
       {current.source_account_reference && (
-        <p className="break-all">
+        <p className="[overflow-wrap:anywhere]">
           Conta informada no arquivo: {current.source_account_reference} · moeda {current.currency}.
         </p>
       )}
@@ -87,7 +88,9 @@ export default async function FileImportSummary({
           Continuar com o mesmo arquivo
         </Link>
       )}
-      <UndoImportForm batchId={batchId} state={current.state} />
+      <FormPanel title="Gerenciar importação">
+        <UndoImportForm batchId={batchId} state={current.state} />
+      </FormPanel>
       <h3>Registros do arquivo</h3>
       <Link
         className="action-link"
@@ -102,6 +105,9 @@ export default async function FileImportSummary({
           {entries.data.map((entry) => (
             <li key={entry.id} data-testid={`file-row-${entry.ordinal}`}>
               <h4>{entry.data.description}</h4>
+              <p className="financial-value">
+                <MoneyValue cents={entry.canonical.cents} />
+              </p>
               <p>
                 Origem física preservada · versão {entry.origin_version}
                 {entry.origin_transaction_id !== entry.canonical_id
@@ -138,17 +144,17 @@ export default async function FileImportSummary({
                 }
                 .
               </p>
-              <MoneyValue cents={entry.canonical.cents} />
+
               {entry.canonical.cents === null && (
                 <p>Valor em reais pendente; sem conversão automática.</p>
               )}
               {entry.import_undone_at && (
                 <p>Importação desfeita; este histórico permanece guardado.</p>
               )}
-              <details>
+              <details className="disclosure">
                 <summary>Dados de origem do registro {entry.ordinal}</summary>
                 <p>Descrição no arquivo: {entry.data.description}.</p>
-                <p className="break-all">
+                <p className="[overflow-wrap:anywhere]">
                   Data original: {entry.data.sourceDateRaw}.{' '}
                   {entry.data.dateSemantic === 'INSTANT'
                     ? 'Horário convertido para Fortaleza.'
@@ -162,7 +168,9 @@ export default async function FileImportSummary({
                   />
                   .
                 </p>
-                {entry.external_id && <p className="break-all">FITID: {entry.external_id}.</p>}
+                {entry.external_id && (
+                  <p className="[overflow-wrap:anywhere]">FITID: {entry.external_id}.</p>
+                )}
               </details>
             </li>
           ))}

@@ -43,8 +43,8 @@ export default async function PurchaseDetail({
       ) as [string, string])
     : null;
   return (
-    <section>
-      <h2>Detalhe da compra</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Detalhe da compra</h2>
       {record.error ||
       !catalog ||
       !approved.success ||

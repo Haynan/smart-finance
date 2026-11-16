@@ -45,10 +45,11 @@ export function ReversalEditor({
   });
   const errors = form.formState.errors;
   return (
-    <section>
+    <section className="section-group stack">
       <h3>{provisional ? 'Cancelar relato provisório' : 'Reverter conciliação'}</h3>
       {hidden && <p>Mostre os valores para revisar a reversão.</p>}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}
@@ -141,7 +142,7 @@ export function ReversalEditor({
                   values: review.preview.provisionalDelta,
                 },
               ].map(({ label, values }) => (
-                <dl key={label} className="purchase-totals">
+                <dl key={label} className="purchase-totals summary-grid">
                   {values.map((cents, index) => (
                     <div key={index}>
                       <dt>

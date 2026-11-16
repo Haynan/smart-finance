@@ -37,20 +37,17 @@ export function AuditHistory({
   );
   return (
     <DataTable
-      key={returnHref}
       rows={rows}
       caption="Alterações registradas"
-      page={page}
-      total={total}
-      pageSize={5}
-      previousHref={previousHref}
-      nextHref={nextHref}
+      pagination={{ page, total, pageSize: 5, previousHref, nextHref }}
       columns={[
         {
           accessorKey: 'created_at',
           header: 'Quando (Fortaleza)',
           cell: ({ row }) => (
-            <time dateTime={row.original.created_at}>{when(row.original.created_at)}</time>
+            <time className="whitespace-nowrap" dateTime={row.original.created_at}>
+              {when(row.original.created_at)}
+            </time>
           ),
         },
         {
@@ -63,7 +60,11 @@ export function AuditHistory({
             </>
           ),
         },
-        { accessorKey: 'reason', header: 'Motivo' },
+        {
+          accessorKey: 'reason',
+          header: 'Motivo',
+          cell: ({ row }) => <p>{row.original.reason}</p>,
+        },
         { id: 'detail', header: 'Detalhe', cell: ({ row }) => detail(row.original) },
       ]}
       card={(row) => (

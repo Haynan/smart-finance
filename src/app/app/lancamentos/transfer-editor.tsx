@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useContext, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
@@ -346,7 +347,7 @@ export function TransferEditor({
     }
   }
   return (
-    <section>
+    <section className="section-group stack">
       <h3>{active ? 'Operação já identificada' : 'Identificar operação'}</h3>
       {active && <TransferSummary value={active} catalog={catalog} shell={query} />}
       {hidden && (
@@ -362,13 +363,13 @@ export function TransferEditor({
         </p>
       )}
       {previous && !hidden && (
-        <section aria-label="Dados atuais após recarregar">
+        <section className="section-group stack" aria-label="Dados atuais após recarregar">
           <h4>Dados atuais após recarregar</h4>
           <p>Confira a base atual. Finalidade, seleção e motivos digitados foram preservados.</p>
           {[source, selected]
             .filter((leg): leg is TransferLeg => !!leg)
             .map((leg) => (
-              <section key={leg.id}>
+              <section className="section-group stack" key={leg.id}>
                 <p>
                   Versão anterior {previous.find((item) => item.id === leg.id)?.version} · versão
                   atual {leg.version}
@@ -384,14 +385,14 @@ export function TransferEditor({
         </section>
       )}
       {conflict && !hidden && (
-        <button type="button" disabled={busy} onClick={reload}>
+        <Button variant="outline" type="button" disabled={busy} onClick={reload}>
           Recarregar dados mantendo edição
-        </button>
+        </Button>
       )}
       {error && !hidden && <p role="alert">{error}</p>}
       {!linked && (
         <div hidden={hidden} inert={hidden}>
-          <form noValidate onSubmit={(event) => event.preventDefault()}>
+          <form className="form-panel" noValidate onSubmit={(event) => event.preventDefault()}>
             <fieldset className="form-fields" disabled={disabled}>
               <label>
                 Finalidade da operação
@@ -461,7 +462,7 @@ export function TransferEditor({
                 </label>
               )}
               {selected && (
-                <section>
+                <section className="section-group stack">
                   <h4>Contraparte selecionada</h4>
                   <TransferLegSummary
                     leg={selected}
@@ -469,7 +470,8 @@ export function TransferEditor({
                     side={selected.direction === 'OUT' ? 'saída' : 'entrada'}
                     shell={query}
                   />
-                  <button
+                  <Button
+                    variant="outline"
                     type="button"
                     onClick={() => {
                       setSelected(null);
@@ -477,7 +479,7 @@ export function TransferEditor({
                     }}
                   >
                     Limpar seleção da contraparte
-                  </button>
+                  </Button>
                 </section>
               )}
               <label>
@@ -512,13 +514,14 @@ export function TransferEditor({
             </fieldset>
           </form>
           {!pending && (
-            <section>
+            <section className="section-group stack">
               <h4>Localizar contraparte manualmente</h4>
               <p>
                 Nenhum registro é selecionado automaticamente. A busca considera todos os meses,
                 salvo o filtro abaixo.
               </p>
               <form
+                className="form-panel"
                 aria-label="Buscar contraparte"
                 noValidate
                 onSubmit={(event) => {
@@ -559,7 +562,7 @@ export function TransferEditor({
                       onChange={(event) => setFilters({ ...filters, period: event.target.value })}
                     />
                   </label>
-                  <button type="submit">Buscar contraparte</button>
+                  <Button type="submit">Buscar contraparte</Button>
                 </fieldset>
               </form>
               {results && (
@@ -606,20 +609,22 @@ export function TransferEditor({
                     </ul>
                   )}
                   <nav aria-label="Páginas de contrapartes">
-                    <button
+                    <Button
+                      variant="outline"
                       type="button"
                       disabled={disabled || results.query.page <= 1}
                       onClick={() => search(results.query.page - 1)}
                     >
                       Página anterior de contrapartes
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="outline"
                       type="button"
                       disabled={disabled || results.query.page >= results.lastPage}
                       onClick={() => search(results.query.page + 1)}
                     >
                       Próxima página de contrapartes
-                    </button>
+                    </Button>
                   </nav>
                 </>
               )}
@@ -629,6 +634,7 @@ export function TransferEditor({
       )}
       {active && (
         <form
+          className="form-panel"
           hidden={hidden}
           inert={hidden}
           noValidate

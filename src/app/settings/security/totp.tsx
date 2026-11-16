@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -125,7 +126,7 @@ export function Mfa() {
   }
   if (loading) return <p role="status">Carregando segurança…</p>;
   return (
-    <section aria-labelledby="totp-title">
+    <section className="section-group stack" aria-labelledby="totp-title">
       <h2 id="totp-title">Autenticador TOTP</h2>
       {error && <p role="alert">{error}</p>}
       <p>
@@ -146,17 +147,23 @@ export function Mfa() {
             width={240}
             height={240}
           />
-          <button type="button" data-testid="totp-copy" onClick={copySecret} disabled={busy}>
+          <Button
+            variant="outline"
+            type="button"
+            data-testid="totp-copy"
+            onClick={copySecret}
+            disabled={busy}
+          >
             Copiar chave para cadastro manual
-          </button>
+          </Button>
           {copied && <p role="status">Chave copiada. Cole no seu autenticador.</p>}
-          <button type="button" onClick={cancel} disabled={busy}>
+          <Button variant="outline" type="button" onClick={cancel} disabled={busy}>
             Cancelar cadastro
-          </button>
+          </Button>
         </>
       )}
       {(enrollment || factors.length > 0) && (
-        <form onSubmit={verify}>
+        <form className="form-panel" onSubmit={verify}>
           {!enrollment && (
             <>
               <label htmlFor="factor">Autenticador</label>
@@ -180,21 +187,21 @@ export function Mfa() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
-          <button disabled={busy}>Confirmar segundo fator</button>
+          <Button disabled={busy}>Confirmar segundo fator</Button>
         </form>
       )}
       {!enrollment && (factors.length === 0 || aal2) && (
-        <button disabled={busy} onClick={enroll}>
+        <Button disabled={busy} onClick={enroll}>
           {factors.length ? 'Cadastrar substituto' : 'Cadastrar autenticador'}
-        </button>
+        </Button>
       )}
       {aal2 && factors.length > 1 && (
         <>
           <p>Remova o autenticador antigo somente depois de confirmar o substituto.</p>
           {factors.map((f) => (
-            <button disabled={busy} key={f.id} onClick={() => remove(f.id)}>
+            <Button disabled={busy} key={f.id} onClick={() => remove(f.id)}>
               Remover {f.friendly_name ?? 'autenticador'}
-            </button>
+            </Button>
           ))}
         </>
       )}

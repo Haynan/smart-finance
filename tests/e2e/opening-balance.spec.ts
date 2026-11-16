@@ -1,6 +1,17 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { privateSession, clearFixtureMfa } from './local-auth';
 import { formatBRL } from '../../src/domain/money/format';
+
+async function revealOpeningBalance(page: Page, heading: string) {
+  const title = page.getByRole('heading', { name: heading, exact: true, includeHidden: true });
+  await expect(title).toBeAttached();
+  const summary = page.locator('summary').filter({ hasText: /^Saldo inicial e decisões/ });
+  await expect(summary).toBeVisible();
+  const panel = summary.locator('..');
+  if ((await panel.getAttribute('open')) === null) await summary.click();
+  await expect(panel).toHaveAttribute('open', '');
+  await expect(title).toBeVisible();
+}
 
 test('US-03-05: proposta concorrente e aceite bilateral não duplicam saldo inicial', async ({
   context,
@@ -142,7 +153,7 @@ test('US-03-05: interface propõe, outro integrante aceita e reversão preserva 
         .single()
     ).data!.confirmed;
     await page.goto('/app/acerto?periodo=2045-04&perspectiva=b');
-    await expect(page.getByRole('heading', { name: 'Saldo inicial não definido' })).toBeVisible();
+    await revealOpeningBalance(page, 'Saldo inicial não definido');
     await page.getByLabel('Valor do saldo inicial').fill('0,00');
     await page.getByLabel('Quem tem a receber').selectOption('none');
     await page.getByLabel('Data do saldo inicial').fill('01/04/2045');
@@ -201,6 +212,7 @@ test('US-03-05: interface propõe, outro integrante aceita e reversão preserva 
     ).toBe(before);
     const pageA = await other.newPage();
     await pageA.goto('http://127.0.0.1:3000/app/acerto?periodo=2045-04&perspectiva=b');
+    await revealOpeningBalance(pageA, 'Saldo inicial aguardando aceite');
     await pageA.getByLabel('Motivo do aceite').fill('Aceitar saldo sintético proposto por B');
     await pageA.getByRole('button', { name: 'Revisar aceite do saldo inicial' }).click();
     await expect(pageA.getByRole('dialog')).toContainText('Saldo inicial confirmado');
@@ -216,6 +228,7 @@ test('US-03-05: interface propõe, outro integrante aceita e reversão preserva 
         .locator('dd'),
     ).toHaveText(formatBRL(BigInt(before) + 43000n));
     await page.reload();
+    await revealOpeningBalance(page, 'Saldo inicial confirmado');
     const summary = page.getByTestId('opening-summary').filter({ visible: true });
     await expect(summary).toContainText(/R\$\s430,00/);
     await page.getByRole('button', { name: 'Ocultar valores' }).click();

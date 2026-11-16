@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import TransactionDetail from '@/app/app/lancamentos/[transactionId]/page';
 import { approvePurchase } from '@/domain/money/responsibility';
 import { reviewTransaction } from '@/server/transaction-review';
 import { reviewRow, reviewId, reviewOtherId } from '../fixtures/transaction-review';
-const mocks = vi.hoisted(() => ({ source: 'MANUAL', shadow: false, identityUnavailable: false }));
+const mocks = vi.hoisted(() => ({
+  source: 'MANUAL',
+  shadow: false,
+  identityUnavailable: false,
+  cents: '10000' as string | null,
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -96,7 +101,7 @@ function raw() {
     ...reviewRow,
     source: mocks.source,
     description: 'Movimento sintético',
-    cents: '10000',
+    cents: mocks.cents,
     needs_review: false,
     economic_type: 'EXPENSE',
     review_state: 'CONFIRMED',
@@ -132,6 +137,7 @@ beforeEach(() => {
   mocks.source = 'MANUAL';
   mocks.shadow = false;
   mocks.identityUnavailable = false;
+  mocks.cents = '10000';
 });
 afterEach(cleanup);
 async function page() {
@@ -152,16 +158,41 @@ test('US-05-04: manual classificado sem pagador relatado oferece contribuições
   for (const label of screen.getAllByText('Pagador relatado'))
     expect(label.nextElementSibling).toHaveTextContent('Não informado');
 });
-test.each(['CSV', 'OFX', 'PLUGGY'])(
+test.each([
+  ['CSV', 'Arquivo CSV'],
+  ['OFX', 'Arquivo OFX'],
+  ['PLUGGY', 'Conexão bancária'],
+])(
   'US-05-04: origem %s preserva dados sem oferecer pagamento manual impossível',
-  async (source) => {
+  async (source, sourceLabel) => {
     mocks.source = source;
     await page();
     expect(
       screen.queryByRole('button', { name: 'Editar pagamento sintético' }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Detalhe do movimento' })).toBeVisible();
-    expect(screen.getByText('Original preservado')).toBeVisible();
+    const toggle = screen.getByText('Conferir dados originais do lançamento', {
+      selector: 'summary',
+    });
+    const panel = toggle.closest('details')!;
+    expect(toggle).toBeVisible();
+    expect(panel).not.toHaveAttribute('open');
+    expect(within(panel).getByText('Original preservado')).not.toBeVisible();
+    fireEvent.click(toggle);
+    expect(panel).toHaveAttribute('open');
+    expect(within(panel).getByRole('heading', { name: 'Original preservado' })).toBeVisible();
+    const origin = within(panel).getByText('Origem').nextElementSibling;
+    const date = within(panel).getByText('Data recebida na origem').nextElementSibling;
+    const amount = within(panel).getByText('Valor original').nextElementSibling;
+    expect(origin).toBeVisible();
+    expect(origin).toHaveTextContent(sourceLabel);
+    expect(date).toBeVisible();
+    expect(date).toHaveTextContent(reviewRow.source_date_raw);
+    expect(amount).toBeVisible();
+    expect(amount).toHaveTextContent('BRL -100,01');
+    expect(
+      screen.queryByRole('button', { name: 'Editar pagamento sintético', hidden: true }),
+    ).not.toBeInTheDocument();
   },
 );
 test('US-05-04: origem shadow abre leitura física sem classificar, pagar, criar regra ou vincular', async () => {
@@ -195,4 +226,33 @@ test('US-05-04: falha na identidade mantém original legível e fecha controles 
   expect(
     screen.queryByRole('button', { name: 'Editar pagamento sintético' }),
   ).not.toBeInTheDocument();
+});
+
+test('US-05-05: valor em BRL disponível mantém atalho e editor de classificação', async () => {
+  await page();
+  expect(screen.getByRole('link', { name: 'Revisar classificação' })).toHaveAttribute(
+    'href',
+    '#movement-review',
+  );
+  expect(screen.getByRole('complementary', { name: 'Revisão do movimento' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Editar classificação sintética' })).toBeVisible();
+});
+
+test('US-05-05: BRL indisponível mantém aviso e operação, sem atalho de classificação sem destino', async () => {
+  mocks.source = 'PLUGGY';
+  mocks.cents = null;
+  await page();
+  expect(screen.queryByRole('link', { name: 'Revisar classificação' })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('complementary', { name: 'Revisão do movimento' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Editar classificação sintética' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(
+      'Conversão em BRL pendente. Valor não disponível para classificação financeira.',
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Conferir operação e contraparte' })).toBeVisible();
 });

@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     lang: 'pt-BR',
-    background_color: '#f8fafc',
+    background_color: '#f6f7fb',
     theme_color: '#1d4ed8',
     icons: [192, 512].map((size) => ({
       src: `/icons/finance-v1-${size}.png`,

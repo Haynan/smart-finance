@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useContext, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-form';
@@ -72,6 +73,7 @@ export function PurchaseEditor({
         </p>
       )}
       <form
+        className="form-panel"
         method="post"
         noValidate
         onSubmit={(event) => event.preventDefault()}
@@ -207,20 +209,21 @@ export function PurchaseEditor({
                     );
                   })}
                 {fields.length > 1 && (
-                  <button type="button" onClick={() => remove(index)}>
+                  <Button variant="outline" type="button" onClick={() => remove(index)}>
                     Remover componente {index + 1}
-                  </button>
+                  </Button>
                 )}
               </fieldset>
             );
           })}
-          <button
+          <Button
+            variant="outline"
             type="button"
             onClick={() => append({ ...blankComponent })}
             disabled={fields.length >= 100}
           >
             Adicionar componente
-          </button>
+          </Button>
           <div className="field">
             <label htmlFor="purchase-reason">Motivo do registro</label>
             <input

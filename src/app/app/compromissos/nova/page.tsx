@@ -27,8 +27,8 @@ export default async function NewPurchase({
     .eq('active', true)
     .order('member_order');
   return (
-    <section>
-      <h2>Nova compra</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Nova compra</h2>
       {!period.success ? (
         <p role="alert">Competência inválida. Use o campo Período no formato MM/aaaa.</p>
       ) : people.error || people.data?.length !== 2 ? (

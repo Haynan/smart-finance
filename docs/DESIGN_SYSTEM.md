@@ -1,6 +1,6 @@
 # Design system — Finanças do Casal
 
-Estado: pesquisa e direção aprovadas pelo principal; **US-05-05 em implementação**, após concluir US-05-01–04 no commit `8277fcb`. Origem: pedido explícito do proprietário durante a Sprint 05 em 10/11/2026. Este contrato complementa o PRD; os tokens finais de §6 serão atualizados quando implementados e validados. A revisão independente final de toda a sprint permanece pendente.
+Estado: **US-05-05 implementada e validada localmente em 16/11/2026**, após US-05-01–04 (`8277fcb`). `pnpm verify` 4214 aprovado e QA final 57826 com 66 combinações de tela/largura e 13 conjuntos financeiros inalterados. Origem: pedido explícito do proprietário durante a Sprint 05 em 10/11/2026. Este contrato complementa o PRD e seus tokens finais em §6. Revisão independente final de toda a sprint ainda pendente neste candidato.
 
 ## Direção
 
@@ -43,9 +43,9 @@ O baseline final da US-05-04 foi registrado pelo principal fora da limpeza de co
 
 Implementação dividida sem escritores concorrentes: componentes compartilhados/tokens/shell; coleções e filtros; detalhes/formulários/resumos/acesso/offline. O principal mantém documentos, revisão integrada, banco e QA. Dados, ações financeiras, versões e cálculos não mudam por conveniência visual. Problemas concretos de apresentação, como data ISO sem rótulo de origem na lista de fontes associadas, usam os formatadores existentes.
 
-## Tokens propostos
+## Tokens da implementação em revisão
 
-Valores próprios do produto, sujeitos à conferência final no componente real. Manter aliases dos tokens já usados quando isso evitar migração desnecessária; não criar tokens sem consumidor.
+Valores próprios do produto, aplicados em `src/app/globals.css` e sujeitos à conferência integrada no componente real. Os aliases existentes foram mantidos; novos tokens têm consumidores atuais. §6 do PRD acompanha esta direção. A alteração documental não representa aceite antecipado do QA.
 
 | Função            | Valor                                                |
 | ----------------- | ---------------------------------------------------- |
@@ -81,6 +81,8 @@ Toolbar única com busca, filtros principais e ação contextual. Filtros secund
 
 Seleção mostra quantidade e “somente nesta página”, permite limpar e abre a classificação. Não levar seleção invisível para outra página. Barra fixa, se necessária, reserva espaço e fica acima da navegação mobile; foco e última linha nunca podem ser encobertos.
 
+Metadados preservam palavras e datas inteiras; descrições extensas continuam quebráveis, sem dominar todas as colunas. Texto auxiliar, inclusive `small`, mantém pelo menos 14 px. Histórico de alterações é consulta somente leitura, sem seleção sem ação; mantém filtros, reversões, paginação e retorno ao mesmo contexto. Motivos longos quebram dentro da célula e o instante de auditoria permanece inteiro.
+
 ### Detalhe financeiro
 
 Primeiro: descrição, valor BRL completo, data, conta, estados separados e ação principal. Pendências bloqueantes ficam visíveis. Depois: edição e composição, vínculos e pagamentos; origem bruta e histórico podem usar divulgação progressiva. No desktop, composição em colunas quando houver espaço; no mobile, ordem de leitura única e coerente. Histórico e original permanecem disponíveis; não desmontar rascunhos ao recolher grupos.
@@ -101,16 +103,34 @@ Aplicar os mesmos padrões em home, lançamentos, compromissos, contas/categoria
 
 O fallback público `offline-v1.html` também precisa de apresentação coerente, independente de dados privados e recursos remotos. Ao alterar esse artefato, atualizar a versão do cache público do service worker para que uma instalação existente receba o visual novo; manter allowlist restrita a artefatos públicos e todas as provas de logout/offline. Não armazenar CSS/HTML privado nem dados financeiros para conseguir consistência visual.
 
-## Implementação e aceite — pendentes
+## Implementação e aceite
+
+### Catálogo e alcance da entrega em validação
+
+| Contexto            | Componentes e consumidores                                                                      | Contrato preservado                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Estrutura           | `AppShell`; `.surface`, `.stack`, `.section-group`, `.page-title`, `.detail-layout`             | Cabeçalho compacto, cinco destinos mobile com nomes canônicos e14px; privacidade e controles de contexto disponíveis                        |
+| Coleções            | `DataTable`, sete adapters `*-collection.tsx`, fila de lançamentos e `AuditHistory`             | Tabela/cards equivalentes; seleção controlada elegível da página; paginação contextual opcional; consultas sem seleção fictícia             |
+| Consulta e filtros  | `ReviewFilters`, toolbars e disclosures de ações secundárias                                    | Busca/revisão visíveis; filtros GET e URL completos; seleção não atravessa páginas; rascunhos de lote montados                              |
+| Dinheiro            | `MoneyValue`, `MoneyField`, `.financial-value`, summaries financeiros existentes                | Centavos strings/bigint; desconhecido distinto de zero; valor longo integral e privacidade sem sinalizar seu comprimento                    |
+| Formulários         | Editores RHF existentes, `FormPanel` nos grupos recolhíveis                                     | Uma instância persistente; erro assíncrono revela o contexto; invalid/submit revela antes do foco; não sequestrar foco de outro formulário  |
+| Confirmação         | Radix `Dialog`, `FinancialConfirmation`, summaries de classificação/vínculo/mesclagem/pagamento | Efeito primeiro, origem/memória acessíveis; foco no título, X reservado, Tab/Escape/retorno; Cancelar→Confirmar na mesma ordem visual e DOM |
+| Detalhe e histórico | Movimento/vínculo/duplicado, compra, pagamento, regra, lote, conexão e evento                   | Valor/estado/ação antes de dados brutos; original, base aprovada e links históricos completos por expansão; datas de consulta em português  |
+| Acesso e preparação | Home pública, login, onboarding, segurança/MFA e rendas                                         | Hierarquia e controles comuns, sem alterar autorização, segredos, política de compartilhamento ou dados confirmados                         |
+| Estados e PWA       | `CollectionState`, loading/error, `PwaRuntime`, `offline-v1.html`, manifest e service worker    | Vazio/erro/ausência distintos; cache público versionado v2 e allowlist restrita aos mesmos três artefatos públicos                          |
+
+As coleções de contas/categorias, compromissos, acerto/pagamentos, regras, importações, conexões e duplicados usam os adapters locais e o mesmo DataTable. Home apresenta atalhos para tarefas existentes. Conciliação e relatórios ainda futuros continuam identificados como preparação, sem dados ou gráficos fictícios. A frente visual preserva contratos, cálculos e dependências. O gate integrado revelou uma consulta lenta de contraparte da US-05-04; sua correção pontual no helper SQL, com RED/GREEN sobre massa retida e sem mudar as regras financeiras, está registrada separadamente em `VALIDACAO.md`.
+
+### Checklist de aceite
 
 - [x] Pesquisa primária e inspeção visual de referências/candidato atual.
 - [x] Direção revisada pelo principal; tokens de contraste ajustados com cálculo próprio.
-- [ ] Atualizar tokens e §6 do PRD com a direção final implementada.
-- [ ] Reproduzir desvios por provas adequadas e implementar componentes compartilhados, sem apenas acrescentar overrides globais.
-- [ ] Aplicar a gramática às telas existentes e registrar o alcance por rota/componente.
-- [ ] Executar `pnpm verify` sem reduzir cenários, limites ou thresholds.
-- [ ] Revisar visualmente desktop/mobile, teclado, foco, rascunhos, conflitos, privacidade, estados e ausência de overflow.
-- [ ] Conferir integridade dos dados durante QA e fechar a US-05-05 antes da PR final.
+- [x] Atualizar tokens e §6 do PRD com a direção final implementada.
+- [x] Reproduzir desvios por provas adequadas e implementar componentes compartilhados, sem apenas acrescentar overrides globais.
+- [x] Aplicar a gramática às telas existentes e registrar o alcance por rota/componente.
+- [x] Executar `pnpm verify` sem reduzir cenários, limites ou thresholds.
+- [x] Revisar visualmente desktop/mobile, teclado, foco, rascunhos, conflitos, privacidade, estados e ausência de overflow.
+- [x] Conferir integridade dos dados durante QA e fechar a US-05-05 antes da PR final.
 - [ ] Após implementar e validar o visual, obter revisão independente de subagente somente leitura de todos os itens da Sprint 05, corrigindo achados até `APPROVED`, conforme pedido adicional do proprietário em 10/11/2026.
 
 Verificação principal em Chromium, 360×800 e 1440×900. Sem leitor de tela, certificação formal ou intervenção manual de rotina. Imagens finais usam somente dados sintéticos. Aprovação visual não autoriza GS, dados pessoais, produção, alteração de planos ou contratação.

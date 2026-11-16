@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useContext, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
@@ -327,9 +328,9 @@ export function DuplicateEditor({
         </p>
       )}
       {conflict && !hidden && (
-        <button type="button" disabled={busy} onClick={reload}>
+        <Button variant="outline" type="button" disabled={busy} onClick={reload}>
           Recarregar dados mantendo decisão
-        </button>
+        </Button>
       )}
       {error && !hidden && <p role="alert">{error}</p>}
       {blocked && !hidden && (
@@ -337,6 +338,7 @@ export function DuplicateEditor({
       )}
       {candidate.effectiveState !== 'MERGED' ? (
         <form
+          className="form-panel"
           noValidate
           hidden={hidden}
           inert={hidden}
@@ -431,7 +433,7 @@ export function DuplicateEditor({
         </p>
       )}
       {merge && (
-        <details>
+        <details className="disclosure">
           <summary>Memória aprovada da mesclagem</summary>
           <p>
             {merge.state === 'ACTIVE'
@@ -445,6 +447,7 @@ export function DuplicateEditor({
       )}
       {merge?.state === 'ACTIVE' && (
         <form
+          className="form-panel"
           noValidate
           hidden={hidden}
           inert={hidden}

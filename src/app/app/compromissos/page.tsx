@@ -1,9 +1,9 @@
+import { PurchaseCollection } from './purchase-collection';
 import { PrivateLink as Link } from '@/components/private-link';
 import { redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
 import { incomePeriod } from '@/domain/money/income';
-import { formatCivil, formatPeriod } from '@/domain/dates/civil';
-import { MoneyValue } from '@/components/financial-fields';
+import { formatPeriod } from '@/domain/dates/civil';
 import { CollectionState } from '@/components/collection-state';
 import { shellQuery } from '@/domain/navigation';
 
@@ -49,8 +49,10 @@ export default async function Purchases({
   const last = Math.max(1, Math.ceil((records.count ?? 0) / 20));
   if (!records.error && records.count !== null && page > last) redirect(href(last));
   return (
-    <section>
-      <h2>Compras por competência</h2>
+    <section className="stack">
+      <header className="page-title">
+        <h2>Compras por competência</h2>
+      </header>
       <p>{formatPeriod(raw)} · Registrar responsabilidade não confirma pagamento.</p>
       <Link className="action-link" href={`/app/compromissos/nova?${filters}`}>
         Nova compra
@@ -61,36 +63,17 @@ export default async function Purchases({
         <CollectionState state="empty" />
       ) : (
         <>
-          <ul className="purchase-list">
-            {records.data.map((record) => (
-              <li key={record.id}>
-                <h3>{record.description}</h3>
-                <p>Vencimento {formatCivil(record.due_date)}</p>
-                <MoneyValue cents={record.total} />
-                <Link
-                  className="action-link"
-                  href={`/app/compromissos/${record.id}?${filters}&pagina=${page}`}
-                >
-                  Ver compra<span className="sr-only">: {record.description}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <nav aria-label="Paginação das compras">
-            <p>
-              Página {page} de {last} · {records.count} registros
-            </p>
-            {page > 1 && (
-              <Link className="action-link" href={href(page - 1)}>
-                Página anterior
-              </Link>
-            )}
-            {page < last && (
-              <Link className="action-link" href={href(page + 1)}>
-                Próxima página
-              </Link>
-            )}
-          </nav>
+          <PurchaseCollection
+            rows={records.data}
+            query={`${filters}&pagina=${page}`}
+            pagination={{
+              page,
+              total: records.count,
+              pageSize: 20,
+              previousHref: page > 1 ? href(page - 1) : null,
+              nextHref: page < last ? href(page + 1) : null,
+            }}
+          />
         </>
       )}
     </section>

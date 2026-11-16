@@ -1,3 +1,4 @@
+import { FormPanel } from '@/components/form-panel';
 import { z } from 'zod';
 import { notFound, redirect } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
@@ -137,8 +138,8 @@ export default async function ImportedHistory({
     aliases.data.some((ref) => !catalog.accounts.some((account) => account.id === ref.account_id))
   )
     return (
-      <section>
-        <h2>Histórico da conexão</h2>
+      <section className="section-group stack">
+        <h2 className="page-title">Histórico da conexão</h2>
         <CollectionState state="error" />
         <Link className="action-link" href={href(page, billsPage)}>
           Tentar novamente
@@ -159,8 +160,8 @@ export default async function ImportedHistory({
   const coincidences = z.array(duplicateCandidateSchema).safeParse(candidates.data);
   if (candidates.error || candidates.count === null || !coincidences.success)
     return (
-      <section>
-        <h2>Histórico da conexão</h2>
+      <section className="section-group stack">
+        <h2 className="page-title">Histórico da conexão</h2>
         <CollectionState state="error" />
         <Link className="action-link" href={href(page, billsPage)}>
           Tentar novamente
@@ -195,8 +196,8 @@ export default async function ImportedHistory({
     (!owner.data.consent_expires_at || Date.parse(owner.data.consent_expires_at) > now.getTime()) &&
     !['LOGIN_ERROR', 'WAITING_USER_INPUT'].includes(owner.data.provider_status);
   return (
-    <section>
-      <h2>Histórico da conexão</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Histórico da conexão</h2>
       <p>
         {owner.data.connector_name ?? 'Integração sem nome informado'} ·{' '}
         {connectionModeLabels[owner.data.mode]} · espaço {owner.data.slot}.
@@ -206,50 +207,51 @@ export default async function ImportedHistory({
         registros anteriores. Importação não classifica compras nem concilia pagamentos.
       </p>
       <ConnectionStatus connection={owner.data} now={now.getTime()} />
-      {owner.data.owner_id === membership.member_id &&
-        owner.data.mode === env.PLUGGY_MODE &&
-        owner.data.status !== 'ARCHIVED' && (
-          <ConnectionStateForm
-            connectionId={connectionId}
-            version={owner.data.version}
-            status={owner.data.status}
-            configured={configured}
-          />
-        )}
-      {owner.data.owner_id === membership.member_id &&
-        canRead &&
-        owner.data.mode === env.PLUGGY_MODE &&
-        configured && (
-          <ImportForm
-            connectionId={connectionId}
-            version={owner.data.version}
-            accounts={aliases.data
-              .filter((ref) => ref.valid_until === null)
-              .map((ref) => ({
-                id: ref.id,
-                name: accountName(ref.account_id),
-                type: catalog.accounts.find((account) => account.id === ref.account_id)!.type,
-              }))}
-            from={from}
-            to={today}
-          />
-        )}
-      {owner.data.mode === env.PLUGGY_MODE &&
-        owner.data.status !== 'ARCHIVED' &&
-        (!jobs.error && syncJobs.success ? (
-          <SyncControls
-            connectionId={connectionId}
-            version={owner.data.version}
-            canRequest={owner.data.owner_id === membership.member_id && configured && canRead}
-            canResume={owner.data.owner_id === membership.member_id && configured && canRead}
-            jobs={syncJobs.data}
-          />
-        ) : (
-          <p role="alert">
-            Não foi possível consultar a situação da sincronização. Seu histórico permanece
-            disponível.
-          </p>
-        ))}
+      {owner.data.mode === env.PLUGGY_MODE && owner.data.status !== 'ARCHIVED' && (
+        <FormPanel title="Sincronização e gestão da conexão">
+          {owner.data.owner_id === membership.member_id && owner.data.mode === env.PLUGGY_MODE && (
+            <ConnectionStateForm
+              connectionId={connectionId}
+              version={owner.data.version}
+              status={owner.data.status}
+              configured={configured}
+            />
+          )}
+          {owner.data.owner_id === membership.member_id &&
+            canRead &&
+            owner.data.mode === env.PLUGGY_MODE &&
+            configured && (
+              <ImportForm
+                connectionId={connectionId}
+                version={owner.data.version}
+                accounts={aliases.data
+                  .filter((ref) => ref.valid_until === null)
+                  .map((ref) => ({
+                    id: ref.id,
+                    name: accountName(ref.account_id),
+                    type: catalog.accounts.find((account) => account.id === ref.account_id)!.type,
+                  }))}
+                from={from}
+                to={today}
+              />
+            )}
+          {owner.data.mode === env.PLUGGY_MODE &&
+            (!jobs.error && syncJobs.success ? (
+              <SyncControls
+                connectionId={connectionId}
+                version={owner.data.version}
+                canRequest={owner.data.owner_id === membership.member_id && configured && canRead}
+                canResume={owner.data.owner_id === membership.member_id && configured && canRead}
+                jobs={syncJobs.data}
+              />
+            ) : (
+              <p role="alert">
+                Não foi possível consultar a situação da sincronização. Seu histórico permanece
+                disponível.
+              </p>
+            ))}
+        </FormPanel>
+      )}
       <h3>Movimentações importadas</h3>
       {entries.data.length === 0 ? (
         <CollectionState state="empty" />
@@ -258,6 +260,9 @@ export default async function ImportedHistory({
           {entries.data.map((entry) => (
             <li key={entry.transaction_id}>
               <h4>{entry.description}</h4>
+              <p className="financial-value">
+                <MoneyValue cents={entry.cents} />
+              </p>
               <p>
                 Origem física preservada · versão {entry.origin_version}
                 {entry.origin_transaction_id !== entry.canonical_id
@@ -288,20 +293,20 @@ export default async function ImportedHistory({
                   : 'Registrado pela integração'}{' '}
                 · Pagamento ainda não conciliado.
               </p>
-              <MoneyValue cents={entry.cents} />
+
               {entry.cents === null && <p>Valor em reais pendente; sem conversão automática.</p>}
               {entry.needs_review && (
                 <p role="status">
                   Dados da origem precisam de revisão; o registro anterior foi preservado.
                 </p>
               )}
-              <details>
+              <details className="disclosure">
                 <summary>Dados de origem</summary>
                 <p>
                   Valor original:{' '}
                   <MoneyValue cents={entry.original_cents} currency={entry.original_currency} />.
                 </p>
-                <p className="break-all">
+                <p className="[overflow-wrap:anywhere]">
                   Data original: {entry.source_date_raw}.{' '}
                   {entry.date_semantic === 'INSTANT'
                     ? 'Horário convertido para Fortaleza.'
@@ -389,7 +394,7 @@ export default async function ImportedHistory({
                     : 'Mesma referência informada pelo banco.'}
               </p>
               {candidate.matched_value !== null && (
-                <p className="break-all">Referência: {candidate.matched_value}.</p>
+                <p className="[overflow-wrap:anywhere]">Referência: {candidate.matched_value}.</p>
               )}
               <ol className="purchase-components">
                 {[candidate.first_record, candidate.second_record].map((record) => (

@@ -38,8 +38,10 @@ export default async function NewFileImport({
     .filter((account) => account.type !== 'CASH')
     .map(({ id, name, type, version }) => ({ id, name, type, version }));
   return (
-    <section>
-      <h2>{resume ? 'Continuar importação do extrato' : 'Importar extrato sintético'}</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">
+        {resume ? 'Continuar importação do extrato' : 'Importar extrato sintético'}
+      </h2>
       {accounts.length === 0 ? (
         <p>Cadastre uma conta bancária ou cartão antes de importar um extrato.</p>
       ) : (

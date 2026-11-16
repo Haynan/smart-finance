@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -80,14 +81,14 @@ export function HouseholdForm({
   }
   if (state?.ok)
     return (
-      <section>
+      <section className="section-group stack">
         <h2>{undone ? 'Alteração desfeita' : 'Nome atualizado'}</h2>
         <p>{state.data.name}</p>
         {undoError && <p role="alert">{undoError}</p>}
         {!undone && (
-          <button type="button" disabled={pending} onClick={undo}>
+          <Button variant="outline" type="button" disabled={pending} onClick={undo}>
             {pending ? 'Desfazendo…' : 'Desfazer alteração'}
-          </button>
+          </Button>
         )}
         <p>
           Alteração registrada no histórico.{' '}
@@ -96,9 +97,10 @@ export function HouseholdForm({
       </section>
     );
   return (
-    <section>
+    <section className="section-group stack">
       <h2>Nome da família</h2>
       <form
+        className="form-panel"
         onSubmit={(event) => {
           void handleSubmit(submit)(event);
         }}
@@ -139,7 +141,7 @@ export function HouseholdForm({
               {errors.reason.message}
             </p>
           )}
-          <button disabled={pending}>{pending ? 'Salvando…' : 'Salvar nome'}</button>
+          <Button disabled={pending}>{pending ? 'Salvando…' : 'Salvar nome'}</Button>
         </fieldset>
       </form>
     </section>

@@ -16,14 +16,14 @@ export function ImportPreview({
 }) {
   const last = Math.max(1, Math.ceil(preview.rows.length / 20));
   return (
-    <section aria-label="Prévia do extrato">
+    <section className="section-group stack" aria-label="Prévia do extrato">
       <h3>Confira o extrato antes de importar</h3>
       <p>
         {preview.manifest.format} · {preview.manifest.totalRows} registros · moeda{' '}
         {preview.manifest.currency}.
       </p>
       {preview.manifest.sourceAccountReference && (
-        <p className="break-all">
+        <p className="[overflow-wrap:anywhere]">
           Conta informada no arquivo: {preview.manifest.sourceAccountReference}.
         </p>
       )}
@@ -45,25 +45,30 @@ export function ImportPreview({
         {preview.rows.slice((page - 1) * 20, page * 20).map((row) => (
           <li key={row.ordinal} data-testid={`preview-row-${row.ordinal}`}>
             <h4>{row.description}</h4>
+            <p className="financial-value">
+              <MoneyValue cents={row.cents} />
+            </p>
             <p>
               Registro {row.ordinal} · {formatCivil(row.civilDate)} ·{' '}
               {row.direction === 'OUT' ? 'Saída' : 'Entrada'}.
             </p>
-            <MoneyValue cents={row.cents} />
+
             {row.cents === null && <p>Valor em reais pendente; sem conversão automática.</p>}
-            <details>
+            <details className="disclosure">
               <summary>Dados de origem do registro {row.ordinal}</summary>
               <p>
                 Valor original:{' '}
                 <MoneyValue cents={row.originalCents} currency={row.originalCurrency} />.
               </p>
-              <p className="break-all">
+              <p className="[overflow-wrap:anywhere]">
                 Data original: {row.sourceDateRaw}.{' '}
                 {row.dateSemantic === 'INSTANT'
                   ? 'Horário convertido para Fortaleza.'
                   : 'Data civil preservada.'}
               </p>
-              {row.externalId && <p className="break-all">FITID: {row.externalId}.</p>}
+              {row.externalId && (
+                <p className="[overflow-wrap:anywhere]">FITID: {row.externalId}.</p>
+              )}
             </details>
             {preview.candidates
               .filter((candidate) => candidate.ordinal === row.ordinal)

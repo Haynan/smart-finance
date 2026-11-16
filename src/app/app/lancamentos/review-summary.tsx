@@ -15,6 +15,64 @@ import { economicLabels } from '@/components/manual-summary';
 import { formatBRL } from '@/domain/money/format';
 import { formatCivil } from '@/domain/dates/civil';
 import { sourceLabels, reviewLabels, responsibilityNames } from './review-labels';
+export function ReviewHeadline({
+  row,
+  catalog,
+}: {
+  row: ReviewTransaction;
+  catalog: ManualCatalog;
+}) {
+  return (
+    <header className="surface stack">
+      <h3 className="[overflow-wrap:anywhere]">{row.description}</h3>
+      <p className="financial-value">
+        <MoneyValue cents={row.cents} />
+      </p>
+      <p>
+        {formatCivil(row.date)} · {row.accountName} · {sourceLabels[row.source]}
+      </p>
+      <ul className="status-list" aria-label="Situações independentes do movimento">
+        <li className="status">Banco: {row.status === 'POSTED' ? 'Processado' : 'Pendente'}</li>
+        <li className="status">Revisão: {reviewLabels[row.reviewState]}</li>
+        <li className="status">{economicLabels[row.economicType]}</li>
+      </ul>
+      <dl className="summary-grid">
+        <div>
+          <dt>Categoria</dt>
+          <dd>
+            {catalog.categories.find((category) => category.id === row.categoryId)?.name ??
+              'Sem categoria / revisar'}
+          </dd>
+        </div>
+        <div>
+          <dt>Responsável operacional</dt>
+          <dd>
+            {catalog.members.find((member) => member.id === row.operatorId)?.name ??
+              'Não informado'}
+          </dd>
+        </div>
+      </dl>
+      <p>Responsabilidade financeira: {responsibilityNames[row.responsibility]}.</p>
+      <p>Classificação e processamento bancário não confirmam pagamento.</p>
+      {row.needsReview && (
+        <p className="status" data-tone="warning" role="status">
+          Há pendências na origem ou na identidade. Confira os originais e as coincidências antes de
+          decidir.
+        </p>
+      )}
+      {row.cents === null && (
+        <p className="status" data-tone="warning" role="status">
+          Conversão em BRL pendente. Valor não disponível para classificação financeira.
+        </p>
+      )}
+      {row.importUndoneAt && (
+        <p className="status" data-tone="warning" role="status">
+          Importação desfeita. Esta origem permanece no histórico, sem novas classificações.
+        </p>
+      )}
+    </header>
+  );
+}
 export function ReviewOriginal({
   row,
   heading = row.description,
@@ -26,7 +84,7 @@ export function ReviewOriginal({
 }) {
   const hidden = useContext(HiddenValues);
   return (
-    <section className="purchase-summary">
+    <section className="purchase-summary section-group stack">
       <h3>{heading}</h3>
       <h4>Original preservado</h4>
       <dl>
@@ -130,7 +188,7 @@ export function ReviewAudit({
   const operator = (id: string | null) =>
     catalog.members.find((item) => item.id === id)?.name ?? 'Não informado';
   return (
-    <section data-testid="classification-audit">
+    <section className="section-group stack" data-testid="classification-audit">
       <h3>Classificação do lançamento</h3>
       <p>
         Tipo anterior: {economicLabels[before.economicType]} · Tipo após:{' '}

@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { AssociatedOriginSummary } from '../origin-summary';
 import { PrivateLink as Link } from '@/components/private-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -17,7 +19,7 @@ import { paymentPayloadSchema, paymentStatusSchema } from '@/domain/money/paymen
 import { auditLabel } from '@/domain/audit';
 import { PaymentEditor } from '../../acerto/payment-editor';
 import { ReviewEditor } from '../review-editor';
-import { ReviewOriginal } from '../review-summary';
+import { ReviewOriginal, ReviewHeadline } from '../review-summary';
 import { readRuleApplications, readClassificationRule } from '@/server/classification-rules';
 import { RuleApplicationNotice } from '../../configuracoes/regras/rule-summary';
 import { RuleApplyForm } from '../../configuracoes/regras/rule-controls';
@@ -215,8 +217,8 @@ export default async function TransactionDetail({
     approvals.some((item) => !item.approval.success) ||
     !parsed.success;
   return (
-    <section>
-      <h2>Detalhe do movimento</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Detalhe do movimento</h2>
       {failed || !record?.success || !catalog ? (
         <CollectionState state="error" />
       ) : (
@@ -230,17 +232,31 @@ export default async function TransactionDetail({
               novos comandos estão indisponíveis.
             </p>
           )}
-          {manual?.success ? (
-            <ManualSummary entry={manual.data} catalog={catalog} status={manual.data.status} />
-          ) : (
-            <ReviewOriginal row={record.data} catalog={catalog} />
+          <ReviewHeadline row={record.data} catalog={catalog} />
+          {payment.data && status?.success && (
+            <p className="status">
+              Pagamento:{' '}
+              {status.data === 'CONFIRMED'
+                ? 'Confirmado'
+                : status.data === 'REVERSED'
+                  ? 'Revertido'
+                  : 'Provisório'}
+            </p>
           )}
-          {manual?.success && (
-            <ReviewOriginal
-              row={record.data}
-              catalog={catalog}
-              heading="Dados originais do lançamento"
-            />
+          {!readOnly && !record.data.importUndoneAt && (
+            <div className="page-actions">
+              {record.data.cents !== null && (
+                <a className="action-link" href="#movement-review">
+                  Revisar classificação
+                </a>
+              )}
+              <Link
+                className="action-link"
+                href={`/app/lancamentos/${transactionId}/vinculo?${query}`}
+              >
+                Conferir operação e contraparte
+              </Link>
+            </div>
           )}
           {applications === null ? (
             <p role="alert">Não foi possível consultar a revisão de regras deste lançamento.</p>
@@ -266,104 +282,6 @@ export default async function TransactionDetail({
           {!readOnly && rule && (
             <RuleApplyForm rule={rule} rows={[record.data]} catalog={catalog} />
           )}
-          <h3>Revisão de identidade e possíveis duplicados</h3>
-          {duplicateCandidates === null ? (
-            <CollectionState state="error" />
-          ) : !duplicateCandidates.count ? (
-            <p>Sem coincidências registradas para esta origem.</p>
-          ) : (
-            <>
-              <ul>
-                {duplicateCandidates.rows.map((candidate) => (
-                  <li key={candidate.id}>
-                    <Link
-                      className="action-link"
-                      href={`/app/lancamentos/duplicados/${candidate.id}?${query}`}
-                    >
-                      {duplicateStateLabels[candidate.effectiveState]}:{' '}
-                      {candidate.first.transaction.description} /{' '}
-                      {candidate.second.transaction.description}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Link
-                className="action-link"
-                href={`/app/lancamentos/duplicados?${query}&lancamento=${transactionId}`}
-              >
-                Ver todas as coincidências desta origem
-              </Link>
-            </>
-          )}
-          {duplicateMerges?.count ? (
-            <details>
-              <summary>Histórico de mesclagens desta origem</summary>
-              <ul>
-                {duplicateMerges.rows.map((merge) => (
-                  <li key={merge.id}>
-                    <Link
-                      className="action-link"
-                      href={`/app/lancamentos/duplicados/${merge.candidateId}?${query}&mesclagem=${merge.id}`}
-                    >
-                      {merge.state === 'ACTIVE' ? 'Associação ativa' : 'Mesclagem desfeita'} ·{' '}
-                      {merge.reason}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : duplicateMerges === null ? (
-            <CollectionState state="error" />
-          ) : null}
-          {!readOnly && origins === null ? (
-            <CollectionState state="error" />
-          ) : origins && origins.count > 1 ? (
-            <details>
-              <summary>Origens associadas a esta identidade ({origins.count})</summary>
-              <ul className="purchase-list">
-                {origins.rows.map((origin) => (
-                  <li key={origin.transaction.id}>
-                    <h4>{origin.transaction.description}</h4>
-                    <p>
-                      {origin.transaction.date} · {origin.transaction.accountName} ·{' '}
-                      {origin.transaction.source} ·{' '}
-                      {origin.identity.transactionId === origin.identity.canonicalId
-                        ? 'Identidade ativa'
-                        : 'Origem histórica somente leitura'}
-                    </p>
-                    <MoneyValue cents={origin.transaction.cents} />
-                    <Link
-                      className="action-link"
-                      href={`/app/lancamentos/${origin.transaction.id}?${query}`}
-                    >
-                      Ver origem preservada
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <nav aria-label="Origens associadas">
-                <p>
-                  Página {originPage} de {origins.lastPage}
-                </p>
-                {originPage > 1 && (
-                  <Link
-                    className="action-link"
-                    href={detailHref({ origensPagina: String(originPage - 1) })}
-                  >
-                    Origens anteriores
-                  </Link>
-                )}
-                {originPage < origins.lastPage && (
-                  <Link
-                    className="action-link"
-                    href={detailHref({ origensPagina: String(originPage + 1) })}
-                  >
-                    Próximas origens
-                  </Link>
-                )}
-              </nav>
-            </details>
-          ) : null}
           <h3>Vínculo entre movimentos</h3>
           {transfers === null ? (
             <CollectionState state="error" />
@@ -395,7 +313,7 @@ export default async function TransactionDetail({
             <CollectionState state="error" />
           ) : (
             transferHistory.count > 0 && (
-              <details>
+              <details className="disclosure">
                 <summary>Histórico de vínculos entre movimentos</summary>
                 <ul className="purchase-list">
                   {transferHistory.rows.map((transfer) => (
@@ -438,142 +356,153 @@ export default async function TransactionDetail({
               </details>
             )
           )}
-          <h3>Componentes, rateios e vínculos</h3>
-          {!links.count && (
-            <p>
-              Sem compra vinculada. Classifique com uma composição nova ou escolha uma compra
-              existente, para registrar o consumo uma única vez.
-            </p>
-          )}
-          {approvals?.map(
-            (item) =>
-              item.approval.success && (
-                <section key={item.id}>
-                  <h4>Responsabilidade financeira da compra vinculada</h4>
-                  <PurchaseSummary
-                    approval={item.approval.data}
-                    names={[catalog.members[0].name, catalog.members[1].name]}
-                  />
-                  <ul>
-                    {item.approval.data.components.map((component, index) => (
-                      <li key={index}>
-                        Categoria de {component.description}:{' '}
-                        {catalog.categories.find((category) => category.id === component.categoryId)
-                          ?.name ?? 'Sem categoria / revisar'}
-                      </li>
-                    ))}
-                  </ul>
-                  <p>
-                    Valor deste movimento vinculado:{' '}
-                    <MoneyValue
-                      cents={
-                        links.data?.find((link) => link.obligation_id === item.id)?.cents ?? null
-                      }
-                    />
-                  </p>
-                  <Link className="action-link" href={`/app/compromissos/${item.id}?${shell}`}>
-                    Ver compra vinculada
-                  </Link>
-                </section>
-              ),
-          )}
-          {(links.count ?? 0) > 50 && (
-            <nav aria-label="Paginação dos vínculos">
-              <p>
-                Página {linkPage} · {links.count} vínculos
-              </p>
-              {linkPage > 1 && (
-                <Link
-                  className="action-link"
-                  href={detailHref({ vinculosPagina: String(linkPage - 1) })}
-                >
-                  Vínculos anteriores
-                </Link>
+          <div className="detail-layout">
+            <section className="surface stack">
+              <h3>Componentes, rateios e vínculos</h3>
+              {!links.count && (
+                <p>
+                  Sem compra vinculada. Classifique com uma composição nova ou escolha uma compra
+                  existente, para registrar o consumo uma única vez.
+                </p>
               )}
-              {linkPage * 50 < (links.count ?? 0) && (
-                <Link
-                  className="action-link"
-                  href={detailHref({ vinculosPagina: String(linkPage + 1) })}
-                >
-                  Próximos vínculos
-                </Link>
-              )}
-            </nav>
-          )}
-          {!readOnly && record.data.cents !== null && !record.data.importUndoneAt && (
-            <>
-              {!record.data.hasObligation && (
-                <>
-                  <form
-                    method="get"
-                    className="history-filters"
-                    aria-label="Buscar compra existente"
-                  >
-                    {[...query]
-                      .filter(([key]) => !['comprasPagina', 'comprasPeriodo'].includes(key))
-                      .map(([key, value]) => (
-                        <input key={key} type="hidden" name={key} value={value} />
-                      ))}
-                    <label>
-                      Competência das compras existentes
-                      <input
-                        name="comprasPeriodo"
-                        type="month"
-                        defaultValue={
-                          purchasesPeriod.success
-                            ? purchasesPeriod.data.slice(0, 7)
-                            : record.data.period.slice(0, 7)
-                        }
+              {approvals?.map(
+                (item) =>
+                  item.approval.success && (
+                    <section className="section-group stack" key={item.id}>
+                      <h4>Responsabilidade financeira da compra vinculada</h4>
+                      <PurchaseSummary
+                        approval={item.approval.data}
+                        names={[catalog.members[0].name, catalog.members[1].name]}
                       />
-                    </label>
-                    <button type="submit">Buscar compras existentes</button>
-                  </form>
-                  {options?.error || !purchasesPeriod.success || !optionsParsed.success ? (
-                    <CollectionState state="error" />
-                  ) : (
-                    <>
+                      <ul>
+                        {item.approval.data.components.map((component, index) => (
+                          <li key={index}>
+                            Categoria de {component.description}:{' '}
+                            {catalog.categories.find(
+                              (category) => category.id === component.categoryId,
+                            )?.name ?? 'Sem categoria / revisar'}
+                          </li>
+                        ))}
+                      </ul>
                       <p>
-                        Compras da competência selecionada · página {purchasePage} ·{' '}
-                        {options?.count ?? 0} registros. Escolher um vínculo preserva a composição
-                        aprovada.
+                        Valor deste movimento vinculado:{' '}
+                        <MoneyValue
+                          cents={
+                            links.data?.find((link) => link.obligation_id === item.id)?.cents ??
+                            null
+                          }
+                        />
                       </p>
-                      {purchasePage > 1 && (
-                        <Link
-                          className="action-link"
-                          href={detailHref({ comprasPagina: String(purchasePage - 1) })}
-                        >
-                          Compras anteriores
-                        </Link>
-                      )}
-                      {purchasePage * 50 < (options?.count ?? 0) && (
-                        <Link
-                          className="action-link"
-                          href={detailHref({ comprasPagina: String(purchasePage + 1) })}
-                        >
-                          Próximas compras
-                        </Link>
-                      )}
-                    </>
-                  )}
-                </>
+                      <Link className="action-link" href={`/app/compromissos/${item.id}?${shell}`}>
+                        Ver compra vinculada
+                      </Link>
+                    </section>
+                  ),
               )}
-              <ReviewEditor
-                key={`${transactionId}:${record.data.version}`}
-                rows={[record.data]}
-                catalog={catalog}
-                obligations={
-                  optionsParsed.success
-                    ? optionsParsed.data.map((option) => ({
-                        id: option.id,
-                        version: option.version,
-                        description: option.description,
-                        cents: option.total,
-                      }))
-                    : []
-                }
-              />
-            </>
-          )}
+              {(links.count ?? 0) > 50 && (
+                <nav aria-label="Paginação dos vínculos">
+                  <p>
+                    Página {linkPage} · {links.count} vínculos
+                  </p>
+                  {linkPage > 1 && (
+                    <Link
+                      className="action-link"
+                      href={detailHref({ vinculosPagina: String(linkPage - 1) })}
+                    >
+                      Vínculos anteriores
+                    </Link>
+                  )}
+                  {linkPage * 50 < (links.count ?? 0) && (
+                    <Link
+                      className="action-link"
+                      href={detailHref({ vinculosPagina: String(linkPage + 1) })}
+                    >
+                      Próximos vínculos
+                    </Link>
+                  )}
+                </nav>
+              )}
+            </section>
+            {!readOnly && record.data.cents !== null && !record.data.importUndoneAt && (
+              <aside
+                className="form-panel stack"
+                id="movement-review"
+                aria-label="Revisão do movimento"
+                tabIndex={-1}
+              >
+                {!record.data.hasObligation && (
+                  <>
+                    <form
+                      method="get"
+                      className="history-filters"
+                      aria-label="Buscar compra existente"
+                    >
+                      {[...query]
+                        .filter(([key]) => !['comprasPagina', 'comprasPeriodo'].includes(key))
+                        .map(([key, value]) => (
+                          <input key={key} type="hidden" name={key} value={value} />
+                        ))}
+                      <label>
+                        Competência das compras existentes
+                        <input
+                          name="comprasPeriodo"
+                          type="month"
+                          defaultValue={
+                            purchasesPeriod.success
+                              ? purchasesPeriod.data.slice(0, 7)
+                              : record.data.period.slice(0, 7)
+                          }
+                        />
+                      </label>
+                      <Button type="submit">Buscar compras existentes</Button>
+                    </form>
+                    {options?.error || !purchasesPeriod.success || !optionsParsed.success ? (
+                      <CollectionState state="error" />
+                    ) : (
+                      <>
+                        <p>
+                          Compras da competência selecionada · página {purchasePage} ·{' '}
+                          {options?.count ?? 0} registros. Escolher um vínculo preserva a composição
+                          aprovada.
+                        </p>
+                        {purchasePage > 1 && (
+                          <Link
+                            className="action-link"
+                            href={detailHref({ comprasPagina: String(purchasePage - 1) })}
+                          >
+                            Compras anteriores
+                          </Link>
+                        )}
+                        {purchasePage * 50 < (options?.count ?? 0) && (
+                          <Link
+                            className="action-link"
+                            href={detailHref({ comprasPagina: String(purchasePage + 1) })}
+                          >
+                            Próximas compras
+                          </Link>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+                <ReviewEditor
+                  key={`${transactionId}:${record.data.version}`}
+                  rows={[record.data]}
+                  catalog={catalog}
+                  obligations={
+                    optionsParsed.success
+                      ? optionsParsed.data.map((option) => ({
+                          id: option.id,
+                          version: option.version,
+                          description: option.description,
+                          cents: option.total,
+                        }))
+                      : []
+                  }
+                />
+              </aside>
+            )}
+          </div>
           <h3>Pagamento</h3>
           {payment.error ||
           (payment.data && (!status?.success || contributions?.error || !initial.success)) ? (
@@ -581,7 +510,7 @@ export default async function TransactionDetail({
           ) : (
             <>
               {payment.data && status?.success && (
-                <section>
+                <section className="section-group stack">
                   <h4>
                     {status.data === 'REVERSED'
                       ? 'Pagamento revertido'
@@ -626,57 +555,163 @@ export default async function TransactionDetail({
               )}
             </>
           )}
-          <h3>Histórico deste lançamento</h3>
-          {history.error || history.count === null ? (
+          <h3>Revisão de identidade e possíveis duplicados</h3>
+          {duplicateCandidates === null ? (
             <CollectionState state="error" />
-          ) : !history.data.length ? (
-            <p>Sem alterações de classificação registradas. A origem acima permanece preservada.</p>
+          ) : !duplicateCandidates.count ? (
+            <p>Sem coincidências registradas para esta origem.</p>
           ) : (
             <>
-              <ul className="purchase-list">
-                {history.data.map((event) => (
-                  <li key={event.id}>
-                    <p>
-                      {auditLabel(event.action)} ·{' '}
-                      {new Intl.DateTimeFormat('pt-BR', {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                        timeZone: 'America/Fortaleza',
-                      }).format(new Date(event.created_at))}
-                    </p>
-                    <p>Motivo: {event.reason}</p>
+              <ul>
+                {duplicateCandidates.rows.map((candidate) => (
+                  <li key={candidate.id}>
                     <Link
                       className="action-link"
-                      href={`/app/configuracoes/historico/${event.id}?${shell}`}
+                      href={`/app/lancamentos/duplicados/${candidate.id}?${query}`}
                     >
-                      Ver alteração completa
+                      {duplicateStateLabels[candidate.effectiveState]}:{' '}
+                      {candidate.first.transaction.description} /{' '}
+                      {candidate.second.transaction.description}
                     </Link>
                   </li>
                 ))}
               </ul>
-              <nav aria-label="Paginação do histórico">
+              <Link
+                className="action-link"
+                href={`/app/lancamentos/duplicados?${query}&lancamento=${transactionId}`}
+              >
+                Ver todas as coincidências desta origem
+              </Link>
+            </>
+          )}
+          {duplicateMerges?.count ? (
+            <details className="disclosure">
+              <summary>Histórico de mesclagens desta origem</summary>
+              <ul>
+                {duplicateMerges.rows.map((merge) => (
+                  <li key={merge.id}>
+                    <Link
+                      className="action-link"
+                      href={`/app/lancamentos/duplicados/${merge.candidateId}?${query}&mesclagem=${merge.id}`}
+                    >
+                      {merge.state === 'ACTIVE' ? 'Associação ativa' : 'Mesclagem desfeita'} ·{' '}
+                      {merge.reason}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : duplicateMerges === null ? (
+            <CollectionState state="error" />
+          ) : null}
+          {!readOnly && origins === null ? (
+            <CollectionState state="error" />
+          ) : origins && origins.count > 1 ? (
+            <details className="disclosure">
+              <summary>Origens associadas a esta identidade ({origins.count})</summary>
+              <ul className="purchase-list">
+                {origins.rows.map((origin) => (
+                  <AssociatedOriginSummary
+                    key={origin.transaction.id}
+                    origin={origin}
+                    query={query.toString()}
+                  />
+                ))}
+              </ul>
+              <nav aria-label="Origens associadas">
                 <p>
-                  Página {historyPage} · {history.count} alterações
+                  Página {originPage} de {origins.lastPage}
                 </p>
-                {historyPage > 1 && (
+                {originPage > 1 && (
                   <Link
                     className="action-link"
-                    href={detailHref({ historicoPagina: String(historyPage - 1) })}
+                    href={detailHref({ origensPagina: String(originPage - 1) })}
                   >
-                    Alterações anteriores
+                    Origens anteriores
                   </Link>
                 )}
-                {historyPage * 5 < history.count && (
+                {originPage < origins.lastPage && (
                   <Link
                     className="action-link"
-                    href={detailHref({ historicoPagina: String(historyPage + 1) })}
+                    href={detailHref({ origensPagina: String(originPage + 1) })}
                   >
-                    Próximas alterações
+                    Próximas origens
                   </Link>
                 )}
               </nav>
-            </>
-          )}
+            </details>
+          ) : null}
+          <details className="disclosure">
+            <summary>Conferir dados originais do lançamento</summary>
+            {manual?.success ? (
+              <ManualSummary entry={manual.data} catalog={catalog} status={manual.data.status} />
+            ) : (
+              <ReviewOriginal row={record.data} catalog={catalog} />
+            )}
+            {manual?.success && (
+              <ReviewOriginal
+                row={record.data}
+                catalog={catalog}
+                heading="Dados originais do lançamento"
+              />
+            )}
+          </details>
+          <details className="disclosure">
+            <summary>Histórico deste lançamento</summary>
+
+            {history.error || history.count === null ? (
+              <CollectionState state="error" />
+            ) : !history.data.length ? (
+              <p>
+                Sem alterações de classificação registradas. A origem acima permanece preservada.
+              </p>
+            ) : (
+              <>
+                <ul className="purchase-list">
+                  {history.data.map((event) => (
+                    <li key={event.id}>
+                      <p>
+                        {auditLabel(event.action)} ·{' '}
+                        {new Intl.DateTimeFormat('pt-BR', {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                          timeZone: 'America/Fortaleza',
+                        }).format(new Date(event.created_at))}
+                      </p>
+                      <p>Motivo: {event.reason}</p>
+                      <Link
+                        className="action-link"
+                        href={`/app/configuracoes/historico/${event.id}?${shell}`}
+                      >
+                        Ver alteração completa
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <nav aria-label="Paginação do histórico">
+                  <p>
+                    Página {historyPage} · {history.count} alterações
+                  </p>
+                  {historyPage > 1 && (
+                    <Link
+                      className="action-link"
+                      href={detailHref({ historicoPagina: String(historyPage - 1) })}
+                    >
+                      Alterações anteriores
+                    </Link>
+                  )}
+                  {historyPage * 5 < history.count && (
+                    <Link
+                      className="action-link"
+                      href={detailHref({ historicoPagina: String(historyPage + 1) })}
+                    >
+                      Próximas alterações
+                    </Link>
+                  )}
+                </nav>
+              </>
+            )}
+          </details>
         </>
       )}
       <Link className="action-link" href={`/app/lancamentos?${query}`}>

@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useContext, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -24,7 +25,7 @@ export function IncomeSummary({ basis, names }: { basis: IncomeBasis; names: [st
   const hidden = useContext(HiddenValues);
   const percents = incomePercents(basis);
   return (
-    <section data-testid="income-basis">
+    <section className="section-group stack" data-testid="income-basis">
       <h2>Base de contribuição</h2>
       {basis.status === 'unavailable' ? (
         <p role="status">
@@ -93,7 +94,7 @@ export function IncomeEditor({
   const hidden = useContext(HiddenValues);
   const router = useRouter();
   return (
-    <section data-testid={`income-${memberId}`}>
+    <section className="section-group stack" data-testid={`income-${memberId}`}>
       <h3 ref={heading} tabIndex={-1}>
         Renda de {name}
       </h3>
@@ -109,7 +110,8 @@ export function IncomeEditor({
       {locked ? (
         <p>Competência fechada; renda preservada.</p>
       ) : !open ? (
-        <button
+        <Button
+          variant="outline"
           type="button"
           disabled={hidden || refreshing}
           onClick={() => {
@@ -118,7 +120,7 @@ export function IncomeEditor({
           }}
         >
           {refreshing ? 'Atualizando renda…' : 'Editar renda'}
-        </button>
+        </Button>
       ) : (
         <div hidden={hidden} inert={hidden}>
           <IncomeForm
@@ -225,7 +227,12 @@ function IncomeForm({
     }
   }
   return (
-    <form method="post" noValidate onSubmit={(event) => event.preventDefault()}>
+    <form
+      className="form-panel"
+      method="post"
+      noValidate
+      onSubmit={(event) => event.preventDefault()}
+    >
       <fieldset className="form-fields" disabled={!form.formState.isReady || pending}>
         <MoneyField
           id={`income-value-${memberId}`}
@@ -313,14 +320,14 @@ function IncomeForm({
           </p>
         </FinancialConfirmation>
         {conflict && (
-          <button type="button" onClick={reload}>
+          <Button variant="outline" type="button" onClick={reload}>
             Recarregar dados sem perder edição
-          </button>
+          </Button>
         )}
         {notice && <p role="status">{notice}</p>}
-        <button type="button" onClick={onCancel}>
+        <Button variant="outline" type="button" onClick={onCancel}>
           Cancelar edição
-        </button>
+        </Button>
       </fieldset>
     </form>
   );

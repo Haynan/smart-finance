@@ -66,6 +66,7 @@ export function ManualEditor({
         <p role="status">Mostre os valores para editar. Os campos permanecem preservados.</p>
       )}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}

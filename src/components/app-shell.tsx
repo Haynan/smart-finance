@@ -86,10 +86,6 @@ export function AppShell({
         </aside>
         <main id="conteudo" tabIndex={-1} className="workspace-main">
           <header className="page-header">
-            <nav aria-label="Localização">
-              <Link href={href('/app')}>Início</Link>
-              {path !== '/app' && <span> / {current?.label ?? 'Página'}</span>}
-            </nav>
             <div className="page-heading">
               <div>
                 <p className="eyebrow">Olá, {displayName}</p>
@@ -136,9 +132,7 @@ export function AppShell({
             </div>
             {pending && <p role="status">Atualizando visualização…</p>}
             {synthetic && (
-              <p className="environment-note">
-                Ambiente de desenvolvimento · dados sintéticos · nenhuma conta pessoal conectada
-              </p>
+              <p className="environment-note">Dados sintéticos · nenhuma conta pessoal conectada</p>
             )}
           </header>
           {children}

@@ -13,7 +13,7 @@ import { DuplicateIdentityNotice } from '../../duplicate-summary';
 import { parseReviewFilters, reviewQuery } from '@/domain/transaction-review';
 import { shellQuery } from '@/domain/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
-import { ReviewOriginal } from '../../review-summary';
+import { ReviewHeadline, ReviewOriginal } from '../../review-summary';
 import { TransferEditor } from '../../transfer-editor';
 import { TransferSummary } from '../../transfer-summary';
 import { CollectionState } from '@/components/collection-state';
@@ -70,14 +70,14 @@ export default async function TransferPage({
     !identityDetail ||
     identityDetail.identity.transactionId !== identityDetail.identity.canonicalId;
   return (
-    <section>
-      <h2>Vínculo entre movimentos</h2>
+    <section className="section-group stack">
+      <h2 className="page-title">Vínculo entre movimentos</h2>
       <p>
         Escolha a finalidade e confira as duas origens. Identificar esta operação não confirma
         quitação nem baixa o saldo entre integrantes.
       </p>
       {original.success && catalog ? (
-        <ReviewOriginal row={original.data} catalog={catalog} />
+        <ReviewHeadline row={original.data} catalog={catalog} />
       ) : (
         <CollectionState state="error" />
       )}
@@ -121,6 +121,12 @@ export default async function TransferPage({
           catalog={catalog}
           query={query.toString()}
         />
+      )}
+      {original.success && catalog && (
+        <details className="disclosure">
+          <summary>Conferir dados originais do lançamento</summary>
+          <ReviewOriginal row={original.data} catalog={catalog} />
+        </details>
       )}
       <Link className="action-link" href={`/app/lancamentos/${transactionId}?${query}`}>
         Voltar ao movimento

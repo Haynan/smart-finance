@@ -165,7 +165,12 @@ test('US-04-06 / CT-14,15,41: CSV sintético preserva repetidas, processa dois b
     await page.reload();
     await expect(page.getByText(/R\$\s120,95/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Mostrar valores', exact: true }).click();
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Gerenciar importação$/ })
+      .click();
     const undo = page.getByRole('form', { name: 'Desfazer importação' }).filter({ visible: true });
+    await expect(undo).toBeVisible();
     await page.setViewportSize({ width: 360, height: 800 });
     await undo.getByLabel('Motivo do desfazimento').fill('Desfazer lote sintético sem vínculos');
     await undo.getByLabel('Motivo do desfazimento').focus();
@@ -262,6 +267,11 @@ test('US-04-06 / CT-16,49: OFX sobreposto mantém FITID por conta e datas da ori
       .order('ordinal');
     expect(after.data?.slice(0, 2)).toEqual(before.data);
     await page.goto(`/app/importacoes/${initial.id}`);
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Gerenciar importação$/ })
+      .click();
+    await expect(page.getByRole('form', { name: 'Desfazer importação' })).toBeVisible();
     await page
       .getByLabel('Motivo do desfazimento')
       .filter({ visible: true })

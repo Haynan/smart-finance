@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useContext, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-form';
@@ -265,7 +266,7 @@ export function ReviewEditor({
     }
   }
   return (
-    <section aria-label="Classificar selecionados">
+    <section className="section-group stack" aria-label="Classificar selecionados">
       <h3>{single ? 'Classificar este lançamento' : 'Classificar lançamentos selecionados'}</h3>
       <p>
         A prévia inclui somente os {rows.length} registros selecionados. Classificar não confirma
@@ -281,7 +282,7 @@ export function ReviewEditor({
         </p>
       )}
       {reloaded && !hidden && (
-        <section aria-label="Dados atuais após recarregar">
+        <section className="section-group stack" aria-label="Dados atuais após recarregar">
           <h4>Dados atuais após recarregar</h4>
           <p>
             Confira as diferenças da base. Seus campos de edição permanecem como você os preencheu.
@@ -316,11 +317,12 @@ export function ReviewEditor({
         </section>
       )}
       {conflict && !hidden && (
-        <button type="button" disabled={busy} onClick={reload}>
+        <Button variant="outline" type="button" disabled={busy} onClick={reload}>
           Recarregar dados mantendo edição
-        </button>
+        </Button>
       )}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}
@@ -492,21 +494,22 @@ export function ReviewEditor({
                         </label>
                       ))}
                     {single && fields.length > 1 && (
-                      <button type="button" onClick={() => remove(index)}>
+                      <Button variant="outline" type="button" onClick={() => remove(index)}>
                         Remover componente {index + 1}
-                      </button>
+                      </Button>
                     )}
                   </fieldset>
                 );
               })}
               {single && (
-                <button
+                <Button
+                  variant="outline"
                   type="button"
                   disabled={fields.length >= 100}
                   onClick={() => append({ ...blank })}
                 >
                   Adicionar componente
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -569,9 +572,9 @@ export function ReviewEditor({
                   ))}
                 </ul>
                 {conflict && (
-                  <button type="button" disabled={busy} onClick={reload}>
+                  <Button variant="outline" type="button" disabled={busy} onClick={reload}>
                     Recarregar dados mantendo edição
-                  </button>
+                  </Button>
                 )}
               </>
             )}

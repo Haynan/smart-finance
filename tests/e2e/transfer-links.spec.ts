@@ -145,6 +145,31 @@ test('US-05-03: uma ponta importada vira a mesma operação com contraparte de o
     expect(source.source).toBe('CSV');
     const query = `periodo=2049-11&conta=${sourceAccount}&origem=CSV&perspectiva=b`;
     await page.goto(`/app/lancamentos/${source.id}/vinculo?${query}`);
+    await expect(page.getByRole('heading', { name: description, exact: true })).toBeVisible();
+    for (const width of [360, 1440]) {
+      await page.setViewportSize({ width, height: width === 360 ? 800 : 900 });
+      await expect(
+        page.getByRole('heading', { name: 'Original preservado', exact: true }),
+      ).toBeHidden();
+      const headline = page.locator('header').filter({
+        has: page.getByRole('heading', { name: description, exact: true }),
+      });
+      await expect(headline.getByText(/R\$\s100,01/)).toBeInViewport();
+      await expect(
+        headline.getByRole('list', { name: 'Situações independentes do movimento' }),
+      ).toBeVisible();
+      const original = page
+        .locator('summary')
+        .filter({ hasText: /^Conferir dados originais do lançamento$/ });
+      await original.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Data recebida na origem', { exact: true })).toBeVisible();
+      await page.keyboard.press('Enter');
+      await expect(
+        page.getByRole('heading', { name: 'Original preservado', exact: true }),
+      ).toBeHidden();
+      await page.evaluate(() => scrollTo(0, 0));
+    }
     await expect(
       page.getByRole('combobox', { name: 'Finalidade da operação', exact: true }),
     ).toHaveValue('');
@@ -244,6 +269,9 @@ test('US-05-03: uma ponta importada vira a mesma operação com contraparte de o
     await noPayment(client, [source.id, chosen.id]);
     await page.getByRole('link', { name: 'Voltar aos lançamentos', exact: true }).click();
     await expect(page).toHaveURL(/periodo=2049-11/);
+    const moreFilters = page.locator('summary').filter({ hasText: /^Mais filtros/ });
+    await expect(moreFilters).toBeVisible();
+    await moreFilters.click();
     await expect(page.getByRole('combobox', { name: 'Origem', exact: true })).toHaveValue('CSV');
     await expect(page.getByRole('combobox', { name: 'Conta', exact: true })).toHaveValue(
       sourceAccount,

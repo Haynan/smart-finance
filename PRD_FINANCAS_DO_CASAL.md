@@ -410,9 +410,9 @@ Os limites numéricos de densidade e a organização de telas a seguir são **de
 
 ### 6.2 Navegação definida
 
-**Desktop:** menu lateral com Visão geral, Lançamentos, Contas e cartões, Compromissos, Conciliação, Acerto do casal e Relatórios. Configurações ficam no rodapé do menu.
+**Desktop:** menu lateral com Visão geral, Lançamentos, Contas e cartões, Importações de extratos, Compromissos, Conciliação, Acerto do casal e Relatórios. Configurações ficam no rodapé do menu.
 
-**Mobile:** barra inferior com Início, Lançamentos, Compromissos, Conciliação e Mais. “Mais” abre Contas e cartões, Acerto do casal, Relatórios e Configurações. Não esconder tarefas primárias em menus sem rótulos.
+**Mobile:** barra inferior com Início, Lançamentos, Compromissos, Conciliação e Mais. “Mais” abre Contas e cartões, Importações de extratos, Acerto do casal, Relatórios e Configurações. Não esconder tarefas primárias em menus sem rótulos.
 
 **Compromissos:** abas Recorrentes, Empréstimos e cartões de terceiros, Calendário. Contas de cartão próprio ficam em Contas e cartões.
 
@@ -449,9 +449,9 @@ O requisito de 44 px é uma escolha mais exigente deste produto; o mínimo AA de
 
 ### 6.4 Tokens visuais definidos
 
-Tema claro na primeira versão. Fundo `#F8FAFC`, superfícies `#FFFFFF`, texto principal `#0F172A`, secundário `#475569`, bordas `#CBD5E1`, primária `#1D4ED8`, sucesso `#166534`, alerta `#92400E`, erro `#B91C1C`. Validar contraste em cada combinação efetiva; não usar cor sem texto/ícone.
+Tema claro. Direção da reformulação autorizada na US-05-05: **Clareza financeira compartilhada**, fundamentada na pesquisa de fontes primárias em `docs/DESIGN_SYSTEM.md`. Canvas `#F6F7FB`, superfície `#FFFFFF`, camada discreta `#F1F5F9`, texto principal `#132238`, secundário `#526176`, borda decorativa `#DCE3EC`, borda de controle `#7E8DA2`, primária/foco `#1D4ED8`, hover `#1E40AF`, seleção `#EFF6FF`, sucesso `#166534`, alerta `#92400E`, erro `#B91C1C`. A borda decorativa não delimita sozinha um controle essencial. Validar contraste em cada combinação efetiva; não usar cor sem texto/ícone.
 
-Tipografia: pilha de fontes do sistema, sem download remoto; corpo 16 px, auxiliar mínimo 14 px, títulos 24–32 px. Espaçamento em múltiplos de 4 px, base de 8 px; margens 16 px mobile e 24 px desktop; raio de 8 px. Largura máxima de conteúdo 1440 px; formulários de leitura simples limitados a 720 px. Sombras discretas. Sem gradientes decorativos, fotos genéricas, ilustrações financeiras e animações contínuas.
+Tipografia local `system-ui, sans-serif`, sem download remoto; corpo 16/24 px, auxiliares e rótulos com pelo menos 14 px, título 28/36 px no desktop e 24/32 px no shell mobile, seções 18/26 px. Dinheiro com dígitos tabulares, integral e em BRL: destaque até 32 px, adaptado ao container e ao comprimento, sem abreviar centavos nem cortar o valor máximo. Espaçamentos 4/8/12/16/24/32/40/48 px; conteúdo com 16 px de margem mobile e 24–32 px desktop. Controles com alvo mínimo 44×44 px, ação principal mobile com 48 px de altura; raios 8 px em controles, 12 px em superfícies e 16 px em diálogos. Largura máxima de conteúdo 1440 px e formulários simples até 720 px. Sombras discretas em sobreposições. Sem gradientes decorativos, fotos genéricas, ilustrações financeiras e animações contínuas.
 
 Respeitar `prefers-reduced-motion`. Animações utilitárias até 180 ms. Reservar espaço para carregamento para evitar deslocamento de conteúdo. Formatar centavos explicitamente em toda conferência; não abreviar valores como “2,6k” em conciliação.
 
@@ -1665,17 +1665,19 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-05-05 — Reformulação visual e design system
 
-- [ ] **Entregar a história:** Como casal, queremos um sistema moderno, coerente e fácil de consultar, com visual adequado ao uso financeiro doméstico.
+- [x] **Entregar a história:** Como casal, queremos um sistema moderno, coerente e fácil de consultar, com visual adequado ao uso financeiro doméstico.
 
 **Depende de:** US-05-01–04. **Skills:** B0 + K13, K06, K07, K16. **Origem:** novo pedido explícito do proprietário durante a Sprint 05. A pesquisa pode avançar em paralelo; a implementação visual ocorre no fim da sprint funcional.
 
 - [x] Pesquisar profundamente padrões atuais de produtos financeiros e design systems em fontes primárias; estudar telas relevantes e documentar fontes, decisões, adaptações e padrões rejeitados.
-- [ ] Definir e documentar direção visual, tokens semânticos, tipografia, espaçamento, densidade, navegação, estados e componentes em `docs/DESIGN_SYSTEM.md`, atualizando §6 conforme a direção implementada.
-- [ ] **RED:** Reproduzir os desvios de hierarquia, navegação, layout ou interação que a reformulação deve resolver; preservar testes financeiros e de privacidade existentes.
-- [ ] Implementar o design system no shell, navegação, listas/tabelas/cards, formulários, detalhes, confirmações e estados das telas existentes, sem antecipar módulos ou dados financeiros fictícios.
-- [ ] **GREEN/REFACTOR:** executar `pnpm verify`, revisar o diff integrado e validar visualmente as jornadas afetadas em 360×800 e 1440×900, com teclado, foco, privacidade e ausência de overflow.
+- [x] Definir e documentar direção visual, tokens semânticos, tipografia, espaçamento, densidade, navegação, estados e componentes em `docs/DESIGN_SYSTEM.md`, atualizando §6 conforme a direção implementada.
+- [x] **RED:** Reproduzir os desvios de hierarquia, navegação, layout ou interação que a reformulação deve resolver; preservar testes financeiros e de privacidade existentes.
+- [x] Implementar o design system no shell, navegação, listas/tabelas/cards, formulários, detalhes, confirmações e estados das telas existentes, sem antecipar módulos ou dados financeiros fictícios.
+- [x] **GREEN/REFACTOR:** executar `pnpm verify`, revisar o diff integrado e validar visualmente as jornadas afetadas em 360×800 e 1440×900, com teclado, foco, privacidade e ausência de overflow.
 
 **Aceite verificável:** O sistema inteiro usa os tokens e componentes documentados; a mudança visual é perceptível e coerente em desktop/mobile, sem perder funções, precisão financeira, rascunhos, filtros, confirmações ou histórico. Fontes e decisões de design são verificáveis; não usar marcas, assets proprietários, serviços pagos ou leitor de tela sem autorização.
+
+**Validada localmente em 16/11/2026:** `pnpm verify` 4214 exit 0: 10 bootstrap, 457 Vitest, 1.431 pgTAP, três probes e 49 E2E Chromium. QA final 57826: 66 combinações de tela/largura, hashes de 13 conjuntos inalterados, zero gravações financeiras/erros JS/requisições externas. Inspeção do principal e correções RED/GREEN de legibilidade, fonte auxiliar, histórico e vínculo registradas em `docs/VALIDACAO.md`. Revisão independente final permanece no item próprio abaixo.
 
 - [ ] **Revisão independente final:** após a reformulação visual e os gates integrados, subagente somente leitura confere todos os itens da Sprint 05 contra PRD/documentação, código e evidências; achados corrigidos e parecer explícito `APPROVED` registrado antes da PR.
 

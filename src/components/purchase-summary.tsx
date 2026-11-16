@@ -19,16 +19,16 @@ export function PurchaseSummary({
   names: [string, string];
 }) {
   return (
-    <section className="purchase-summary" data-testid="purchase-summary">
+    <section className="purchase-summary section-group stack" data-testid="purchase-summary">
       <h3>{approval.description}</h3>
       <p>
         Competência {formatPeriod(approval.period.slice(0, 7))} · Vencimento{' '}
         {formatCivil(approval.dueDate)}
       </p>
-      <dl className="purchase-totals">
+      <dl className="purchase-totals summary-grid">
         <div>
           <dt>Total</dt>
-          <dd>
+          <dd className="financial-value">
             <MoneyValue cents={approval.total} />
           </dd>
         </div>

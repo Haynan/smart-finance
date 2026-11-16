@@ -4,37 +4,45 @@ import { afterEach, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { existsSync } from 'node:fs';
 import { MoneyValue } from '@/components/financial-fields';
+import { useState } from 'react';
 afterEach(cleanup);
 
 it('US-02-03: tabela e cards preservam ausências; seleção abrange somente a página', async () => {
   expect(existsSync('src/components/data-table.tsx')).toBe(true);
   const { DataTable } = await import('@/components/data-table');
   const rows = [{ id: 'a', name: 'Registro sintético', cents: null }];
-  render(
-    <DataTable
-      rows={rows}
-      columns={[
-        { accessorKey: 'name', header: 'Registro' },
-        {
-          id: 'value',
-          header: 'Valor',
-          cell: ({ row }) => <MoneyValue cents={row.original.cents} />,
-        },
-      ]}
-      card={(row) => (
-        <>
-          <h3>{row.name}</h3>
-          <MoneyValue cents={row.cents} />
-        </>
-      )}
-      caption="Registros"
-      page={2}
-      total={11}
-      pageSize={5}
-      previousHref="/app/configuracoes?pagina=1&tipo=household.rename"
-      nextHref="/app/configuracoes?pagina=3&tipo=household.rename"
-    />,
-  );
+  function Conference() {
+    const [selectedIds, onChange] = useState<string[]>([]);
+    return (
+      <DataTable
+        rows={rows}
+        columns={[
+          { accessorKey: 'name', header: 'Registro' },
+          {
+            id: 'value',
+            header: 'Valor',
+            cell: ({ row }) => <MoneyValue cents={row.original.cents} />,
+          },
+        ]}
+        card={(row) => (
+          <>
+            <h3>{row.name}</h3>
+            <MoneyValue cents={row.cents} />
+          </>
+        )}
+        caption="Registros"
+        selection={{ selectedIds, onChange, getRowLabel: (row) => row.name }}
+        pagination={{
+          page: 2,
+          total: 11,
+          pageSize: 5,
+          previousHref: '/app/configuracoes?pagina=1&tipo=household.rename',
+          nextHref: '/app/configuracoes?pagina=3&tipo=household.rename',
+        }}
+      />
+    );
+  }
+  render(<Conference />);
   expect(screen.getByRole('table', { name: 'Registros' })).toBeInTheDocument();
   expect(screen.getAllByText('Não disponível')).toHaveLength(2);
   expect(document.body.textContent).not.toContain('R$');

@@ -21,8 +21,8 @@ export default async function IncomePage({
   const parsed = incomePeriod.safeParse(`${raw}-01`);
   if (!parsed.success)
     return (
-      <section>
-        <h2>Rendas por competência</h2>
+      <section className="section-group stack">
+        <h2 className="page-title">Rendas por competência</h2>
         <p role="alert">Competência inválida. Use o campo Período no formato MM/aaaa.</p>
         <Link className="action-link" href="/app/configuracoes/rendas">
           Usar competência atual
@@ -71,8 +71,8 @@ export default async function IncomePage({
     !basis.success
   )
     return (
-      <section>
-        <h2>Rendas por competência</h2>
+      <section className="section-group stack">
+        <h2 className="page-title">Rendas por competência</h2>
         <CollectionState state="error" />
       </section>
     );
@@ -83,8 +83,8 @@ export default async function IncomePage({
   ];
   return (
     <div className="income-page">
-      <section>
-        <h2>Rendas por competência</h2>
+      <section className="section-group stack">
+        <h2 className="page-title">Rendas por competência</h2>
         <p>
           Competência: {formatPeriod(raw)}. Renda bancária ou valor do onboarding não confirma a
           renda de rateio automaticamente. Revise cada integrante.

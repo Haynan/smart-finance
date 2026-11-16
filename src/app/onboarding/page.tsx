@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { accessPage } from '@/server/auth/access';
 import { acceptPolicy } from './actions';
 import Link from 'next/link';
@@ -29,16 +30,16 @@ export default async function Onboarding({
   const { error } = await searchParams;
   return (
     <main className="onboarding">
-      <h1>Antes de compartilhar</h1>
-      <section>
-        <h2>Perfil do integrante</h2>
+      <h1 className="page-title">Antes de compartilhar</h1>
+      <section className="section-group stack">
+        <h2 className="page-title">Perfil do integrante</h2>
         <p>{membership.display_name}</p>
         <p>
           O perfil pertence à sua identidade autorizada. Você poderá revisar o nome ao preparar seu
           espaço.
         </p>
       </section>
-      <section>
+      <section className="section-group stack">
         <h2>Visibilidade do orçamento</h2>
         <p>
           Os dois integrantes visualizam todos os dados adicionados à família. Uma despesa pessoal
@@ -47,18 +48,18 @@ export default async function Onboarding({
         {error && (
           <p role="alert">Não foi possível registrar o aceite. Recarregue e tente novamente.</p>
         )}
-        <form action={acceptPolicy}>
+        <form className="form-panel" action={acceptPolicy}>
           <label>
             <input type="checkbox" name="accept" value="yes" required /> Li e aceito essa política
             de compartilhamento.
           </label>
-          <button>Confirmar e proteger acesso</button>
+          <Button>Confirmar e proteger acesso</Button>
         </form>
-        <form action="/auth/logout" method="post">
-          <button>Sair</button>
+        <form className="form-panel" action="/auth/logout" method="post">
+          <Button>Sair</Button>
         </form>
       </section>
-      <section>
+      <section className="section-group stack">
         <h2>Proteção com MFA</h2>
         <p>
           Compartilhamento: {accepted ? 'aceito' : 'aceite pendente'}. MFA:{' '}

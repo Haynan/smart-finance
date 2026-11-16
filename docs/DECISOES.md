@@ -1,5 +1,10 @@
 # Decisões de implementação
 
+## Sprint 05 — continuidade de encerramento em 16/11/2026
+
+- O pedido de concluir a sprint com brainstorming retoma o PRD, as decisões anteriores e `DESIGN_SYSTEM.md`. Escopo, stack e direção já estão definidos; não repetir entrevistas nem criar uma especificação concorrente. O planejamento de encerramento permanece no checklist do PRD e em `PROGRESSO.md`, conforme K17, preservando a finalidade das skills de brainstorming e writing-plans.
+- Reutilizar a stack local e as fixtures sintéticas; Pluggy continua em mock. Executar os gates, QA e revisão independente final antes da PR/CI/merge já autorizados. GS, G1/G2 e produção mantêm suas pendências e autorizações próprias.
+
 ## US-00-01 — ambiente e contrato
 
 - Base: commit `bcb4340`; branch `codex/sprint-00-fundacao`. PRD é o contrato; não criar planos ou skills duplicados.

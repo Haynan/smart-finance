@@ -17,7 +17,7 @@ export function RuleSummary({ rule, catalog }: { rule: RulePayload; catalog: Man
   const criteria = rule.criteria,
     classification = rule.classification;
   return (
-    <div className="purchase-summary" data-testid="rule-summary">
+    <div className="purchase-summary section-group stack" data-testid="rule-summary">
       <h3>{rule.name}</h3>
       <p>Prioridade {rule.priority}. O maior número tem preferência; empate exige revisão.</p>
       <p>
@@ -25,30 +25,6 @@ export function RuleSummary({ rule, catalog }: { rule: RulePayload; catalog: Man
           ? 'Automática para novos registros elegíveis'
           : 'Sugestão para revisar'}
       </p>
-      <h4>Todos os critérios devem corresponder</h4>
-      <ul>
-        {criteria.description && <li>Descrição contém: {criteria.description}</li>}
-        {criteria.accountId && (
-          <li>
-            Conta:{' '}
-            {catalog.accounts.find((account) => account.id === criteria.accountId)?.name ??
-              'Conta indisponível'}
-          </li>
-        )}
-        {criteria.counterpartyTransactionId && (
-          <li>Mesma contraparte identificada no lançamento de origem.</li>
-        )}
-        {criteria.minCents !== null && (
-          <li>
-            Valor mínimo: <MoneyValue cents={criteria.minCents} />
-          </li>
-        )}
-        {criteria.maxCents !== null && (
-          <li>
-            Valor máximo: <MoneyValue cents={criteria.maxCents} />
-          </li>
-        )}
-      </ul>
       <h4>Classificação proposta</h4>
       <p>
         {economicLabels[classification.economicType]} · Categoria:{' '}
@@ -86,6 +62,30 @@ export function RuleSummary({ rule, catalog }: { rule: RulePayload; catalog: Man
           explícito.
         </p>
       )}
+      <h4>Todos os critérios devem corresponder</h4>
+      <ul>
+        {criteria.description && <li>Descrição contém: {criteria.description}</li>}
+        {criteria.accountId && (
+          <li>
+            Conta:{' '}
+            {catalog.accounts.find((account) => account.id === criteria.accountId)?.name ??
+              'Conta indisponível'}
+          </li>
+        )}
+        {criteria.counterpartyTransactionId && (
+          <li>Mesma contraparte identificada no lançamento de origem.</li>
+        )}
+        {criteria.minCents !== null && (
+          <li>
+            Valor mínimo: <MoneyValue cents={criteria.minCents} />
+          </li>
+        )}
+        {criteria.maxCents !== null && (
+          <li>
+            Valor máximo: <MoneyValue cents={criteria.maxCents} />
+          </li>
+        )}
+      </ul>
       <p>
         Salvar ou editar esta regra não altera lançamentos existentes. A regra não confirma
         pagamento nem substitui classificação já confirmada.
@@ -160,7 +160,7 @@ export function RuleApplicationNotice({
         </Link>
       )}
       {detailed && rule && (
-        <details>
+        <details className="disclosure">
           <summary>Ver regra utilizada nesta versão</summary>
           <RuleSummary rule={rule} catalog={catalog} />
         </details>
@@ -215,7 +215,7 @@ export function RuleAudit({
         })
       : null;
     return after.success ? (
-      <section data-testid="rule-audit">
+      <section className="section-group stack" data-testid="rule-audit">
         {before?.success && (
           <>
             <h3>Antes da alteração</h3>
@@ -233,7 +233,7 @@ export function RuleAudit({
     const before = z.object({ active: z.boolean() }).safeParse(data.before),
       after = z.object({ active: z.boolean() }).safeParse(data.after);
     return before.success && after.success ? (
-      <section data-testid="rule-audit">
+      <section className="section-group stack" data-testid="rule-audit">
         <p>
           Estado anterior: {before.data.active ? 'Ativa' : 'Desligada'} · Estado após:{' '}
           {after.data.active ? 'Ativa' : 'Desligada'}
@@ -252,7 +252,7 @@ export function RuleAudit({
       .object({ ids: z.array(z.uuid()).min(1).max(50), ruleVersion: z.number().int().positive() })
       .safeParse(data.after);
     return after.success ? (
-      <section data-testid="rule-audit">
+      <section className="section-group stack" data-testid="rule-audit">
         <p>
           Aplicação explícita da regra na versão {after.data.ruleVersion} a {after.data.ids.length}{' '}
           registros selecionados, sem confirmar pagamentos.
@@ -279,7 +279,7 @@ export function RuleAudit({
       operator = (id: string | null) =>
         catalog.members.find((item) => item.id === id)?.name ?? 'Não informado';
     return before.success && after.success ? (
-      <section data-testid="rule-audit">
+      <section className="section-group stack" data-testid="rule-audit">
         <p>
           Antes: {economicLabels[before.data.economicType]} ·{' '}
           {reviewLabels[before.data.reviewState]}

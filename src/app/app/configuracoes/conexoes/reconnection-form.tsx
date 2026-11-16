@@ -83,6 +83,7 @@ export function ReconnectionForm({
       )}
       {choices && choices.length > 0 && (
         <form
+          className="form-panel"
           aria-label="Reconexão de conta"
           method="post"
           noValidate
@@ -186,7 +187,7 @@ export function ReconnectionForm({
               </p>
               <p>
                 Referência anterior:{' '}
-                <code className="break-all">
+                <code className="[overflow-wrap:anywhere]">
                   {aliases.find((alias) => alias.id === review?.oldAliasId)?.externalAccountId}
                 </code>
                 .
@@ -195,7 +196,7 @@ export function ReconnectionForm({
                 Nova conta da conexão:{' '}
                 {choices.find((account) => account.id === review?.externalAccountId)?.name ??
                   'Nome não informado'}{' '}
-                · <code className="break-all">{review?.externalAccountId}</code>.
+                · <code className="[overflow-wrap:anywhere]">{review?.externalAccountId}</code>.
               </p>
               <p>
                 A referência anterior será encerrada. O histórico, as classificações e os vínculos

@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useContext, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type {
@@ -35,6 +36,7 @@ export function RuleActiveControl({ rule }: { rule: RuleRecord }) {
     [refreshing, startTransition] = useTransition();
   return (
     <form
+      className="form-panel"
       method="post"
       noValidate
       onSubmit={(event) => event.preventDefault()}
@@ -52,7 +54,8 @@ export function RuleActiveControl({ rule }: { rule: RuleRecord }) {
       </label>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      <button
+      <Button
+        variant="outline"
         type="button"
         disabled={busy || refreshing}
         onClick={async () => {
@@ -96,7 +99,7 @@ export function RuleActiveControl({ rule }: { rule: RuleRecord }) {
         }}
       >
         {rule.active ? 'Desligar regra' : 'Ativar regra'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -136,7 +139,7 @@ export function RuleApplyForm({
     operator = (id: string | null) =>
       catalog.members.find((item) => item.id === id)?.name ?? 'Não informado';
   return (
-    <section>
+    <section className="section-group stack">
       <h3>Aplicar regra: {rule.name}</h3>
       <p>
         Ação explícita somente para {rows.length} registros selecionados nesta página. A prévia
@@ -150,6 +153,7 @@ export function RuleApplyForm({
       )}
       {hidden && <p role="status">Mostre os valores para revisar a aplicação da regra.</p>}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}
@@ -313,7 +317,7 @@ export function RuleUndoControl({
     [refreshing, startTransition] = useTransition();
   if (application.state !== 'APPLIED') return null;
   return (
-    <section>
+    <section className="section-group stack">
       <h3>Desfazer classificação por regra</h3>
       <p>
         A prévia verifica se pagamentos, vínculos ou fechamento impedem desfazer. O histórico é
@@ -321,6 +325,7 @@ export function RuleUndoControl({
       </p>
       {hidden && <p role="status">Mostre os valores para revisar o desfazimento.</p>}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}

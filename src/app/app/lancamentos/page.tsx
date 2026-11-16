@@ -72,32 +72,42 @@ export default async function Transactions({
       : null,
   ]);
   return (
-    <section>
-      <h2>Lançamentos por data de caixa</h2>
-      <p>
-        {formatPeriod(filters.period.slice(0, 7))} · Data do movimento não substitui competência do
-        consumo. Estado bancário, classificação e pagamento são conferências separadas.
-      </p>
-      <div className="flex flex-wrap gap-4">
-        <Link className="action-link" href={`/app/lancamentos/duplicados?${query(filters.page)}`}>
-          Revisar possíveis duplicados
-        </Link>
-        <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
-          Regras locais de classificação
-        </Link>
-        <Link className="action-link" href={`/app/lancamentos/novo?${shell}`}>
-          Novo lançamento manual
-        </Link>
-        <Link className="action-link" href={`/app/contas?${shell}`}>
-          Contas e categorias
-        </Link>
-        <Link className="action-link" href={`/app/configuracoes/conexoes?${shell}`}>
-          Histórico das conexões
-        </Link>
-        <Link className="action-link" href={`/app/importacoes?${shell}`}>
-          Importar extrato sintético
-        </Link>
-      </div>
+    <section className="stack">
+      <header className="page-title">
+        <div>
+          <h2>Lançamentos por data de caixa</h2>
+          <p>{formatPeriod(filters.period.slice(0, 7))} · Confira banco e revisão separadamente.</p>
+        </div>
+        <div className="page-actions">
+          <Link className="action-link" href={`/app/lancamentos/novo?${shell}`}>
+            Novo lançamento manual
+          </Link>
+          <details className="disclosure">
+            <summary>Mais ações</summary>
+            <nav className="page-actions" aria-label="Ações dos lançamentos">
+              <Link
+                className="action-link"
+                href={`/app/lancamentos/duplicados?${query(filters.page)}`}
+              >
+                Revisar possíveis duplicados
+              </Link>
+              <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
+                Regras locais de classificação
+              </Link>
+              <Link className="action-link" href={`/app/contas?${shell}`}>
+                Contas e categorias
+              </Link>
+              <Link className="action-link" href={`/app/configuracoes/conexoes?${shell}`}>
+                Histórico das conexões
+              </Link>
+              <Link className="action-link" href={`/app/importacoes?${shell}`}>
+                Importar extrato sintético
+              </Link>
+            </nav>
+          </details>{' '}
+        </div>
+      </header>
+
       {!catalog || !records ? (
         <CollectionState state="error" />
       ) : (
@@ -107,6 +117,7 @@ export default async function Transactions({
             catalog={catalog}
             perspective={typeof search.perspectiva === 'string' ? search.perspectiva : 'casal'}
             ruleId={rule?.id}
+            clearHref={`/app/lancamentos?${shell}${rule ? `&regra=${rule.id}` : ''}`}
           />
           {applications === null && (
             <p role="alert">
@@ -131,12 +142,7 @@ export default async function Transactions({
               lançamentos que deseja revisar.
             </p>
           )}
-          <Link
-            className="action-link"
-            href={`/app/lancamentos?${shell}${rule ? `&regra=${rule.id}` : ''}`}
-          >
-            Limpar filtros de revisão
-          </Link>
+
           {records.rows.length ? (
             <ReviewQueue
               key={query(filters.page)}
@@ -150,7 +156,7 @@ export default async function Transactions({
           ) : (
             <CollectionState state="empty" />
           )}
-          <nav aria-label="Paginação dos lançamentos">
+          <nav className="pagination" aria-label="Paginação dos lançamentos">
             <p>
               Página {filters.page} de {records.lastPage} · {records.count} registros · até 50 por
               página
@@ -166,6 +172,14 @@ export default async function Transactions({
               </Link>
             )}
           </nav>
+          <details className="disclosure">
+            <summary>Como interpretar os registros</summary>
+            <p>
+              Data do movimento não substitui competência do consumo. Estado bancário, classificação
+              e pagamento são conferências separadas. A lista mostra apenas os registros desta
+              página, sem total financeiro parcial.
+            </p>
+          </details>
         </>
       )}
     </section>

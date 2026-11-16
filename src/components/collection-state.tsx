@@ -12,5 +12,14 @@ export function CollectionState({
       'Sincronização atrasada. Os dados podem estar desatualizados; confira a última atualização antes de decidir.',
     missing: 'Dado não disponível. Informe e confirme os dados antes de usar este resultado.',
   };
-  return <p role={state === 'error' ? 'alert' : 'status'}>{messages[state]}</p>;
+  return (
+    <p
+      className="collection-state"
+      data-state={state}
+      role={state === 'error' ? 'alert' : 'status'}
+      aria-busy={state === 'loading' ? true : undefined}
+    >
+      {messages[state]}
+    </p>
+  );
 }

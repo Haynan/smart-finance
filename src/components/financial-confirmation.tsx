@@ -80,7 +80,7 @@ export function FinancialConfirmation({
             </DialogTitle>
             <DialogDescription>Confira o efeito da alteração antes de confirmar.</DialogDescription>
           </DialogHeader>
-          {children}
+          <div className="confirmation-body stack">{children}</div>
           {error && <p role="alert">{error}</p>}
           {busy && (
             <p role="status">Enviando a alteração. Fechar esta janela não cancela o envio.</p>

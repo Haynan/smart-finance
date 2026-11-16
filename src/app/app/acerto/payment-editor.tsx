@@ -57,7 +57,7 @@ export function PaymentEditor({
   });
   const errors = form.formState.errors;
   return (
-    <section>
+    <section className="section-group stack">
       <h3>
         {accountType === 'CASH'
           ? 'Confirmar pagamento em espécie'
@@ -78,6 +78,7 @@ export function PaymentEditor({
         </p>
       )}
       <form
+        className="form-panel"
         method="post"
         noValidate
         hidden={hidden}

@@ -77,10 +77,19 @@ test('US-05-01 / CT-42: fila reúne importados, pagina filtros e classifica só 
     const target = `/app/lancamentos?periodo=2046-11&conta=${account.data.id}&origem=CSV&revisao=UNREVIEWED&perspectiva=b`;
     await page.goto(target);
     const main = page.locator('main').filter({ visible: true });
-    await expect(main.getByRole('checkbox')).toHaveCount(50);
+    const table = main.getByRole('table', { name: 'Lançamentos por data de caixa' });
+    await expect(table.getByRole('checkbox')).toHaveCount(50);
+    await expect(table.locator('tbody tr')).toHaveCount(50);
+    await expect(
+      main.getByRole('checkbox', { name: 'Selecionar esta página (50 registros)', exact: true }),
+    ).toBeVisible();
     await expect(main).toContainText('Página 1 de 2 · 52 registros');
     await main.getByRole('link', { name: 'Próxima página', exact: true }).click();
-    await expect(main.getByRole('checkbox')).toHaveCount(2);
+    await expect(table.getByRole('checkbox')).toHaveCount(2);
+    await expect(table.locator('tbody tr')).toHaveCount(2);
+    await expect(
+      main.getByRole('checkbox', { name: 'Selecionar esta página (2 registros)', exact: true }),
+    ).toBeVisible();
     await main
       .getByRole('link', { name: /^Ver movimento/ })
       .first()
@@ -90,6 +99,7 @@ test('US-05-01 / CT-42: fila reúne importados, pagina filtros e classifica só 
     ).toBeVisible();
     await page.getByRole('link', { name: 'Voltar aos lançamentos', exact: true }).click();
     await expect(page).toHaveURL(/pagina=2/);
+    await main.getByText(/^Mais filtros/).click();
     await expect(main.getByRole('combobox', { name: 'Origem', exact: true })).toHaveValue('CSV');
     await expect(main.getByRole('combobox', { name: 'Revisão', exact: true })).toHaveValue(
       'UNREVIEWED',
@@ -168,6 +178,8 @@ test('US-05-01 / CT-42: fila reúne importados, pagina filtros e classifica só 
     await expect(page.locator('main').filter({ visible: true })).toContainText(
       'Classificação confirmada',
     );
+    await main.getByText('Histórico deste lançamento', { exact: true }).click();
+    await expect(main.getByText('Lançamento classificado').first()).toBeVisible();
     await expect(page.locator('main').filter({ visible: true })).toContainText(
       'Lançamento classificado',
     );
