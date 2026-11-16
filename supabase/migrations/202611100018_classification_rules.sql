@@ -196,6 +196,7 @@ begin
   elsif p_id is null or p_key is null or p_active is null or p_version is null or p_reason is null or length(btrim(p_reason)) not between 3 and 500 then failure:='VALIDATION_ERROR';end if;
   if failure is not null then return jsonb_build_object('ok',false,'code',failure,'message','Revise os dados e a segurança da sessão.','correlationId',correlation);end if;
   perform 1 from public.households where id=actor.household_id for update;
+  if not private.financial_member(actor.household_id) then raise exception 'Autorização alterada' using errcode='42501';end if;
   fingerprint:=encode(extensions.digest(jsonb_build_array(p_id,p_active,p_version,p_reason)::text,'sha256'),'hex');
   select * into saved from private.operation_keys where household_id=actor.household_id and actor_id=actor.id and operation='set_classification_rule_active' and key=p_key;
   if found then if saved.payload_hash=fingerprint then return saved.result;end if;raise exception 'Chave reutilizada' using errcode='P0004';end if;
@@ -303,6 +304,7 @@ begin
   elsif p_key is null or p_reason is null or length(btrim(p_reason)) not between 3 and 500 or jsonb_typeof(p_preview) is distinct from 'object' then failure:='VALIDATION_ERROR';end if;
   if failure is not null then return jsonb_build_object('ok',false,'code',failure,'message','Revise os dados e a segurança da sessão.','correlationId',correlation);end if;
   perform 1 from public.households where id=actor.household_id for update;
+  if not private.financial_member(actor.household_id) then raise exception 'Autorização alterada' using errcode='42501';end if;
   fingerprint:=encode(extensions.digest(jsonb_build_array(p_rule_id,p_records,p_preview,p_version,p_reason)::text,'sha256'),'hex');
   select * into saved from private.operation_keys where household_id=actor.household_id and actor_id=actor.id and operation='apply_classification_rule' and key=p_key;
   if found then if saved.payload_hash=fingerprint then return saved.result;end if;raise exception 'Chave reutilizada' using errcode='P0004';end if;
@@ -653,6 +655,7 @@ begin
   elsif p_version is distinct from 0 then failure:='VERSION_CONFLICT';end if;
   if failure is not null then return jsonb_build_object('ok',false,'code',failure,'message','Revise os dados e a segurança da sessão.','correlationId',correlation);end if;
   perform 1 from public.households where id=actor.household_id for update;
+  if not private.financial_member(actor.household_id) then raise exception 'Autorização alterada' using errcode='42501';end if;
   fingerprint:=encode(extensions.digest(jsonb_build_array(p_payload,p_preview,p_version,p_reason)::text,'sha256'),'hex');
   select * into saved from private.operation_keys where household_id=actor.household_id and actor_id=actor.id and operation='classify_transactions' and key=p_key;
   if found then
@@ -766,6 +769,7 @@ begin
   elsif p_key is null or p_reason is null or length(btrim(p_reason)) not between 3 and 500 or jsonb_typeof(p_preview) is distinct from 'object' then failure:='VALIDATION_ERROR';end if;
   if failure is not null then return jsonb_build_object('ok',false,'code',failure,'message','Revise os dados e a segurança da sessão.','correlationId',correlation);end if;
   perform 1 from public.households where id=actor.household_id for update;
+  if not private.financial_member(actor.household_id) then raise exception 'Autorização alterada' using errcode='42501';end if;
   fingerprint:=encode(extensions.digest(jsonb_build_array(p_id,p_preview,p_version,p_reason)::text,'sha256'),'hex');
   select * into saved from private.operation_keys where household_id=actor.household_id and actor_id=actor.id and operation='undo_classification_rule_application' and key=p_key;
   if found then if saved.payload_hash=fingerprint then return saved.result;end if;raise exception 'Chave reutilizada' using errcode='P0004';end if;
