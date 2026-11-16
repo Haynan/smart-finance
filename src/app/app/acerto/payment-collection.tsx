@@ -6,6 +6,8 @@ import { MoneyValue } from '@/components/financial-fields';
 import { formatCivil } from '@/domain/dates/civil';
 import { paymentStatusLabels } from '@/components/payment-summary';
 import type { PaymentStatus } from '@/domain/money/payments';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 type Row = { id: string; amount: string; paid_on: string; status: PaymentStatus };
 export function PaymentCollection({
   rows,
@@ -17,7 +19,11 @@ export function PaymentCollection({
   pagination: ComponentProps<typeof DataTable>['pagination'];
 }) {
   const detail = (row: Row) => (
-    <Link href={`/app/acerto/pagamentos/${row.id}?${shell}`}>Ver pagamento</Link>
+    <Button asChild variant="ghost" size="icon" aria-label="Ver pagamento" title="Ver pagamento">
+      <Link href={`/app/acerto/pagamentos/${row.id}?${shell}`}>
+        <Icon name="arrow-right" />
+      </Link>
+    </Button>
   );
   return (
     <DataTable
@@ -51,7 +57,7 @@ export function PaymentCollection({
       card={(row) => (
         <div className="stack">
           <div className="collection-toolbar">
-            <h4>{paymentStatusLabels[row.status]}</h4>
+            <h3>{paymentStatusLabels[row.status]}</h3>
             <MoneyValue cents={row.amount} />
           </div>
           <p>Caixa em {formatCivil(row.paid_on)}</p>

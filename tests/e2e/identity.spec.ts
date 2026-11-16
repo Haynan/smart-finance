@@ -107,7 +107,9 @@ test('US-01-01/03: AAL1 → aceite → TOTP → AAL2 → logout @a11y', async ({
   await expect(page).toHaveURL(/\/app$/);
   const verified = browserSession(context);
   const profile = (await verified.from('my_membership').select('display_name').single()).data!;
-  await expect(page.getByText(`Olá, ${profile.display_name}`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('complementary').getByText(profile.display_name, { exact: true }),
+  ).toBeVisible();
   const household = (await verified.from('households').select('version').single()).data!;
   const key = crypto.randomUUID();
   const args = {

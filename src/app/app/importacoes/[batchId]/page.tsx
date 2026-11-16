@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { FormPanel } from '@/components/form-panel';
 import { z } from 'zod';
 import { notFound, redirect } from 'next/navigation';
@@ -62,7 +64,7 @@ export default async function FileImportSummary({
   if (page > last) redirect(href(last));
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Resumo da importação</h2>
+      <PageHeader title="Resumo da importação" />
       <p>
         {catalog.accounts.find((account) => account.id === current.account_id)?.name ??
           'Conta indisponível'}{' '}
@@ -84,8 +86,13 @@ export default async function FileImportSummary({
         </p>
       )}
       {current.state === 'APPLYING' && (
-        <Link className="action-link" href={`/app/importacoes/nova?${shell}&retomar=${batchId}`}>
-          Continuar com o mesmo arquivo
+        <Link
+          className="action-link icon-action"
+          href={`/app/importacoes/nova?${shell}&retomar=${batchId}`}
+          aria-label="Continuar com o mesmo arquivo"
+          title="Continuar com o mesmo arquivo"
+        >
+          <Icon name="arrow-right" />
         </Link>
       )}
       <FormPanel title="Gerenciar importação">
@@ -115,17 +122,21 @@ export default async function FileImportSummary({
                   : ''}
               </p>
               <Link
-                className="action-link"
+                className="action-link icon-action"
                 href={`/app/lancamentos/${entry.origin_transaction_id}?${shell}`}
+                aria-label="Ver origem física"
+                title="Ver origem física"
               >
-                Ver origem física
+                <Icon name="eye" />
               </Link>
               {entry.canonical_id !== entry.origin_transaction_id && (
                 <Link
-                  className="action-link"
+                  className="action-link icon-action"
                   href={`/app/lancamentos/${entry.canonical_id}?${shell}`}
+                  aria-label="Ver identidade ativa"
+                  title="Ver identidade ativa"
                 >
-                  Ver identidade ativa
+                  <Icon name="eye" />
                 </Link>
               )}
               {entry.data.description !== entry.canonical.description && (
@@ -191,8 +202,13 @@ export default async function FileImportSummary({
           </Link>
         )}
       </nav>
-      <Link className="action-link" href={`/app/importacoes?${shell}`}>
-        Voltar às importações
+      <Link
+        className="action-link icon-action"
+        href={`/app/importacoes?${shell}`}
+        aria-label="Voltar às importações"
+        title="Voltar às importações"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );

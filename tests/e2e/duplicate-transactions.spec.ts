@@ -331,7 +331,7 @@ test('US-05-04 / CT-15: compras iguais ficam distintas em replay e podem ser rea
     await expect(page.getByRole('dialog')).toContainText('Ambos os registros continuarão ativos');
     await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
     await expect(
-      page.getByRole('heading', { name: 'Revisar possíveis duplicados', exact: true }),
+      page.getByRole('heading', { name: 'Possíveis duplicados', exact: true }),
     ).toBeVisible();
     expect((await candidateFor(client, accountId, first, second)).effective_state).toBe('DISTINCT');
     expect(
@@ -384,7 +384,7 @@ test('US-05-04 / CT-15: compras iguais ficam distintas em replay e podem ser rea
       .click();
     await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
     await expect(
-      page.getByRole('heading', { name: 'Revisar possíveis duplicados', exact: true }),
+      page.getByRole('heading', { name: 'Possíveis duplicados', exact: true }),
     ).toBeVisible();
     expect(
       (

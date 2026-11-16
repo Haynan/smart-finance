@@ -2,6 +2,8 @@ import type { ReviewFilters } from '@/domain/transaction-review';
 import type { ManualCatalog } from '@/server/manual-catalog';
 import { VisibilityField } from '@/components/privacy';
 import { PrivateLink as Link } from '@/components/private-link';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 export function ReviewFilterForm({
   filters,
@@ -46,7 +48,9 @@ export function ReviewFilterForm({
           <option value="NEEDS_REVIEW">Alteração da origem a revisar</option>
         </select>
       </label>
-      <button type="submit">Aplicar filtros</button>
+      <Button type="submit" size="icon" aria-label="Aplicar filtros" title="Aplicar filtros">
+        <Icon name="filter" />
+      </Button>
       <details className="disclosure">
         <summary>Mais filtros{secondaryCount ? ` (${secondaryCount} ativos)` : ''}</summary>
         <div className="form-fields">
@@ -90,7 +94,19 @@ export function ReviewFilterForm({
               <option value="MIXED">Responsabilidade mista por componentes</option>
             </select>
           </label>
-          {clearHref && <Link href={clearHref}>Limpar filtros de revisão</Link>}
+          {clearHref && (
+            <Button
+              asChild
+              variant="outline"
+              size="icon"
+              aria-label="Limpar filtros de revisão"
+              title="Limpar filtros de revisão"
+            >
+              <Link href={clearHref}>
+                <Icon name="x" />
+              </Link>
+            </Button>
+          )}
         </div>
       </details>
     </form>

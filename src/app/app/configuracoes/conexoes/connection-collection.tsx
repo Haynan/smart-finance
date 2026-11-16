@@ -2,6 +2,8 @@
 import type { ReactNode } from 'react';
 import { DataTable } from '@/components/data-table';
 import { PrivateLink as Link } from '@/components/private-link';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 type Row = {
   id: string;
   name: string;
@@ -23,9 +25,17 @@ function when(value: string | null) {
 }
 export function ConnectionCollection({ rows }: { rows: Row[] }) {
   const detail = (row: Row) => (
-    <Link href={`/app/configuracoes/conexoes/${row.id}`}>
-      Histórico importado<span className="sr-only">: {row.name}</span>
-    </Link>
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      aria-label={`Histórico importado: ${row.name}`}
+      title={`Histórico importado: ${row.name}`}
+    >
+      <Link href={`/app/configuracoes/conexoes/${row.id}`}>
+        <Icon name="arrow-right" />
+      </Link>
+    </Button>
   );
   const status = (row: Row) => (
     <div className="status-list">

@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { FormPanel } from '@/components/form-panel';
 import { z } from 'zod';
 import { notFound, redirect } from 'next/navigation';
@@ -139,7 +141,7 @@ export default async function ImportedHistory({
   )
     return (
       <section className="section-group stack">
-        <h2 className="page-title">Histórico da conexão</h2>
+        <PageHeader title="Histórico da conexão" />
         <CollectionState state="error" />
         <Link className="action-link" href={href(page, billsPage)}>
           Tentar novamente
@@ -161,7 +163,7 @@ export default async function ImportedHistory({
   if (candidates.error || candidates.count === null || !coincidences.success)
     return (
       <section className="section-group stack">
-        <h2 className="page-title">Histórico da conexão</h2>
+        <PageHeader title="Histórico da conexão" />
         <CollectionState state="error" />
         <Link className="action-link" href={href(page, billsPage)}>
           Tentar novamente
@@ -197,7 +199,7 @@ export default async function ImportedHistory({
     !['LOGIN_ERROR', 'WAITING_USER_INPUT'].includes(owner.data.provider_status);
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Histórico da conexão</h2>
+      <PageHeader title="Histórico da conexão" />
       <p>
         {owner.data.connector_name ?? 'Integração sem nome informado'} ·{' '}
         {connectionModeLabels[owner.data.mode]} · espaço {owner.data.slot}.
@@ -270,17 +272,21 @@ export default async function ImportedHistory({
                   : ''}
               </p>
               <Link
-                className="action-link"
+                className="action-link icon-action"
                 href={`/app/lancamentos/${entry.origin_transaction_id}?${shell}`}
+                aria-label="Ver origem física"
+                title="Ver origem física"
               >
-                Ver origem física
+                <Icon name="eye" />
               </Link>
               {entry.canonical_id !== entry.origin_transaction_id && (
                 <Link
-                  className="action-link"
+                  className="action-link icon-action"
                   href={`/app/lancamentos/${entry.canonical_id}?${shell}`}
+                  aria-label="Ver identidade ativa"
+                  title="Ver identidade ativa"
                 >
-                  Ver identidade ativa
+                  <Icon name="eye" />
                 </Link>
               )}
               <p>
@@ -434,8 +440,13 @@ export default async function ImportedHistory({
         href={(next) => href(page, billsPage, next)}
       />
       <nav aria-label="Navegação do histórico importado" className="flex flex-wrap gap-4">
-        <Link className="action-link" href="/app/configuracoes/conexoes">
-          Voltar às conexões
+        <Link
+          className="action-link icon-action"
+          href="/app/configuracoes/conexoes"
+          aria-label="Voltar às conexões"
+          title="Voltar às conexões"
+        >
+          <Icon name="arrow-left" />
         </Link>
         <Link className="action-link" href="/app/configuracoes?tipo=connection.import">
           Histórico das importações

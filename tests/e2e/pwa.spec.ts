@@ -11,11 +11,27 @@ test('US-02-05: PWA instala recursos públicos, falha fechada offline e limpa re
   expect(await manifest.json()).toMatchObject({
     display: 'standalone',
     start_url: '/app',
+    background_color: '#0c0a09',
+    theme_color: '#0c0a09',
     icons: expect.arrayContaining([
       expect.objectContaining({ sizes: '192x192' }),
       expect.objectContaining({ sizes: '512x512' }),
     ]),
   });
+  await page.goto('/login');
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    'content',
+    /viewport-fit=cover/,
+  );
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0c0a09');
+  await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute(
+    'content',
+    'yes',
+  );
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute(
+    'content',
+    'black-translucent',
+  );
   const client = await privateSession(context);
   await page.goto('/app/configuracoes');
   await page.evaluate(async () => {

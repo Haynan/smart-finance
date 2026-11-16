@@ -3,6 +3,8 @@ import { PrivateLink as Link } from '@/components/private-link';
 import { DataTable } from './data-table';
 import type { Tables } from '@/server/db/database.types';
 import { auditLabel } from '@/domain/audit';
+import { Button } from './ui/button';
+import { Icon } from './ui/icon';
 
 type Event = Pick<Tables<'audit_events'>, 'id' | 'action' | 'reason' | 'created_at' | 'reverses'>;
 function when(date: string) {
@@ -28,12 +30,19 @@ export function AuditHistory({
   returnHref: string;
 }) {
   const detail = (row: Event) => (
-    <Link
-      className="action-link"
-      href={`/app/configuracoes/historico/${row.id}?voltar=${encodeURIComponent(returnHref)}`}
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      aria-label={`Ver alteração de ${when(row.created_at)}`}
+      title={`Ver alteração de ${when(row.created_at)}`}
     >
-      Ver alteração<span className="sr-only"> de {when(row.created_at)}</span>
-    </Link>
+      <Link
+        href={`/app/configuracoes/historico/${row.id}?voltar=${encodeURIComponent(returnHref)}`}
+      >
+        <Icon name="arrow-right" />
+      </Link>
+    </Button>
   );
   return (
     <DataTable

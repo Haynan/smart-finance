@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { useContext, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -42,10 +43,12 @@ export function ReviewEditor({
   rows: initialRows,
   catalog,
   obligations = [],
+  onSaved,
 }: {
   rows: ReviewTransaction[];
   catalog: ManualCatalog;
   obligations?: ObligationOption[];
+  onSaved?: () => void;
 }) {
   const hidden = useContext(HiddenValues);
   const router = useRouter();
@@ -227,6 +230,7 @@ export function ReviewEditor({
       if (!result.ok && result.code === 'VERSION_CONFLICT') setConflict(true);
       if (result.ok) {
         setSaved(true);
+        onSaved?.();
         startTransition(() => router.refresh());
       }
       return result;
@@ -269,8 +273,7 @@ export function ReviewEditor({
     <section className="section-group stack" aria-label="Classificar selecionados">
       <h3>{single ? 'Classificar este lançamento' : 'Classificar lançamentos selecionados'}</h3>
       <p>
-        A prévia inclui somente os {rows.length} registros selecionados. Classificar não confirma
-        pagamento.
+        {rows.length} {rows.length === 1 ? 'lançamento selecionado' : 'lançamentos selecionados'}.
       </p>
       {hidden && (
         <p role="status">Mostre os valores para classificar. Seus campos permanecem preservados.</p>
@@ -317,8 +320,16 @@ export function ReviewEditor({
         </section>
       )}
       {conflict && !hidden && (
-        <Button variant="outline" type="button" disabled={busy} onClick={reload}>
-          Recarregar dados mantendo edição
+        <Button
+          variant="outline"
+          type="button"
+          disabled={busy}
+          onClick={reload}
+          size="icon"
+          aria-label="Recarregar dados mantendo edição"
+          title="Recarregar dados mantendo edição"
+        >
+          <Icon name="refresh" />
         </Button>
       )}
       <form
@@ -572,8 +583,16 @@ export function ReviewEditor({
                   ))}
                 </ul>
                 {conflict && (
-                  <Button variant="outline" type="button" disabled={busy} onClick={reload}>
-                    Recarregar dados mantendo edição
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={busy}
+                    onClick={reload}
+                    size="icon"
+                    aria-label="Recarregar dados mantendo edição"
+                    title="Recarregar dados mantendo edição"
+                  >
+                    <Icon name="refresh" />
                   </Button>
                 )}
               </>
@@ -581,7 +600,7 @@ export function ReviewEditor({
           </FinancialConfirmation>
         </fieldset>
         {busy && <p role="status">Conferindo a classificação…</p>}
-        {saved && (
+        {saved && !onSaved && (
           <p role="status">Classificação registrada. Os pagamentos permanecem como estavam.</p>
         )}
       </form>

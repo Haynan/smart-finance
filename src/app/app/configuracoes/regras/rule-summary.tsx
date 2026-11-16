@@ -19,7 +19,7 @@ export function RuleSummary({ rule, catalog }: { rule: RulePayload; catalog: Man
   return (
     <div className="purchase-summary section-group stack" data-testid="rule-summary">
       <h3>{rule.name}</h3>
-      <p>Prioridade {rule.priority}. O maior número tem preferência; empate exige revisão.</p>
+      <p>Prioridade {rule.priority}</p>
       <p>
         {rule.mode === 'AUTO'
           ? 'Automática para novos registros elegíveis'
@@ -86,10 +86,14 @@ export function RuleSummary({ rule, catalog }: { rule: RulePayload; catalog: Man
           </li>
         )}
       </ul>
-      <p>
-        Salvar ou editar esta regra não altera lançamentos existentes. A regra não confirma
-        pagamento nem substitui classificação já confirmada.
-      </p>
+      <details className="disclosure">
+        <summary>Como funciona</summary>
+        <p>Maior prioridade prevalece; empate exige revisão.</p>
+        <p>
+          Salvar ou editar esta regra não altera lançamentos existentes. A regra não confirma
+          pagamento nem substitui classificação já confirmada.
+        </p>
+      </details>
     </div>
   );
 }

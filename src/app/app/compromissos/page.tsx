@@ -6,6 +6,9 @@ import { incomePeriod } from '@/domain/money/income';
 import { formatPeriod } from '@/domain/dates/civil';
 import { CollectionState } from '@/components/collection-state';
 import { shellQuery } from '@/domain/navigation';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 export default async function Purchases({
   searchParams,
@@ -24,7 +27,7 @@ export default async function Purchases({
   if (!period.success)
     return (
       <section>
-        <h2>Compras por competência</h2>
+        <PageHeader title="Compromissos" />
         <p role="alert">Competência inválida. Use o campo Período no formato MM/aaaa.</p>
       </section>
     );
@@ -50,32 +53,38 @@ export default async function Purchases({
   if (!records.error && records.count !== null && page > last) redirect(href(last));
   return (
     <section className="stack">
-      <header className="page-title">
-        <h2>Compras por competência</h2>
-      </header>
-      <p>{formatPeriod(raw)} · Registrar responsabilidade não confirma pagamento.</p>
-      <Link className="action-link" href={`/app/compromissos/nova?${filters}`}>
-        Nova compra
-      </Link>
-      {records.error || records.count === null ? (
-        <CollectionState state="error" />
-      ) : !records.data?.length ? (
-        <CollectionState state="empty" />
-      ) : (
-        <>
-          <PurchaseCollection
-            rows={records.data}
-            query={`${filters}&pagina=${page}`}
-            pagination={{
-              page,
-              total: records.count,
-              pageSize: 20,
-              previousHref: page > 1 ? href(page - 1) : null,
-              nextHref: page < last ? href(page + 1) : null,
-            }}
-          />
-        </>
-      )}
+      <PageHeader
+        title="Compromissos"
+        description={formatPeriod(raw)}
+        actions={
+          <Button asChild size="icon" aria-label="Nova compra" title="Nova compra">
+            <Link href={`/app/compromissos/nova?${filters}`}>
+              <Icon name="plus" />
+            </Link>
+          </Button>
+        }
+      />
+      <ContentPanel title="Compromissos registrados" flush>
+        {records.error || records.count === null ? (
+          <CollectionState state="error" />
+        ) : !records.data?.length ? (
+          <CollectionState state="empty" />
+        ) : (
+          <>
+            <PurchaseCollection
+              rows={records.data}
+              query={`${filters}&pagina=${page}`}
+              pagination={{
+                page,
+                total: records.count,
+                pageSize: 20,
+                previousHref: page > 1 ? href(page - 1) : null,
+                nextHref: page < last ? href(page + 1) : null,
+              }}
+            />
+          </>
+        )}
+      </ContentPanel>
     </section>
   );
 }

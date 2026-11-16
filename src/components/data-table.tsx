@@ -3,6 +3,8 @@ import { type ReactNode } from 'react';
 import { PrivateLink as Link } from '@/components/private-link';
 import { tableFeatures, useTable, type ColumnDef } from '@tanstack/react-table';
 import { CollectionState } from './collection-state';
+import { Button } from './ui/button';
+import { Icon } from './ui/icon';
 
 const features = tableFeatures({});
 export type DataTablePagination = {
@@ -77,19 +79,24 @@ export function DataTable<T extends { id: string }>({
               {eligible.length === 1 ? 'registro' : 'registros'})
             </label>
           )}
-          <p role="status">
+          <p role="status" className={selected.length === 0 ? 'sr-only' : undefined}>
             {selected.length} {selected.length === 1 ? 'selecionado' : 'selecionados'} nesta página
           </p>
           {selected.length > 0 && (
-            <button
+            <Button
               type="button"
-              className="secondary-action"
+              variant="outline"
+              size="icon"
+              aria-label="Limpar seleção"
+              title="Limpar seleção"
               onClick={() => selection.onChange([])}
             >
-              Limpar seleção
-            </button>
+              <Icon name="x" />
+            </Button>
           )}
-          <p className="selection-scope">A seleção vale somente para esta página.</p>
+          <p className={`selection-scope${selected.length === 0 ? ' sr-only' : ''}`}>
+            A seleção vale somente para esta página.
+          </p>
         </div>
       )}
       {rows.length === 0 ? (
@@ -97,7 +104,7 @@ export function DataTable<T extends { id: string }>({
       ) : (
         <>
           <table className="records-table" data-selectable={!!selection}>
-            <caption>{caption}</caption>
+            <caption className="sr-only">{caption}</caption>
             <thead>
               {table.getHeaderGroups().map((group) => (
                 <tr key={group.id}>
@@ -140,11 +147,27 @@ export function DataTable<T extends { id: string }>({
       {pagination && (
         <nav className="pagination" aria-label="Paginação dos registros">
           {pagination.previousHref ? (
-            <Link className="action-link" href={pagination.previousHref}>
-              Página anterior
-            </Link>
+            <Button
+              asChild
+              variant="outline"
+              size="icon"
+              aria-label="Página anterior"
+              title="Página anterior"
+            >
+              <Link href={pagination.previousHref}>
+                <Icon name="arrow-left" />
+              </Link>
+            </Button>
           ) : (
-            <span aria-disabled="true">Página anterior</span>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Página anterior"
+              title="Página anterior"
+              disabled
+            >
+              <Icon name="arrow-left" />
+            </Button>
           )}
           <span>
             Página {pagination.page} de{' '}
@@ -152,11 +175,27 @@ export function DataTable<T extends { id: string }>({
             registros no filtro
           </span>
           {pagination.nextHref ? (
-            <Link className="action-link" href={pagination.nextHref}>
-              Próxima página
-            </Link>
+            <Button
+              asChild
+              variant="outline"
+              size="icon"
+              aria-label="Próxima página"
+              title="Próxima página"
+            >
+              <Link href={pagination.nextHref}>
+                <Icon name="arrow-right" />
+              </Link>
+            </Button>
           ) : (
-            <span aria-disabled="true">Próxima página</span>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Próxima página"
+              title="Próxima página"
+              disabled
+            >
+              <Icon name="arrow-right" />
+            </Button>
           )}
         </nav>
       )}

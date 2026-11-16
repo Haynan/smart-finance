@@ -6,6 +6,98 @@ import { reviewPreviewSchema } from '../../src/domain/transaction-review';
 import { privateSession, clearFixtureMfa } from './local-auth';
 
 const createdSchema = z.object({ id: z.uuid() });
+
+test('US-05-01: recibo persiste após RSC esvaziar a fila e atualizar o detalhe', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  try {
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const account = parseResult(
+      (
+        await client.rpc('create_manual_account', {
+          p_payload: {
+            name: `Recibo sintético ${suffix}`,
+            type: 'BANK',
+            ownership: 'JOINT',
+            ownerId: null,
+          },
+          p_version: 0,
+          p_key: crypto.randomUUID(),
+          p_reason: 'Conta sintética para persistência do recibo',
+        })
+      ).data,
+      createdSchema,
+    );
+    if (!account.ok) throw new Error('Conta sintética indisponível.');
+    const movement = parseResult(
+      (
+        await client.rpc('record_manual_entry', {
+          p_payload: {
+            accountId: account.data.id,
+            date: '2058-11-15',
+            direction: 'IN',
+            cents: '10000',
+            description: `Entrada do recibo ${suffix}`,
+            economicType: 'UNCLASSIFIED',
+            payerId: null,
+            operatorId: null,
+            categoryId: null,
+            obligationId: null,
+          },
+          p_version: 0,
+          p_key: crypto.randomUUID(),
+          p_reason: 'Movimento sintético para recibo após atualização',
+        })
+      ).data,
+      createdSchema,
+    );
+    if (!movement.ok) throw new Error('Movimento sintético indisponível.');
+    await page.goto(`/app/lancamentos?periodo=2058-11&conta=${account.data.id}&revisao=UNREVIEWED`);
+    await page
+      .getByRole('checkbox', { name: `Selecionar Entrada do recibo ${suffix}`, exact: true })
+      .check();
+    await page.getByLabel('Tipo econômico da classificação').selectOption('INCOME');
+    await page
+      .getByLabel('Motivo da classificação')
+      .fill('Confirmar classificação preservando recibo da fila');
+    await page.getByRole('button', { name: 'Revisar classificação', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Página 1 de 1 · 0 registros · até 50 por página')).toBeVisible();
+    const receipt = page.getByText(
+      'Classificação registrada. Os pagamentos permanecem como estavam.',
+      { exact: true },
+    );
+    await expect(receipt).toBeVisible();
+    await expect(receipt).toBeFocused();
+    await expect(
+      page.getByRole('button', { name: 'Revisar classificação', exact: true }),
+    ).toHaveCount(0);
+    await page.goto(`/app/lancamentos/${movement.data.id}?periodo=2058-11`);
+    await page
+      .getByLabel('Motivo da classificação')
+      .fill('Conferência adicional que mantém o recibo no detalhe');
+    await page.getByRole('button', { name: 'Revisar classificação', exact: true }).click();
+    const refresh = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        response.request().headers()['rsc'] === '1' &&
+        new URL(response.url()).pathname === `/app/lancamentos/${movement.data.id}`,
+    );
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await (await refresh).finished();
+    await expect(receipt).toBeVisible();
+    await expect(page.getByLabel('Motivo da classificação')).toHaveValue(
+      'Conferência adicional que mantém o recibo no detalhe',
+    );
+    await expect(
+      page.getByRole('button', { name: 'Revisar classificação', exact: true }),
+    ).toBeDisabled();
+  } finally {
+    await clearFixtureMfa();
+  }
+});
 test('US-05-01 / CT-42: fila reúne importados, pagina filtros e classifica só os selecionados com prévia', async ({
   page,
   context,

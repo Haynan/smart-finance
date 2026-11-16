@@ -151,9 +151,7 @@ test('US-05-03: uma ponta importada vira a mesma operação com contraparte de o
       await expect(
         page.getByRole('heading', { name: 'Original preservado', exact: true }),
       ).toBeHidden();
-      const headline = page.locator('header').filter({
-        has: page.getByRole('heading', { name: description, exact: true }),
-      });
+      const headline = page.getByRole('region', { name: description, exact: true });
       await expect(headline.getByText(/R\$\s100,01/)).toBeInViewport();
       await expect(
         headline.getByRole('list', { name: 'Situações independentes do movimento' }),

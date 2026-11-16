@@ -106,18 +106,21 @@ export function RuleActiveControl({ rule }: { rule: RuleRecord }) {
 
 export function RuleApplyForm({
   rule,
-  rows,
+  rows: initialRows,
   catalog,
+  onSaved,
 }: {
   rule: Pick<RuleRecord, 'id' | 'name' | 'version'> & { active?: boolean };
   rows: ReviewTransaction[];
   catalog: ManualCatalog;
+  onSaved?: () => void;
 }) {
   const router = useRouter(),
     hidden = useContext(HiddenValues),
     sending = useRef(false),
     keys = useRef(new Map<string, string>()),
     field = useRef<HTMLInputElement>(null);
+  const [rows] = useState(initialRows);
   const [reason, setReason] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -141,10 +144,11 @@ export function RuleApplyForm({
   return (
     <section className="section-group stack">
       <h3>Aplicar regra: {rule.name}</h3>
-      <p>
-        Ação explícita somente para {rows.length} registros selecionados nesta página. A prévia
-        revalida critérios, prioridade e versão; não confirma pagamento.
-      </p>
+      <p>{rows.length} selecionados nesta página.</p>
+      <details className="disclosure">
+        <summary>Como funciona</summary>
+        <p>A prévia revalida critérios, prioridade e versão. Aplicar não confirma pagamento.</p>
+      </details>
       {blocked && (
         <p role="status">
           A seleção contém classificação já confirmada ou registro indisponível, com divergência ou
@@ -224,6 +228,7 @@ export function RuleApplyForm({
                 });
                 if (result.ok) {
                   setSaved(true);
+                  onSaved?.();
                   startTransition(() => router.refresh());
                 }
                 return result;
@@ -289,7 +294,7 @@ export function RuleApplyForm({
             )}
           </FinancialConfirmation>
         </fieldset>
-        {saved && (
+        {saved && !onSaved && (
           <p role="status">Regra aplicada aos selecionados. Nenhum pagamento foi confirmado.</p>
         )}
       </form>

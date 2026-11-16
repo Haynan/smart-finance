@@ -7,6 +7,8 @@ import { formatCivil } from '@/domain/dates/civil';
 import { sourceLabels } from '../review-labels';
 import { duplicateStateLabels } from '../duplicate-summary';
 import type { DuplicateCandidate } from '@/domain/transaction-duplicates';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 type Evidence = Pick<
   DuplicateCandidate['first']['transaction'],
   'description' | 'date' | 'source' | 'cents'
@@ -38,12 +40,17 @@ export function DuplicateCollection({
     </div>
   );
   const detail = (row: Row) => (
-    <Link href={`/app/lancamentos/duplicados/${row.id}?${query}`}>
-      Comparar registros
-      <span className="sr-only">
-        : {row.first.description} / {row.second.description}
-      </span>
-    </Link>
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      aria-label={`Comparar registros: ${row.first.description} / ${row.second.description}`}
+      title={`Comparar registros: ${row.first.description} / ${row.second.description}`}
+    >
+      <Link href={`/app/lancamentos/duplicados/${row.id}?${query}`}>
+        <Icon name="arrow-right" />
+      </Link>
+    </Button>
   );
   return (
     <DataTable

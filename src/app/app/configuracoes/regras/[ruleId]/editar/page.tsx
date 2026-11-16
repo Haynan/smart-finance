@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { z } from 'zod';
 import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
@@ -23,7 +25,8 @@ export default async function EditRule({
     readClassificationRule(client, membership.household_id, ruleId),
   ]);
   return (
-    <>
+    <section className="section-group stack">
+      <PageHeader title="Editar regra" />
       {!catalog || !rule ? (
         <CollectionState state="error" />
       ) : (
@@ -34,9 +37,14 @@ export default async function EditRule({
           shell={shell}
         />
       )}
-      <Link className="action-link" href={`/app/configuracoes/regras/${ruleId}?${shell}`}>
-        Voltar ao detalhe da regra
+      <Link
+        className="action-link icon-action"
+        href={`/app/configuracoes/regras/${ruleId}?${shell}`}
+        aria-label="Voltar ao detalhe da regra"
+        title="Voltar ao detalhe da regra"
+      >
+        <Icon name="arrow-left" />
       </Link>
-    </>
+    </section>
   );
 }

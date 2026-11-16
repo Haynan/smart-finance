@@ -11,6 +11,7 @@ import { PurchaseSummary } from '@/components/purchase-summary';
 import type { ManualCatalog } from '@/server/manual-catalog';
 import { HiddenValues } from '@/components/privacy';
 import { MoneyValue } from '@/components/financial-fields';
+import { ContentPanel } from '@/components/page-layout';
 import { economicLabels } from '@/components/manual-summary';
 import { formatBRL } from '@/domain/money/format';
 import { formatCivil } from '@/domain/dates/civil';
@@ -23,8 +24,7 @@ export function ReviewHeadline({
   catalog: ManualCatalog;
 }) {
   return (
-    <header className="surface stack">
-      <h3 className="[overflow-wrap:anywhere]">{row.description}</h3>
+    <ContentPanel title={row.description} className="transaction-headline">
       <p className="financial-value">
         <MoneyValue cents={row.cents} />
       </p>
@@ -53,7 +53,10 @@ export function ReviewHeadline({
         </div>
       </dl>
       <p>Responsabilidade financeira: {responsibilityNames[row.responsibility]}.</p>
-      <p>Classificação e processamento bancário não confirmam pagamento.</p>
+      <details className="disclosure">
+        <summary>Como funciona</summary>
+        <p>Classificação e processamento bancário não confirmam pagamento.</p>
+      </details>
       {row.needsReview && (
         <p className="status" data-tone="warning" role="status">
           Há pendências na origem ou na identidade. Confira os originais e as coincidências antes de
@@ -70,7 +73,7 @@ export function ReviewHeadline({
           Importação desfeita. Esta origem permanece no histórico, sem novas classificações.
         </p>
       )}
-    </header>
+    </ContentPanel>
   );
 }
 export function ReviewOriginal({

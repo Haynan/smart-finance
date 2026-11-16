@@ -28,7 +28,7 @@ test('US-02-03: histórico paginado volta do detalhe com filtros e tem cards equ
   await expect(page.getByText(/selecionad[oa]s? nesta página/)).toHaveCount(0);
   await table.getByRole('link', { name: 'Ver alteração' }).first().click();
   await expect(page.getByRole('heading', { name: 'Detalhe da alteração' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Configurações', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Detalhe da alteração');
   await page.getByRole('link', { name: 'Voltar ao histórico' }).click();
   await expect(page).toHaveURL(`/app/configuracoes?${query}`);
   await expect(table).toHaveText(text.replace(/\s+/g, ' '), { useInnerText: true });

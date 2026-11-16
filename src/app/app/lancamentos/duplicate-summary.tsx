@@ -254,7 +254,7 @@ export function DuplicateComparison({
         </p>
       )}
       {candidate.decisionReason && <p>Motivo da decisão registrada: {candidate.decisionReason}</p>}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="detail-layout">
         <div data-testid="duplicate-side-first">
           <DuplicateSideSummary
             side={candidate.first}
@@ -363,7 +363,7 @@ export function DuplicateMergeEffect({
         Esta ação não confirma pagamento. Os originais e vínculos físicos permanecem preservados;
         nenhuma contribuição é presumida.
       </p>
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="detail-layout">
         <DuplicateSideSummary
           side={first}
           catalog={catalog}

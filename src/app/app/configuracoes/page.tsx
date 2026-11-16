@@ -6,6 +6,8 @@ import { auditActions, auditHref, auditQuery } from '@/domain/audit';
 import { AuditHistory } from '@/components/audit-history';
 import { CollectionState } from '@/components/collection-state';
 import { VisibilityField } from '@/components/privacy';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Icon } from '@/components/ui/icon';
 
 export default async function Settings({
   searchParams,
@@ -27,78 +29,105 @@ export default async function Settings({
     redirect(auditHref(query, Math.max(1, Math.ceil(count / 5))));
   const shell = [...new URLSearchParams(query.shell)].filter(([name]) => name !== 'ocultar');
   return (
-    <section className="section-group stack">
-      <h2 className="page-title">Histórico de alterações</h2>
+    <section className="stack">
+      <PageHeader
+        title="Histórico de alterações"
+        description="Toda a família, em todos os períodos."
+      />
       <nav aria-label="Seções de configuração" className="flex flex-wrap gap-4">
         <Link
-          className="action-link"
+          className="action-link text-sm"
+          aria-label="Regras locais de classificação"
+          title="Regras locais de classificação"
           href={`/app/configuracoes/regras${query.shell ? `?${query.shell}` : ''}`}
         >
-          Regras locais de classificação
+          Regras
         </Link>
         <Link
-          className="action-link"
+          className="action-link text-sm"
+          aria-label="Conexões bancárias"
+          title="Conexões bancárias"
           href={`/app/configuracoes/conexoes${query.shell ? `?${query.shell}` : ''}`}
         >
-          Conexões bancárias
+          Conexões
         </Link>
         <Link
-          className="action-link"
+          className="action-link text-sm"
+          aria-label="Rendas por competência"
+          title="Rendas por competência"
           href={`/app/configuracoes/rendas${query.shell ? `?${query.shell}` : ''}`}
         >
-          Rendas por competência
+          Rendas
         </Link>
-        <Link className="action-link" href="/settings/security">
-          Segurança da conta
+        <Link
+          className="action-link text-sm"
+          aria-label="Segurança da conta"
+          title="Segurança da conta"
+          href="/settings/security"
+        >
+          Segurança
         </Link>
       </nav>
-      <p>
-        Eventos de toda a família, em todos os períodos. Período e perspectiva financeira não
-        limitam este histórico.
-      </p>
-      <form method="get" className="history-filters">
-        <VisibilityField />
-        {shell.map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
-        <input type="hidden" name="pagina" value="1" />
-        <label>
-          Tipo de alteração
-          <select name="tipo" defaultValue={query.action}>
-            <option value="">Todas</option>
-            {Object.entries(auditActions).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Ordenação
-          <select name="ordem" defaultValue={query.ascending ? 'asc' : 'desc'}>
-            <option value="desc">Mais recentes primeiro</option>
-            <option value="asc">Mais antigas primeiro</option>
-          </select>
-        </label>
-        <Button type="submit">Filtrar histórico</Button>
-      </form>
-      {error || count === null || data === null ? (
-        <>
-          <CollectionState state="error" />
-          <Link className="action-link" href={auditHref(query, query.page)}>
-            Tentar novamente
-          </Link>
-        </>
-      ) : (
-        <AuditHistory
-          rows={data}
-          page={query.page}
-          total={count}
-          previousHref={query.page > 1 ? auditHref(query, query.page - 1) : null}
-          nextHref={query.page * 5 < count ? auditHref(query, query.page + 1) : null}
-          returnHref={auditHref(query, query.page)}
-        />
-      )}
+      <ContentPanel flush>
+        <form method="get" className="history-filters">
+          <VisibilityField />
+          {shell.map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+          <input type="hidden" name="pagina" value="1" />
+          <label>
+            Tipo de alteração
+            <select name="tipo" defaultValue={query.action}>
+              <option value="">Todas</option>
+              {Object.entries(auditActions).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Ordenação
+            <select name="ordem" defaultValue={query.ascending ? 'asc' : 'desc'}>
+              <option value="desc">Mais recentes primeiro</option>
+              <option value="asc">Mais antigas primeiro</option>
+            </select>
+          </label>
+          <Button
+            type="submit"
+            size="icon"
+            aria-label="Filtrar histórico"
+            title="Filtrar histórico"
+          >
+            <Icon name="filter" />
+          </Button>
+        </form>
+        {error || count === null || data === null ? (
+          <>
+            <CollectionState state="error" />
+            <Button
+              asChild
+              variant="outline"
+              size="icon"
+              aria-label="Tentar novamente"
+              title="Tentar novamente"
+            >
+              <Link href={auditHref(query, query.page)}>
+                <Icon name="refresh" />
+              </Link>
+            </Button>
+          </>
+        ) : (
+          <AuditHistory
+            rows={data}
+            page={query.page}
+            total={count}
+            previousHref={query.page > 1 ? auditHref(query, query.page - 1) : null}
+            nextHref={query.page * 5 < count ? auditHref(query, query.page + 1) : null}
+            returnHref={auditHref(query, query.page)}
+          />
+        )}
+      </ContentPanel>
     </section>
   );
 }

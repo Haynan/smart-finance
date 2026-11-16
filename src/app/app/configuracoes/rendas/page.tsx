@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { PrivateLink as Link } from '@/components/private-link';
 import { privatePage } from '@/server/auth/access';
 import { incomeBasisSchema, incomePeriod, incomeSchema } from '@/domain/money/income';
@@ -22,7 +24,7 @@ export default async function IncomePage({
   if (!parsed.success)
     return (
       <section className="section-group stack">
-        <h2 className="page-title">Rendas por competência</h2>
+        <PageHeader title="Rendas por competência" />
         <p role="alert">Competência inválida. Use o campo Período no formato MM/aaaa.</p>
         <Link className="action-link" href="/app/configuracoes/rendas">
           Usar competência atual
@@ -72,7 +74,7 @@ export default async function IncomePage({
   )
     return (
       <section className="section-group stack">
-        <h2 className="page-title">Rendas por competência</h2>
+        <PageHeader title="Rendas por competência" />
         <CollectionState state="error" />
       </section>
     );
@@ -83,23 +85,33 @@ export default async function IncomePage({
   ];
   return (
     <div className="income-page">
-      <section className="section-group stack">
-        <h2 className="page-title">Rendas por competência</h2>
-        <p>
-          Competência: {formatPeriod(raw)}. Renda bancária ou valor do onboarding não confirma a
-          renda de rateio automaticamente. Revise cada integrante.
-        </p>
-        <Link className="action-link" href="/app/configuracoes">
-          Voltar às configurações
-        </Link>
-        <Link
-          className="action-link"
-          href={`/app/configuracoes?tipo=income.confirm&periodo=${raw}`}
-        >
-          Histórico de rendas
-        </Link>
-      </section>
+      <PageHeader
+        title="Rendas por competência"
+        description={`Competência ${formatPeriod(raw)}`}
+        actions={
+          <div className="page-actions">
+            <Link
+              className="action-link icon-action"
+              href="/app/configuracoes"
+              aria-label="Voltar às configurações"
+              title="Voltar às configurações"
+            >
+              <Icon name="arrow-left" />
+            </Link>
+            <Link
+              className="action-link"
+              href={`/app/configuracoes?tipo=income.confirm&periodo=${raw}`}
+            >
+              Histórico de rendas
+            </Link>
+          </div>
+        }
+      />
       <IncomeSummary basis={basis.data} names={names} />
+      <details className="disclosure">
+        <summary>Como funciona</summary>
+        <p>Renda bancária ou do onboarding não confirma o rateio. Revise cada integrante.</p>
+      </details>
       {closure.data && (
         <p role="status">
           Competência fechada. Alterações exigem reabertura justificada no fluxo de fechamento.

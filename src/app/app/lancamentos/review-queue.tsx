@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReviewTransaction } from '@/domain/transaction-review';
 import type { ManualCatalog } from '@/server/manual-catalog';
 import type { RuleApplication, RuleRecord } from '@/domain/classification-rules';
@@ -13,6 +13,8 @@ import { FormPanel } from '@/components/form-panel';
 import { ReviewEditor } from './review-editor';
 import { sourceLabels, reviewLabels, responsibilityNames } from './review-labels';
 import type { TransferRecord } from '@/domain/transfers';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 const ruleReasons: Record<RuleApplication['reasonCode'], string> = {
   SUGGESTION: 'Sugestão de regra para revisar',
   TIE: 'Empate entre regras; revisão manual',
@@ -37,20 +39,46 @@ export function ReviewQueue({
   rule?: RuleRecord | null;
   transfers?: TransferRecord[];
 }) {
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selectionState, setSelection] = useState({ query, ids: [] as string[] });
+  const [receipt, setReceipt] = useState('');
+  const receiptElement = useRef<HTMLParagraphElement>(null);
   const eligible = (row: ReviewTransaction) =>
     row.importUndoneAt === null && row.cents !== null && row.cents !== '0';
+  const selected =
+    selectionState.query === query
+      ? selectionState.ids.filter((id) => rows.some((row) => row.id === id && eligible(row)))
+      : [];
+  if (selectionState.query !== query || selectionState.ids.length !== selected.length) {
+    setSelection({ query, ids: selected });
+  }
   const selection = rows.filter((row) => selected.includes(row.id) && eligible(row));
+  useEffect(() => {
+    if (!receipt || selection.length > 0) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body) receiptElement.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [receipt, selection.length]);
   const categories = new Map(catalog.categories.map((category) => [category.id, category.name]));
   const applicationById = new Map(
     applications.map((application) => [application.transactionId, application]),
   );
   const title = (row: ReviewTransaction) => (
-    <div className="stack">
-      <strong>{row.description}</strong>
-      <Link href={`/app/lancamentos/${row.id}?${query}`}>
-        Ver movimento<span className="sr-only">: {row.description}</span>
-      </Link>
+    <div className="flex min-w-0 items-start justify-between gap-3">
+      <strong className="min-w-0 flex-1 line-clamp-2" title={row.description}>
+        {row.description}
+      </strong>
+      <Button
+        asChild
+        variant="ghost"
+        size="icon"
+        aria-label={`Ver movimento: ${row.description}`}
+        title={`Ver movimento: ${row.description}`}
+      >
+        <Link href={`/app/lancamentos/${row.id}?${query}`}>
+          <Icon name="arrow-right" />
+        </Link>
+      </Button>
     </div>
   );
   const states = (row: ReviewTransaction) => (
@@ -129,6 +157,11 @@ export function ReviewQueue({
   };
   return (
     <div className="stack">
+      {receipt && (
+        <p ref={receiptElement} role="status" tabIndex={-1}>
+          {receipt}
+        </p>
+      )}
       {selection.length > 0 && (
         <FormPanel defaultOpen title={`Classificar selecionados (${selection.length})`}>
           <p>
@@ -137,28 +170,38 @@ export function ReviewQueue({
           </p>
           {rule && (
             <RuleApplyForm
-              key={`rule:${rule.id}:${rule.version}:${selection.map((row) => `${row.id}:${row.version}`).join(',')}`}
+              key={`rule:${query}:${rule.id}:${selected.join(',')}`}
               rule={rule}
               rows={selection}
               catalog={catalog}
+              onSaved={() =>
+                setReceipt('Regra aplicada aos selecionados. Nenhum pagamento foi confirmado.')
+              }
             />
           )}
           <ReviewEditor
-            key={selection.map((row) => `${row.id}:${row.version}`).join(',')}
+            key={`${query}:${selected.join(',')}`}
             rows={selection}
             catalog={catalog}
+            onSaved={() =>
+              setReceipt('Classificação registrada. Os pagamentos permanecem como estavam.')
+            }
           />
         </FormPanel>
       )}
       <DataTable
         rows={rows}
         caption="Lançamentos por data de caixa"
-        selection={{
-          selectedIds: selected,
-          onChange: setSelected,
-          isRowSelectable: eligible,
-          getRowLabel: (row) => row.description,
-        }}
+        selection={
+          rows.length
+            ? {
+                selectedIds: selected,
+                onChange: (ids) => setSelection({ query, ids }),
+                isRowSelectable: eligible,
+                getRowLabel: (row) => row.description,
+              }
+            : undefined
+        }
         columns={[
           { id: 'movement', header: 'Movimento', cell: ({ row }) => title(row.original) },
           { id: 'context', header: 'Data e conta', cell: ({ row }) => context(row.original) },
@@ -185,11 +228,9 @@ export function ReviewQueue({
         ]}
         card={(row) => (
           <div className="stack">
-            <div className="collection-toolbar">
-              {title(row)}
-              <div className="financial-value">
-                <MoneyValue cents={row.cents} />
-              </div>
+            {title(row)}
+            <div className="financial-value">
+              <MoneyValue cents={row.cents} />
             </div>
             {context(row)}
             {states(row)}

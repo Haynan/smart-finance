@@ -122,13 +122,14 @@ export function ConnectionStatus({
           garantias de atualização do banco.
         </p>
       )}
-      {connection.last_error_code && (
-        <p role="status">
-          {connection.failure_kind === 'TRANSIENT' ? 'Falha temporária. ' : 'Ação necessária. '}
-          {errors[connection.last_error_code] ??
-            'Não foi possível concluir a última tentativa. Confira a conexão.'}
-        </p>
-      )}
+      {connection.last_error_code &&
+        !(expired && connection.last_error_code === 'CONSENT_EXPIRED') && (
+          <p role="status">
+            {connection.failure_kind === 'TRANSIENT' ? 'Falha temporária. ' : 'Ação necessária. '}
+            {errors[connection.last_error_code] ??
+              'Não foi possível concluir a última tentativa. Confira a conexão.'}
+          </p>
+        )}
     </div>
   );
 }

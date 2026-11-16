@@ -4,6 +4,8 @@ import { DataTable } from '@/components/data-table';
 import { PrivateLink as Link } from '@/components/private-link';
 import type { RuleRecord } from '@/domain/classification-rules';
 import { economicLabels } from '@/components/manual-summary';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 export function RuleCollection({
   rows,
   shell,
@@ -16,9 +18,17 @@ export function RuleCollection({
   const mode = (row: RuleRecord) =>
     row.mode === 'AUTO' ? 'Automática, somente novos elegíveis' : 'Sugestão';
   const detail = (row: RuleRecord) => (
-    <Link href={`/app/configuracoes/regras/${row.id}?${shell}`}>
-      Ver regra<span className="sr-only">: {row.name}</span>
-    </Link>
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      aria-label={`Ver regra: ${row.name}`}
+      title={`Ver regra: ${row.name}`}
+    >
+      <Link href={`/app/configuracoes/regras/${row.id}?${shell}`}>
+        <Icon name="arrow-right" />
+      </Link>
+    </Button>
   );
   return (
     <DataTable

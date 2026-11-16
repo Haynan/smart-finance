@@ -67,6 +67,15 @@ test('fila apresenta tabela equivalente aos cards, com descrição, valor e esta
     'href',
     expect.stringContaining('periodo=2026-11'),
   );
+  expect(within(table).getByRole('link', { name: /Ver movimento/ })).toHaveAttribute(
+    'title',
+    'Ver movimento: Compra sintética',
+  );
+  expect(
+    within(table)
+      .getByRole('link', { name: /Ver movimento/ })
+      .textContent?.trim(),
+  ).toBe('');
 });
 test('seleção respeita elegibilidade e recolher editor mantém rascunho e os mesmos IDs', () => {
   render(
@@ -130,6 +139,7 @@ test('filtros secundários recolhidos mantêm URL, escolhas, privacidade e conta
 });
 test('home orienta para módulos existentes sem inventar indicadores financeiros', async () => {
   render(await Home({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suas finanças, com clareza');
   expect(screen.getByRole('link', { name: 'Revisar lançamentos' })).toHaveAttribute(
     'href',
     '/app/lancamentos',
@@ -189,6 +199,15 @@ test('compras e pagamentos têm tabela/cards equivalentes, valor desconhecido e 
       'href',
       expect.stringContaining('periodo=2026-11&pagina=2'),
     );
+    expect(within(surface).getByRole('link', { name: /Ver compra/ })).toHaveAttribute(
+      'title',
+      'Ver compra: Compra sem total',
+    );
+    expect(
+      within(surface)
+        .getByRole('link', { name: /Ver compra/ })
+        .textContent?.trim(),
+    ).toBe('');
   }
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   unmount();

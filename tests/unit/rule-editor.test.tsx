@@ -61,6 +61,18 @@ test('US-05-02: sugestão é padrão, critérios são AND e salvar não retroage
     },
   });
 });
+
+test('US-05-05: regra concentra explicações na ajuda sem repetir o título da página', () => {
+  render(<RuleEditor catalog={catalog} shell="" />);
+  expect(screen.queryByRole('heading', { name: 'Configuração da regra' })).not.toBeInTheDocument();
+  const priority = screen.getByText(/O maior número vence/);
+  const criteria = screen.getByText(/Texto literal normalizado/);
+  const counterparty = screen.getByText(/Critério de contraparte disponível/);
+  for (const text of [priority, criteria, counterparty]) expect(text).not.toBeVisible();
+  fireEvent.click(screen.getByText('Como funciona', { selector: 'summary' }));
+  for (const text of [priority, criteria, counterparty]) expect(text).toBeVisible();
+  expect(screen.getByLabelText('Nome da regra')).toBeVisible();
+});
 test('US-05-02: AUTO de consumo exige aceite das datas e usa política explícita', async () => {
   render(<RuleEditor catalog={catalog} shell="" />);
   fill();

@@ -171,16 +171,26 @@ export function RuleEditor({
   }
   return (
     <section className="section-group stack">
-      <h2>{initial ? 'Editar regra' : 'Nova regra local'}</h2>
-      <p>
-        Sugestões preservam sua decisão. Automação é opcional, somente para novos registros
-        elegíveis; nenhum modo confirma pagamento.
-      </p>
-      {context?.description && (
-        <p className="[overflow-wrap:anywhere]">
-          Lançamento de origem: {context.description}. Refine o trecho de descrição e os critérios
-          antes de salvar.
+      <details className="disclosure">
+        <summary>Como funciona</summary>
+        <p>
+          Sugestões preservam sua decisão. Automação é opcional, somente para novos registros
+          elegíveis; nenhum modo confirma pagamento.
         </p>
+        <p>O maior número vence. Regras com a mesma prioridade exigem revisão em caso de empate.</p>
+        <p>Todos os critérios devem corresponder.</p>
+        <p>
+          Texto literal normalizado; não é uma expressão de busca. Informe ao menos um critério.
+        </p>
+        {!counterpartyId && (
+          <p>
+            Critério de contraparte disponível ao criar uma regra a partir de um lançamento com
+            identificação na origem.
+          </p>
+        )}
+      </details>
+      {context?.description && (
+        <p className="[overflow-wrap:anywhere]">Origem: {context.description}.</p>
       )}
       {hidden && (
         <p role="status">
@@ -207,19 +217,13 @@ export function RuleEditor({
             <input inputMode="numeric" maxLength={7} {...form.register('priority')} />
           </label>
           {inline('priority')}
-          <p>
-            O maior número vence. Regras com a mesma prioridade exigem revisão em caso de empate.
-          </p>
           <fieldset className="form-fields">
-            <legend>Todos os critérios devem corresponder</legend>
+            <legend>Critérios</legend>
             <label>
               Descrição contém
               <input maxLength={200} {...form.register('criteriaDescription')} />
             </label>
             {inline('criteriaDescription')}
-            <p>
-              Texto literal normalizado; não é uma expressão de busca. Informe ao menos um critério.
-            </p>
             <label>
               Conta da regra
               <select {...form.register('accountId')}>
@@ -231,16 +235,11 @@ export function RuleEditor({
                 ))}
               </select>
             </label>
-            {counterpartyId ? (
+            {counterpartyId && (
               <label>
                 <input type="checkbox" {...form.register('sameCounterparty')} />
                 Mesma contraparte identificada no lançamento de origem
               </label>
-            ) : (
-              <p>
-                Critério de contraparte disponível ao criar uma regra a partir de um lançamento com
-                identificação na origem.
-              </p>
             )}
             <MoneyField
               id="rule-min"

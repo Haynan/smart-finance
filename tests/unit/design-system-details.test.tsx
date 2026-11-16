@@ -209,7 +209,11 @@ test('US-05-05: instalação atualiza o cache público e descarta a versão anti
       skipWaiting: vi.fn(),
       clients: { claim: vi.fn() },
     },
-    caches: { open, keys: async () => ['finance-public-v1', 'outro-cache'], delete: remove },
+    caches: {
+      open,
+      keys: async () => ['finance-public-v1', 'finance-public-v2', 'outro-cache'],
+      delete: remove,
+    },
   });
   let work = Promise.resolve<unknown>(undefined);
   const event = {
@@ -219,7 +223,7 @@ test('US-05-05: instalação atualiza o cache público e descarta a versão anti
   };
   handlers.get('install')!(event);
   await work;
-  expect(open).toHaveBeenCalledWith('finance-public-v2');
+  expect(open).toHaveBeenCalledWith('finance-public-v3');
   expect(addAll).toHaveBeenCalledWith([
     '/offline-v1.html',
     '/icons/finance-v1-192.png',
@@ -228,5 +232,6 @@ test('US-05-05: instalação atualiza o cache público e descarta a versão anti
   handlers.get('activate')!(event);
   await work;
   expect(remove).toHaveBeenCalledWith('finance-public-v1');
+  expect(remove).toHaveBeenCalledWith('finance-public-v2');
   expect(remove).not.toHaveBeenCalledWith('outro-cache');
 });

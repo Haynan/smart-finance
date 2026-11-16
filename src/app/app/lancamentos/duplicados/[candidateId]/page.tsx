@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
@@ -47,11 +49,20 @@ export default async function DuplicateDetail({
     if (typeof search[key] === 'string') query.set(key, search[key]);
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Comparar possíveis duplicados</h2>
-      <p>
-        Confira o registro físico, a identidade efetiva e os vínculos de cada lado. Nenhum registro
-        será apagado.
-      </p>
+      <PageHeader
+        title="Comparar possíveis duplicados"
+        description="Compare os dois registros antes de decidir."
+        actions={
+          <Link
+            className="action-link icon-action"
+            href={`/app/lancamentos/duplicados?${query}`}
+            aria-label="Voltar à revisão de duplicados"
+            title="Voltar à revisão de duplicados"
+          >
+            <Icon name="arrow-left" />
+          </Link>
+        }
+      />
       {!catalog || (mergeId && !merge) ? (
         <CollectionState state="error" />
       ) : (
@@ -63,11 +74,13 @@ export default async function DuplicateDetail({
           query={query.toString()}
         />
       )}
-      <Link className="action-link" href={`/app/lancamentos/duplicados?${query}`}>
-        Voltar à revisão de duplicados
-      </Link>
-      <Link className="action-link" href={`/app/lancamentos?${query}`}>
-        Voltar aos lançamentos filtrados
+      <Link
+        className="action-link icon-action"
+        href={`/app/lancamentos?${query}`}
+        aria-label="Voltar aos lançamentos filtrados"
+        title="Voltar aos lançamentos filtrados"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );

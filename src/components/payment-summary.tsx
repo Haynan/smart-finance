@@ -19,7 +19,7 @@ export function PaymentSummary({
   preview?: boolean;
 }) {
   return (
-    <div className="purchase-summary section-group stack" data-testid="payment-summary">
+    <div className="purchase-summary surface stack" data-testid="payment-summary">
       <h3>{preview ? 'Efeito proposto do pagamento' : 'Pagamento registrado'}</h3>
       <p>
         {preview ? 'Prévia · ' : ''}
@@ -71,21 +71,12 @@ export function PaymentSummary({
           </div>
         ))}
       </dl>
-      <p>
-        Positivo indica valor a receber; negativo, a reembolsar. O pagamento não adiciona outro
-        consumo.
-      </p>
+      <p>Positivo: a receber. Negativo: a reembolsar. Pagamento não adiciona consumo.</p>
       {status === 'PROVISIONAL' && (
-        <p>
-          Estas projeções não alteram o saldo confirmado e podem mudar conforme os pagamentos
-          ativos.
-        </p>
+        <p>Projeção: não altera o saldo confirmado e pode mudar com os pagamentos ativos.</p>
       )}
       {status === 'REVERSED' && (
-        <p>
-          Créditos originais anulados pela reversão. O movimento de caixa e o histórico foram
-          preservados.
-        </p>
+        <p>Créditos originais anulados. Movimento de caixa e histórico preservados.</p>
       )}{' '}
       <h4>
         {status === 'PROVISIONAL'

@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { Button } from '@/components/ui/button';
 import { AssociatedOriginSummary } from '../origin-summary';
 import { PrivateLink as Link } from '@/components/private-link';
@@ -218,7 +220,19 @@ export default async function TransactionDetail({
     !parsed.success;
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Detalhe do movimento</h2>
+      <PageHeader
+        title="Detalhe do movimento"
+        actions={
+          <Link
+            className="action-link icon-action"
+            href={`/app/lancamentos?${query}`}
+            aria-label="Voltar aos lançamentos"
+            title="Voltar aos lançamentos"
+          >
+            <Icon name="arrow-left" />
+          </Link>
+        }
+      />
       {failed || !record?.success || !catalog ? (
         <CollectionState state="error" />
       ) : (
@@ -251,10 +265,12 @@ export default async function TransactionDetail({
                 </a>
               )}
               <Link
-                className="action-link"
+                className="action-link icon-action"
                 href={`/app/lancamentos/${transactionId}/vinculo?${query}`}
+                aria-label="Conferir operação e contraparte"
+                title="Conferir operação e contraparte"
               >
-                Conferir operação e contraparte
+                <Icon name="eye" />
               </Link>
             </div>
           )}
@@ -273,14 +289,21 @@ export default async function TransactionDetail({
           )}
           {!readOnly && !record.data.importUndoneAt && (
             <Link
-              className="action-link"
+              className="action-link icon-action"
               href={`/app/configuracoes/regras/nova?${shell}&lancamento=${transactionId}`}
+              aria-label="Criar regra deste lançamento"
+              title="Criar regra deste lançamento"
             >
-              Criar regra deste lançamento
+              <Icon name="plus" />
             </Link>
           )}
           {!readOnly && rule && (
-            <RuleApplyForm rule={rule} rows={[record.data]} catalog={catalog} />
+            <RuleApplyForm
+              key={`${transactionId}:${rule.id}`}
+              rule={rule}
+              rows={[record.data]}
+              catalog={catalog}
+            />
           )}
           <h3>Vínculo entre movimentos</h3>
           {transfers === null ? (
@@ -393,8 +416,13 @@ export default async function TransactionDetail({
                           }
                         />
                       </p>
-                      <Link className="action-link" href={`/app/compromissos/${item.id}?${shell}`}>
-                        Ver compra vinculada
+                      <Link
+                        className="action-link icon-action"
+                        href={`/app/compromissos/${item.id}?${shell}`}
+                        aria-label="Ver compra vinculada"
+                        title="Ver compra vinculada"
+                      >
+                        <Icon name="eye" />
                       </Link>
                     </section>
                   ),
@@ -486,7 +514,7 @@ export default async function TransactionDetail({
                   </>
                 )}
                 <ReviewEditor
-                  key={`${transactionId}:${record.data.version}`}
+                  key={transactionId}
                   rows={[record.data]}
                   catalog={catalog}
                   obligations={
@@ -519,10 +547,12 @@ export default async function TransactionDetail({
                         : 'Pagamento provisório'}
                   </h4>
                   <Link
-                    className="action-link"
+                    className="action-link icon-action"
                     href={`/app/acerto/pagamentos/${payment.data.id}?${shell}`}
+                    aria-label="Ver pagamento"
+                    title="Ver pagamento"
                   >
-                    Ver pagamento
+                    <Icon name="eye" />
                   </Link>
                 </section>
               )}
@@ -577,10 +607,12 @@ export default async function TransactionDetail({
                 ))}
               </ul>
               <Link
-                className="action-link"
+                className="action-link icon-action"
                 href={`/app/lancamentos/duplicados?${query}&lancamento=${transactionId}`}
+                aria-label="Ver todas as coincidências desta origem"
+                title="Ver todas as coincidências desta origem"
               >
-                Ver todas as coincidências desta origem
+                <Icon name="eye" />
               </Link>
             </>
           )}
@@ -680,10 +712,12 @@ export default async function TransactionDetail({
                       </p>
                       <p>Motivo: {event.reason}</p>
                       <Link
-                        className="action-link"
+                        className="action-link icon-action"
                         href={`/app/configuracoes/historico/${event.id}?${shell}`}
+                        aria-label="Ver alteração completa"
+                        title="Ver alteração completa"
                       >
-                        Ver alteração completa
+                        <Icon name="eye" />
                       </Link>
                     </li>
                   ))}
@@ -714,9 +748,6 @@ export default async function TransactionDetail({
           </details>
         </>
       )}
-      <Link className="action-link" href={`/app/lancamentos?${query}`}>
-        Voltar aos lançamentos
-      </Link>
       <Link className="action-link" href={`/app/configuracoes?tipo=transaction.manual&${shell}`}>
         Histórico de lançamentos
       </Link>

@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { useContext, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -385,8 +386,16 @@ export function TransferEditor({
         </section>
       )}
       {conflict && !hidden && (
-        <Button variant="outline" type="button" disabled={busy} onClick={reload}>
-          Recarregar dados mantendo edição
+        <Button
+          variant="outline"
+          type="button"
+          disabled={busy}
+          onClick={reload}
+          size="icon"
+          aria-label="Recarregar dados mantendo edição"
+          title="Recarregar dados mantendo edição"
+        >
+          <Icon name="refresh" />
         </Button>
       )}
       {error && !hidden && <p role="alert">{error}</p>}

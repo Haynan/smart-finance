@@ -3,6 +3,8 @@ import type { ComponentProps } from 'react';
 import { DataTable } from '@/components/data-table';
 import { PrivateLink as Link } from '@/components/private-link';
 import type { ImportBatchRecord } from '@/domain/imports';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 type Row = ImportBatchRecord & { accountName: string };
 const states = { APPLYING: 'Em andamento', COMPLETE: 'Concluída', UNDONE: 'Desfeita' };
 function when(value: string) {
@@ -34,7 +36,17 @@ export function ImportCollection({
   );
   const actions = (row: Row) => (
     <div className="page-actions">
-      <Link href={`/app/importacoes/${row.id}?${shell}`}>Ver resumo da importação</Link>
+      <Button
+        asChild
+        variant="ghost"
+        size="icon"
+        aria-label="Ver resumo da importação"
+        title="Ver resumo da importação"
+      >
+        <Link href={`/app/importacoes/${row.id}?${shell}`}>
+          <Icon name="arrow-right" />
+        </Link>
+      </Button>
       {row.state === 'APPLYING' && (
         <Link href={`/app/importacoes/nova?${shell}&retomar=${row.id}`}>
           Continuar com o mesmo arquivo

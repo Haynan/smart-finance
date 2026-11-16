@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { z } from 'zod';
 import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
@@ -32,7 +34,8 @@ export default async function NewRule({
       : null,
   ]);
   return (
-    <>
+    <section className="section-group stack">
+      <PageHeader title="Nova regra local" />
       {!catalog || (source && (!context || row?.error || !row?.data)) ? (
         <CollectionState state="error" />
       ) : (
@@ -51,13 +54,23 @@ export default async function NewRule({
         />
       )}
       {typeof source === 'string' && (
-        <Link className="action-link" href={`/app/lancamentos/${source}?${shell}`}>
-          Voltar ao lançamento de origem
+        <Link
+          className="action-link icon-action"
+          href={`/app/lancamentos/${source}?${shell}`}
+          aria-label="Voltar ao lançamento de origem"
+          title="Voltar ao lançamento de origem"
+        >
+          <Icon name="arrow-left" />
         </Link>
       )}
-      <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
-        Voltar às regras
+      <Link
+        className="action-link icon-action"
+        href={`/app/configuracoes/regras?${shell}`}
+        aria-label="Voltar às regras"
+        title="Voltar às regras"
+      >
+        <Icon name="arrow-left" />
       </Link>
-    </>
+    </section>
   );
 }

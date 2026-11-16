@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { useContext, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -328,8 +329,16 @@ export function DuplicateEditor({
         </p>
       )}
       {conflict && !hidden && (
-        <Button variant="outline" type="button" disabled={busy} onClick={reload}>
-          Recarregar dados mantendo decisão
+        <Button
+          variant="outline"
+          type="button"
+          disabled={busy}
+          onClick={reload}
+          size="icon"
+          aria-label="Recarregar dados mantendo decisão"
+          title="Recarregar dados mantendo decisão"
+        >
+          <Icon name="refresh" />
         </Button>
       )}
       {error && !hidden && <p role="alert">{error}</p>}

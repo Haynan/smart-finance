@@ -11,6 +11,15 @@ test('US-05-05: cabeçalho compacto e cinco destinos mobile deixam espaço para 
   try {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/app/lancamentos?periodo=2050-11');
+    const create = page.getByRole('link', { name: 'Novo lançamento manual', exact: true });
+    await expect(create).toBeVisible();
+    expect(
+      await create.evaluate((node) => ({
+        text: getComputedStyle(node).color,
+        background: getComputedStyle(node).backgroundColor,
+        height: node.getBoundingClientRect().height,
+      })),
+    ).toEqual({ text: 'rgb(255, 255, 255)', background: 'rgb(37, 99, 235)', height: 48 });
     const header = page.locator('.page-header');
     await expect(page.getByRole('button', { name: 'Ocultar valores', exact: true })).toBeVisible();
     expect((await header.boundingBox())!.height).toBeLessThanOrEqual(240);
@@ -132,7 +141,7 @@ test('US-05-05: valor máximo integral, título de confirmação e privacidade c
     if (!transaction.ok) throw new Error('Movimento sintético indisponível.');
     const fullValue = /R\$\s9\.999\.999\.999\.999,99/;
     for (const width of [360, 320, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 800 });
       await page.goto(`/app/lancamentos?periodo=2050-11&conta=${account.data.id}`);
       const record =
         width < 1024
@@ -148,6 +157,13 @@ test('US-05-05: valor máximo integral, título de confirmação e privacidade c
       const amount = record.getByText(fullValue);
       await expect(amount).toHaveText(fullValue);
       const amountBounds = (await amount.boundingBox())!;
+      if (width === 360) {
+        const navigation = (await page
+          .getByRole('navigation', { name: 'Navegação mobile', exact: true })
+          .boundingBox())!;
+        expect(amountBounds.y).toBeGreaterThanOrEqual(0);
+        expect(amountBounds.y + amountBounds.height).toBeLessThanOrEqual(navigation.y);
+      }
       const containingBounds = (await (
         width < 1024 ? record : amount.locator('xpath=ancestor::td[1]')
       ).boundingBox())!;
@@ -182,6 +198,18 @@ test('US-05-05: valor máximo integral, título de confirmação e privacidade c
     await page.getByRole('button', { name: 'Revisar classificação', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(fullValue);
+    for (const name of ['Confirmar', 'Cancelar']) {
+      const style = await dialog.getByRole('button', { name, exact: true }).evaluate((node) => ({
+        fontSize: getComputedStyle(node).fontSize,
+        fontWeight: getComputedStyle(node).fontWeight,
+        radius: parseFloat(getComputedStyle(node).borderRadius),
+        height: node.getBoundingClientRect().height,
+      }));
+      expect(style.fontSize).toBe('14px');
+      expect(style.fontWeight).toBe('700');
+      expect(style.radius).toBeGreaterThanOrEqual(style.height / 2);
+      expect(style.height).toBeGreaterThanOrEqual(48);
+    }
     const title = dialog.getByRole('heading', { level: 2 });
     await expect(title).toBeFocused();
     const titleBounds = (await title.boundingBox())!;

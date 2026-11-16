@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { PrivateLink as Link } from '@/components/private-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -34,7 +36,7 @@ export default async function PaymentDetail({
   if (record.error)
     return (
       <section className="section-group stack">
-        <h2 className="page-title">Detalhe do pagamento</h2>
+        <PageHeader title="Detalhe do pagamento" />
         <CollectionState state="error" />
       </section>
     );
@@ -107,7 +109,19 @@ export default async function PaymentDetail({
   ) as [string, string];
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Detalhe do pagamento</h2>
+      <PageHeader
+        title="Detalhe do pagamento"
+        actions={
+          <Link
+            className="action-link icon-action"
+            href={`/app/acerto?${shell}&pagina=${page}`}
+            aria-label="Ver acerto do casal"
+            title="Ver acerto do casal"
+          >
+            <Icon name="eye" />
+          </Link>
+        }
+      />
       {identityDetail && (
         <DuplicateIdentityNotice identity={identityDetail.identity} query={shell} />
       )}
@@ -139,11 +153,13 @@ export default async function PaymentDetail({
             )}
         </>
       )}
-      <Link className="action-link" href={`/app/lancamentos/${payment.transaction_id}?${shell}`}>
-        Ver movimento de caixa
-      </Link>
-      <Link className="action-link" href={`/app/acerto?${shell}&pagina=${page}`}>
-        Ver acerto do casal
+      <Link
+        className="action-link icon-action"
+        href={`/app/lancamentos/${payment.transaction_id}?${shell}`}
+        aria-label="Ver movimento de caixa"
+        title="Ver movimento de caixa"
+      >
+        <Icon name="eye" />
       </Link>
       <Link className="action-link" href={`/app/configuracoes?tipo=payment.record&${shell}`}>
         Histórico de pagamentos

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   shadow: false,
   identityUnavailable: false,
   cents: '10000' as string | null,
+  version: 1,
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', () => ({
@@ -56,7 +57,12 @@ vi.mock('@/app/app/acerto/payment-editor', () => ({
   ),
 }));
 vi.mock('@/app/app/lancamentos/review-editor', () => ({
-  ReviewEditor: () => <button>Editar classificação sintética</button>,
+  ReviewEditor: () => (
+    <>
+      <button>Editar classificação sintética</button>
+      <input aria-label="Rascunho de classificação sintético" defaultValue="" />
+    </>
+  ),
 }));
 vi.mock('@/app/app/configuracoes/regras/rule-summary', () => ({
   RuleApplicationNotice: () => null,
@@ -100,6 +106,7 @@ function raw() {
   return {
     ...reviewRow,
     source: mocks.source,
+    version: mocks.version,
     description: 'Movimento sintético',
     cents: mocks.cents,
     needs_review: false,
@@ -138,8 +145,24 @@ beforeEach(() => {
   mocks.shadow = false;
   mocks.identityUnavailable = false;
   mocks.cents = '10000';
+  mocks.version = 1;
 });
 afterEach(cleanup);
+test('detalhe conserva a instância do editor quando a versão de servidor muda', async () => {
+  const props = {
+    params: Promise.resolve({ transactionId: reviewId }),
+    searchParams: Promise.resolve({ periodo: '2026-11' }),
+  };
+  const { rerender } = render(await TransactionDetail(props));
+  fireEvent.change(screen.getByLabelText('Rascunho de classificação sintético'), {
+    target: { value: 'Texto que não pode ser apagado' },
+  });
+  mocks.version = 2;
+  rerender(await TransactionDetail(props));
+  expect(screen.getByLabelText('Rascunho de classificação sintético')).toHaveValue(
+    'Texto que não pode ser apagado',
+  );
+});
 async function page() {
   render(
     await TransactionDetail({
@@ -148,6 +171,24 @@ async function page() {
     }),
   );
 }
+test('US-05-05: detalhe tem um único título principal para navegação por cabeçalhos', async () => {
+  await page();
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  expect(screen.getByRole('heading', { level: 1, name: 'Detalhe do movimento' })).toBeVisible();
+});
+test('US-05-05: retorno por ícone conserva nome acessível e ajuda fica sob demanda', async () => {
+  await page();
+  const back = screen.getByRole('link', { name: 'Voltar aos lançamentos' });
+  expect(back).toHaveAttribute('aria-label', 'Voltar aos lançamentos');
+  expect(back).toHaveAttribute('title', 'Voltar aos lançamentos');
+  expect(back.querySelector('svg')).not.toBeNull();
+  const guidance = screen.getByText(
+    'Classificação e processamento bancário não confirmam pagamento.',
+  );
+  expect(guidance).not.toBeVisible();
+  fireEvent.click(guidance.closest('details')!.querySelector('summary')!);
+  expect(guidance).toBeVisible();
+});
 test('US-05-04: manual classificado sem pagador relatado oferece contribuições explícitas', async () => {
   await page();
   expect(screen.getByRole('button', { name: 'Editar pagamento sintético' })).toBeVisible();

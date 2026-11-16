@@ -4,7 +4,6 @@ import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
 import { readTransactionReview } from '@/server/transaction-review';
 import { parseReviewFilters, reviewQuery } from '@/domain/transaction-review';
-import { formatPeriod } from '@/domain/dates/civil';
 import { shellQuery } from '@/domain/navigation';
 import { CollectionState } from '@/components/collection-state';
 import { ReviewFilterForm } from './review-filters';
@@ -12,6 +11,9 @@ import { ReviewQueue } from './review-queue';
 import { z } from 'zod';
 import { readClassificationRule, readRuleApplications } from '@/server/classification-rules';
 import { readCurrentTransfers } from '@/server/transfers';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 export default async function Transactions({
   searchParams,
@@ -29,11 +31,19 @@ export default async function Transactions({
   if (!parsed.success)
     return (
       <section>
-        <h2>Lançamentos por data de caixa</h2>
+        <PageHeader title="Lançamentos" />
         <p role="alert">Filtros inválidos. Confira o período, a busca e os estados selecionados.</p>
-        <Link className="action-link" href={`/app/lancamentos?${shellQuery(search)}`}>
-          Limpar filtros de revisão
-        </Link>
+        <Button
+          asChild
+          variant="outline"
+          size="icon"
+          aria-label="Limpar filtros de revisão"
+          title="Limpar filtros de revisão"
+        >
+          <Link href={`/app/lancamentos?${shellQuery(search)}`}>
+            <Icon name="x" />
+          </Link>
+        </Button>
       </section>
     );
   const filters = parsed.data;
@@ -73,45 +83,51 @@ export default async function Transactions({
   ]);
   return (
     <section className="stack">
-      <header className="page-title">
-        <div>
-          <h2>Lançamentos por data de caixa</h2>
-          <p>{formatPeriod(filters.period.slice(0, 7))} · Confira banco e revisão separadamente.</p>
-        </div>
-        <div className="page-actions">
-          <Link className="action-link" href={`/app/lancamentos/novo?${shell}`}>
-            Novo lançamento manual
-          </Link>
-          <details className="disclosure">
-            <summary>Mais ações</summary>
-            <nav className="page-actions" aria-label="Ações dos lançamentos">
-              <Link
-                className="action-link"
-                href={`/app/lancamentos/duplicados?${query(filters.page)}`}
-              >
-                Revisar possíveis duplicados
+      <PageHeader
+        title="Lançamentos"
+        actions={
+          <>
+            <Button
+              asChild
+              size="icon"
+              aria-label="Novo lançamento manual"
+              title="Novo lançamento manual"
+            >
+              <Link href={`/app/lancamentos/novo?${shell}`}>
+                <Icon name="plus" />
               </Link>
-              <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
-                Regras locais de classificação
-              </Link>
-              <Link className="action-link" href={`/app/contas?${shell}`}>
-                Contas e categorias
-              </Link>
-              <Link className="action-link" href={`/app/configuracoes/conexoes?${shell}`}>
-                Histórico das conexões
-              </Link>
-              <Link className="action-link" href={`/app/importacoes?${shell}`}>
-                Importar extrato sintético
-              </Link>
-            </nav>
-          </details>{' '}
-        </div>
-      </header>
+            </Button>
+            <details className="disclosure">
+              <summary>Mais ações</summary>
+              <nav className="page-actions" aria-label="Ações dos lançamentos">
+                <Link
+                  className="action-link"
+                  href={`/app/lancamentos/duplicados?${query(filters.page)}`}
+                >
+                  Revisar possíveis duplicados
+                </Link>
+                <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
+                  Regras locais de classificação
+                </Link>
+                <Link className="action-link" href={`/app/contas?${shell}`}>
+                  Contas e categorias
+                </Link>
+                <Link className="action-link" href={`/app/configuracoes/conexoes?${shell}`}>
+                  Histórico das conexões
+                </Link>
+                <Link className="action-link" href={`/app/importacoes?${shell}`}>
+                  Importar extrato sintético
+                </Link>
+              </nav>
+            </details>{' '}
+          </>
+        }
+      />
 
       {!catalog || !records ? (
         <CollectionState state="error" />
       ) : (
-        <>
+        <ContentPanel flush>
           <ReviewFilterForm
             filters={filters}
             catalog={catalog}
@@ -143,33 +159,44 @@ export default async function Transactions({
             </p>
           )}
 
-          {records.rows.length ? (
-            <ReviewQueue
-              key={query(filters.page)}
-              rows={records.rows}
-              catalog={catalog}
-              query={query(filters.page)}
-              applications={applications ?? []}
-              transfers={transfers ?? []}
-              rule={rule}
-            />
-          ) : (
-            <CollectionState state="empty" />
-          )}
+          <ReviewQueue
+            rows={records.rows}
+            catalog={catalog}
+            query={query(filters.page)}
+            applications={applications ?? []}
+            transfers={transfers ?? []}
+            rule={rule}
+          />
           <nav className="pagination" aria-label="Paginação dos lançamentos">
             <p>
               Página {filters.page} de {records.lastPage} · {records.count} registros · até 50 por
               página
             </p>
             {filters.page > 1 && (
-              <Link className="action-link" href={`/app/lancamentos?${query(filters.page - 1)}`}>
-                Página anterior
-              </Link>
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                aria-label="Página anterior"
+                title="Página anterior"
+              >
+                <Link href={`/app/lancamentos?${query(filters.page - 1)}`}>
+                  <Icon name="arrow-left" />
+                </Link>
+              </Button>
             )}
             {filters.page < records.lastPage && (
-              <Link className="action-link" href={`/app/lancamentos?${query(filters.page + 1)}`}>
-                Próxima página
-              </Link>
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                aria-label="Próxima página"
+                title="Próxima página"
+              >
+                <Link href={`/app/lancamentos?${query(filters.page + 1)}`}>
+                  <Icon name="arrow-right" />
+                </Link>
+              </Button>
             )}
           </nav>
           <details className="disclosure">
@@ -180,7 +207,7 @@ export default async function Transactions({
               página, sem total financeiro parcial.
             </p>
           </details>
-        </>
+        </ContentPanel>
       )}
     </section>
   );

@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { notFound } from 'next/navigation';
@@ -33,7 +35,7 @@ export default async function NewManualEntry({
   const failed = row && (row.error || !approved.success);
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Novo lançamento manual</h2>
+      <PageHeader title="Novo lançamento manual" />
       {!catalog || failed ? (
         <CollectionState state="error" />
       ) : !catalog.accounts.length ? (
@@ -50,14 +52,24 @@ export default async function NewManualEntry({
       <Link className="action-link" href={`/app/contas?${shell}`}>
         Contas e categorias
       </Link>
-      <Link className="action-link" href={`/app/compromissos/nova?${shell}`}>
-        Registrar nova despesa e responsabilidade
+      <Link
+        className="action-link icon-action"
+        href={`/app/compromissos/nova?${shell}`}
+        aria-label="Registrar nova despesa e responsabilidade"
+        title="Registrar nova despesa e responsabilidade"
+      >
+        <Icon name="plus" />
       </Link>
       <Link className="action-link" href={`/app/compromissos?${shell}`}>
         Vincular a uma compra existente
       </Link>
-      <Link className="action-link" href={`/app/lancamentos?${shell}`}>
-        Voltar aos lançamentos
+      <Link
+        className="action-link icon-action"
+        href={`/app/lancamentos?${shell}`}
+        aria-label="Voltar aos lançamentos"
+        title="Voltar aos lançamentos"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );

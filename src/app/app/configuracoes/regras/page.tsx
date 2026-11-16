@@ -6,6 +6,9 @@ import { readClassificationRules } from '@/server/classification-rules';
 import { readManualCatalog } from '@/server/manual-catalog';
 import { shellQuery } from '@/domain/navigation';
 import { CollectionState } from '@/components/collection-state';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 export default async function Rules({
   searchParams,
 }: {
@@ -26,38 +29,48 @@ export default async function Rules({
   if (rules && page > rules.lastPage) redirect(href(rules.lastPage));
   return (
     <section className="stack">
-      <header className="page-title">
-        <h2>Regras locais de classificação</h2>
-      </header>
-      <p>
-        Reaproveite decisões por critérios claros. Sugestão é o padrão; automação é opcional e não
-        confirma pagamentos.
-      </p>
-      <Link className="action-link" href={`/app/configuracoes/regras/nova?${shell}`}>
-        Nova regra
-      </Link>
-      {!catalog || !rules ? (
-        <CollectionState state="error" />
-      ) : !rules.rows.length ? (
-        <CollectionState state="empty" />
-      ) : (
-        <>
-          <RuleCollection
-            rows={rules.rows}
-            shell={shell}
-            pagination={{
-              page,
-              total: rules.count,
-              pageSize: 50,
-              previousHref: page > 1 ? href(page - 1) : null,
-              nextHref: page < rules.lastPage ? href(page + 1) : null,
-            }}
-          />
-        </>
-      )}
-      <Link className="action-link" href={`/app/configuracoes?${shell}`}>
-        Voltar às configurações
-      </Link>
+      <PageHeader
+        title="Regras de classificação"
+        actions={
+          <Button asChild size="icon" aria-label="Nova regra" title="Nova regra">
+            <Link href={`/app/configuracoes/regras/nova?${shell}`}>
+              <Icon name="plus" />
+            </Link>
+          </Button>
+        }
+      />
+      <ContentPanel title="Regras cadastradas" flush>
+        {!catalog || !rules ? (
+          <CollectionState state="error" />
+        ) : !rules.rows.length ? (
+          <CollectionState state="empty" />
+        ) : (
+          <>
+            <RuleCollection
+              rows={rules.rows}
+              shell={shell}
+              pagination={{
+                page,
+                total: rules.count,
+                pageSize: 50,
+                previousHref: page > 1 ? href(page - 1) : null,
+                nextHref: page < rules.lastPage ? href(page + 1) : null,
+              }}
+            />
+          </>
+        )}
+      </ContentPanel>
+      <Button
+        asChild
+        variant="outline"
+        size="icon"
+        aria-label="Voltar às configurações"
+        title="Voltar às configurações"
+      >
+        <Link href={`/app/configuracoes?${shell}`}>
+          <Icon name="arrow-left" />
+        </Link>
+      </Button>
     </section>
   );
 }

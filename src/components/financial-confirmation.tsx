@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { Button } from './ui/button';
+import { Icon } from './ui/icon';
 import {
   Dialog,
   DialogClose,
@@ -56,6 +57,9 @@ export function FinancialConfirmation({
         <DialogTrigger asChild>
           <Button
             type="button"
+            size="icon"
+            aria-label={triggerLabel}
+            title={triggerLabel}
             disabled={busy}
             onClick={async (event) => {
               if (beforeOpen) {
@@ -64,11 +68,10 @@ export function FinancialConfirmation({
               }
             }}
           >
-            {triggerLabel}
+            <Icon name="eye" />
           </Button>
         </DialogTrigger>
         <DialogContent
-          className="bg-card"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             heading.current?.focus();

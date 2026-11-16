@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { useContext, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -25,7 +26,7 @@ export function IncomeSummary({ basis, names }: { basis: IncomeBasis; names: [st
   const hidden = useContext(HiddenValues);
   const percents = incomePercents(basis);
   return (
-    <section className="section-group stack" data-testid="income-basis">
+    <section className="surface stack" data-testid="income-basis">
       <h2>Base de contribuição</h2>
       {basis.status === 'unavailable' ? (
         <p role="status">
@@ -94,7 +95,7 @@ export function IncomeEditor({
   const hidden = useContext(HiddenValues);
   const router = useRouter();
   return (
-    <section className="section-group stack" data-testid={`income-${memberId}`}>
+    <section className="surface stack" data-testid={`income-${memberId}`}>
       <h3 ref={heading} tabIndex={-1}>
         Renda de {name}
       </h3>
@@ -114,12 +115,15 @@ export function IncomeEditor({
           variant="outline"
           type="button"
           disabled={hidden || refreshing}
+          size="icon"
+          aria-label={refreshing ? 'Atualizando renda…' : 'Editar renda'}
+          title={refreshing ? 'Atualizando renda…' : 'Editar renda'}
           onClick={() => {
             setSaved(false);
             setOpen(true);
           }}
         >
-          {refreshing ? 'Atualizando renda…' : 'Editar renda'}
+          <Icon name="edit" />
         </Button>
       ) : (
         <div hidden={hidden} inert={hidden}>
@@ -320,13 +324,27 @@ function IncomeForm({
           </p>
         </FinancialConfirmation>
         {conflict && (
-          <Button variant="outline" type="button" onClick={reload}>
-            Recarregar dados sem perder edição
+          <Button
+            variant="outline"
+            type="button"
+            onClick={reload}
+            size="icon"
+            aria-label="Recarregar dados sem perder edição"
+            title="Recarregar dados sem perder edição"
+          >
+            <Icon name="refresh" />
           </Button>
         )}
         {notice && <p role="status">{notice}</p>}
-        <Button variant="outline" type="button" onClick={onCancel}>
-          Cancelar edição
+        <Button
+          variant="outline"
+          type="button"
+          size="icon"
+          aria-label="Cancelar edição"
+          title="Cancelar edição"
+          onClick={onCancel}
+        >
+          <Icon name="x" />
         </Button>
       </fieldset>
     </form>

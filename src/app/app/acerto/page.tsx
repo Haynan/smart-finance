@@ -14,6 +14,7 @@ import { openingSchema } from '@/domain/money/opening';
 import { OpeningSummary } from '@/components/opening-summary';
 import { OpeningProposal } from './opening-proposal';
 import { OpeningDecision } from './opening-decision';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
 
 const balancesSchema = z
   .array(
@@ -98,13 +99,15 @@ export default async function Settlement({
   ) as [string, string];
   return (
     <section className="stack">
-      <header className="page-title">
-        <h2>Acerto do casal</h2>
-      </header>
-      <p>
-        Saldos e pagamentos acumulados de todos os períodos. Período e perspectiva do topo são
-        preservados na navegação.
-      </p>
+      <PageHeader
+        title="Acerto do casal"
+        description="Créditos e pagamentos de todos os períodos."
+        actions={
+          <Link className="action-link" href={`/app/lancamentos?${shell}`}>
+            Consultar movimentos de caixa
+          </Link>
+        }
+      />
 
       {balances.error ||
       people.error ||
@@ -194,29 +197,27 @@ export default async function Settlement({
           Histórico do saldo inicial
         </Link>{' '}
       </FormPanel>
-      <h3>Pagamentos registrados</h3>
-      {payments.error || payments.count === null || !rows.success ? (
-        <CollectionState state="error" />
-      ) : !rows.data.length ? (
-        <CollectionState state="empty" />
-      ) : (
-        <>
-          <PaymentCollection
-            rows={rows.data}
-            shell={`${shell}&pagina=${page}`}
-            pagination={{
-              page,
-              total: payments.count,
-              pageSize: 20,
-              previousHref: page > 1 ? href(page - 1) : null,
-              nextHref: page < last ? href(page + 1) : null,
-            }}
-          />
-        </>
-      )}
-      <Link className="action-link" href={`/app/lancamentos?${shell}`}>
-        Consultar movimentos de caixa
-      </Link>
+      <ContentPanel title="Pagamentos registrados" flush>
+        {payments.error || payments.count === null || !rows.success ? (
+          <CollectionState state="error" />
+        ) : !rows.data.length ? (
+          <CollectionState state="empty" />
+        ) : (
+          <>
+            <PaymentCollection
+              rows={rows.data}
+              shell={`${shell}&pagina=${page}`}
+              pagination={{
+                page,
+                total: payments.count,
+                pageSize: 20,
+                previousHref: page > 1 ? href(page - 1) : null,
+                nextHref: page < last ? href(page + 1) : null,
+              }}
+            />
+          </>
+        )}
+      </ContentPanel>
     </section>
   );
 }

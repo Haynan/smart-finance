@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
@@ -71,11 +73,20 @@ export default async function TransferPage({
     identityDetail.identity.transactionId !== identityDetail.identity.canonicalId;
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Vínculo entre movimentos</h2>
-      <p>
-        Escolha a finalidade e confira as duas origens. Identificar esta operação não confirma
-        quitação nem baixa o saldo entre integrantes.
-      </p>
+      <PageHeader
+        title="Vínculo entre movimentos"
+        description="Escolha a finalidade e confira as duas origens. Identificar esta operação não confirma quitação nem baixa o saldo entre integrantes."
+        actions={
+          <Link
+            className="action-link icon-action"
+            href={`/app/lancamentos/${transactionId}?${query}`}
+            aria-label="Voltar ao movimento"
+            title="Voltar ao movimento"
+          >
+            <Icon name="arrow-left" />
+          </Link>
+        }
+      />
       {original.success && catalog ? (
         <ReviewHeadline row={original.data} catalog={catalog} />
       ) : (
@@ -128,11 +139,13 @@ export default async function TransferPage({
           <ReviewOriginal row={original.data} catalog={catalog} />
         </details>
       )}
-      <Link className="action-link" href={`/app/lancamentos/${transactionId}?${query}`}>
-        Voltar ao movimento
-      </Link>
-      <Link className="action-link" href={`/app/lancamentos?${query}`}>
-        Voltar aos lançamentos filtrados
+      <Link
+        className="action-link icon-action"
+        href={`/app/lancamentos?${query}`}
+        aria-label="Voltar aos lançamentos filtrados"
+        title="Voltar aos lançamentos filtrados"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );

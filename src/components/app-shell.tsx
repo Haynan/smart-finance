@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { HiddenValues } from './privacy';
 import { Button } from './ui/button';
+import { Icon, type IconName } from './ui/icon';
 import {
   Dialog,
   DialogClose,
@@ -16,6 +17,13 @@ import {
 import { navigation } from './navigation';
 import { PeriodField } from './financial-fields';
 import { formatPeriod, parsePeriod } from '@/domain/dates/civil';
+
+const mobileIcons: Record<string, IconName> = {
+  '': 'home',
+  lancamentos: 'transactions',
+  compromissos: 'calendar',
+  conciliacao: 'check',
+};
 
 export function AppShell({
   children,
@@ -32,6 +40,7 @@ export function AppShell({
   const router = useRouter();
   const query = useSearchParams();
   const hidden = query.get('ocultar') === '1';
+  const privacyLabel = hidden ? 'Mostrar valores' : 'Ocultar valores';
   const [pending, startTransition] = useTransition();
   const [periodError, setPeriodError] = useState('');
   const rawPeriod = query.get('periodo') ?? period;
@@ -59,7 +68,8 @@ export function AppShell({
       href={href(item.href)}
       aria-current={current?.href === item.href ? 'page' : undefined}
     >
-      {mobile ? item.mobile : item.label}
+      {mobile && <Icon name={mobileIcons[item.slug]} />}
+      <span>{mobile ? item.mobile : item.label}</span>
     </Link>
   );
   return (
@@ -78,25 +88,40 @@ export function AppShell({
             {navigation.filter((n) => n.slug !== 'configuracoes').map((n) => navLink(n))}
           </nav>
           <div className="desktop-footer">
+            <p className="workspace-user">{displayName}</p>
             {navLink(navigation[navigation.length - 1])}
             <form action="/auth/logout" method="post">
-              <Button variant="outline">Sair</Button>
+              <Button variant="outline" size="icon" aria-label="Sair" title="Sair">
+                <Icon name="logout" />
+              </Button>
             </form>
           </div>
         </aside>
         <main id="conteudo" tabIndex={-1} className="workspace-main">
           <header className="page-header">
             <div className="page-heading">
-              <div>
-                <p className="eyebrow">Olá, {displayName}</p>
-                <h1>{current?.label ?? 'Seu espaço'}</h1>
+              <div className="workspace-location">
+                <p className="workspace-context" aria-label="Seção atual">
+                  {current?.label ?? 'Seu espaço'}
+                </p>
+                {synthetic && (
+                  <span
+                    className="environment-note"
+                    aria-label="Dados sintéticos · nenhuma conta pessoal conectada"
+                  >
+                    Sintético
+                  </span>
+                )}
               </div>
               <Button
                 variant="outline"
+                size="icon"
+                aria-label={privacyLabel}
+                title={privacyLabel}
                 aria-pressed={hidden}
                 onClick={() => update('ocultar', hidden ? '0' : '1')}
               >
-                {hidden ? 'Mostrar valores' : 'Ocultar valores'}
+                <Icon name={hidden ? 'eye' : 'eye-off'} />
               </Button>
             </div>
             <div className="page-filters">
@@ -131,9 +156,6 @@ export function AppShell({
               </label>
             </div>
             {pending && <p role="status">Atualizando visualização…</p>}
-            {synthetic && (
-              <p className="environment-note">Dados sintéticos · nenhuma conta pessoal conectada</p>
-            )}
           </header>
           {children}
         </main>
@@ -145,10 +167,11 @@ export function AppShell({
                 variant="ghost"
                 aria-current={current && !current.mobile ? 'page' : undefined}
               >
-                Mais
+                <Icon name="more" />
+                <span>Mais</span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="bg-card">
+            <DialogContent>
               <DialogHeader>
                 <DialogTitle>Mais opções</DialogTitle>
                 <DialogDescription>Outras funções do seu espaço compartilhado.</DialogDescription>
@@ -163,7 +186,9 @@ export function AppShell({
                   ))}
               </nav>
               <form action="/auth/logout" method="post">
-                <Button variant="outline">Sair</Button>
+                <Button variant="outline" size="icon" aria-label="Sair" title="Sair">
+                  <Icon name="logout" />
+                </Button>
               </form>
             </DialogContent>
           </Dialog>

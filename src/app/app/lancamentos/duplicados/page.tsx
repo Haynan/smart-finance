@@ -9,6 +9,9 @@ import { PrivateLink as Link } from '@/components/private-link';
 import { VisibilityField } from '@/components/privacy';
 import { CollectionState } from '@/components/collection-state';
 import { duplicateStateLabels } from '../duplicate-summary';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 export default async function DuplicateList({
   searchParams,
@@ -46,11 +49,19 @@ export default async function DuplicateList({
   if (!filters.success)
     return (
       <section>
-        <h2>Revisar possíveis duplicados</h2>
+        <PageHeader title="Possíveis duplicados" />
         <p role="alert">Filtros inválidos. Confira conta, estado e página da revisão.</p>
-        <Link className="action-link" href={`/app/lancamentos/duplicados?${shellQuery(search)}`}>
-          Limpar filtros de duplicidade
-        </Link>
+        <Button
+          asChild
+          variant="outline"
+          size="icon"
+          aria-label="Limpar filtros de duplicidade"
+          title="Limpar filtros de duplicidade"
+        >
+          <Link href={`/app/lancamentos/duplicados?${shellQuery(search)}`}>
+            <Icon name="x" />
+          </Link>
+        </Button>
       </section>
     );
   const [records, catalog] = await Promise.all([
@@ -60,17 +71,11 @@ export default async function DuplicateList({
   if (records && filters.data.page > records.lastPage) redirect(href(records.lastPage));
   return (
     <section className="stack">
-      <header className="page-title">
-        <h2>Revisar possíveis duplicados</h2>
-      </header>
-      <p>
-        Coincidência de data, valor ou descrição não prova que é a mesma operação. Compare origens e
-        vínculos antes de decidir.
-      </p>
+      <PageHeader title="Possíveis duplicados" description="Compare as origens antes de decidir." />
       {!records || !catalog ? (
         <CollectionState state="error" />
       ) : (
-        <>
+        <ContentPanel title="Coincidências para conferir" flush>
           <form
             method="get"
             aria-label="Filtrar possíveis duplicados"
@@ -104,7 +109,14 @@ export default async function DuplicateList({
                 ))}
               </select>
             </label>
-            <button type="submit">Aplicar filtros de duplicidade</button>
+            <Button
+              type="submit"
+              size="icon"
+              aria-label="Aplicar filtros de duplicidade"
+              title="Aplicar filtros de duplicidade"
+            >
+              <Icon name="filter" />
+            </Button>
           </form>
           {!records.rows.length ? (
             <CollectionState state="empty" />
@@ -126,11 +138,19 @@ export default async function DuplicateList({
               }}
             />
           )}
-        </>
+        </ContentPanel>
       )}
-      <Link className="action-link" href={`/app/lancamentos?${query}`}>
-        Voltar aos lançamentos filtrados
-      </Link>
+      <Button
+        asChild
+        variant="outline"
+        size="icon"
+        aria-label="Voltar aos lançamentos filtrados"
+        title="Voltar aos lançamentos filtrados"
+      >
+        <Link href={`/app/lancamentos?${query}`}>
+          <Icon name="arrow-left" />
+        </Link>
+      </Button>
     </section>
   );
 }

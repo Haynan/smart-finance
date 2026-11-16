@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/page-layout';
+import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { accessPage } from '@/server/auth/access';
@@ -17,8 +19,9 @@ export default async function SecurityPage() {
         ).data
       : null;
   return (
-    <main className="stack mx-auto w-full max-w-3xl px-4 py-8">
-      <h1 className="page-title">Segurança da conta</h1>
+    <main className="public-page stack">
+      <p className="public-brand">Finanças do Casal</p>
+      <PageHeader title="Segurança da conta" />
       <Mfa />
       {household && (
         <HouseholdForm
@@ -33,7 +36,9 @@ export default async function SecurityPage() {
       </p>
       <Link href="/onboarding">Política de compartilhamento</Link>
       <form className="form-panel" action="/auth/logout" method="post">
-        <Button>Sair</Button>
+        <Button size="icon" aria-label="Sair" title="Sair">
+          <Icon name="logout" />
+        </Button>
       </form>
     </main>
   );

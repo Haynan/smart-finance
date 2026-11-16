@@ -1,136 +1,102 @@
 # Design system — Finanças do Casal
 
-Estado: **US-05-05 implementada e validada localmente em 16/11/2026**, após US-05-01–04 (`8277fcb`). `pnpm verify` 4214 aprovado e QA final 57826 com 66 combinações de tela/largura e 13 conjuntos financeiros inalterados. Origem: pedido explícito do proprietário durante a Sprint 05 em 10/11/2026. Este contrato complementa o PRD e seus tokens finais em §6. Revisão independente final de toda a sprint ainda pendente neste candidato.
+## Direção vigente
 
-## Direção
+**Escolha explícita do proprietário em 16/11/2026: reproduzir o visual escuro do seu `finance-ai`, substituindo o verde por azul.** A interface clara do candidato `ab01046` foi rejeitada, apesar dos gates técnicos anteriores. A sugestão intermediária da Uber foi substituída por essa escolha. Implementação, gate integrado e QA desta versão foram concluídos localmente; a revisão independente e a integração estão pendentes. Nenhuma aprovação estética é inferida dos testes antigos.
 
-**Clareza financeira compartilhada.** Interface clara, sóbria e moderna, com números legíveis, ações previsíveis e densidade adequada à tarefa. O objetivo é consultar, revisar e decidir com segurança. A reformulação deve mudar a hierarquia e a composição das telas, além das cores.
+Referência visual fixada: [Haynan/finance-ai, commit 890ff3708ac7e57b6eb18b5751c35b48869d3e3c](https://github.com/Haynan/finance-ai/tree/890ff3708ac7e57b6eb18b5751c35b48869d3e3c). O código público foi inspecionado diretamente. O endereço publicado informado pelo repositório não pôde ser confirmado; as medidas abaixo vêm das classes e tokens da referência, não de uma alegação de inspeção de sua aplicação autenticada.
 
-Manter Next.js, React, Tailwind, shadcn/ui `new-york`, primitivas Radix e os componentes financeiros existentes. Sem novo pacote de design, Storybook, serviço, fonte remota, imagem decorativa ou dependência por conveniência. Não copiar marcas ou assets proprietários. As imagens de referência oficiais são somente material de pesquisa ignorado pelo Git, nunca fixtures ou conteúdo do aplicativo.
+| Fonte primária no commit fixado                                                                                                                                                                                                                   | Decisão aplicada                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [Layout](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/layout.tsx) e [globals](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/globals.css)                       | Tema escuro, Mulish, texto quase branco, fundo quase preto; verde primário passa a azul |
+| [Navbar](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/_components/navbar.tsx)                                                                                                                           | Navegação limpa, links cinza e destino ativo azul, divisórias discretas                 |
+| [Transações](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/transactions/page.tsx)                                                                                                                        | Cabeçalho com título de 24 px e ação alinhada; 24 px até o conteúdo; coleção integrada  |
+| [Card](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/_components/ui/card.tsx)                                                                                                                            | Card transparente, borda fina, raio 8 px e padding 24 px                                |
+| [Table](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/_components/ui/table.tsx)                                                                                                                          | Texto 14 px, cabeçalho 48 px, células 16 px e divisórias horizontais                    |
+| [Input](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/_components/ui/input.tsx) e [Form](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/_components/ui/form.tsx) | Campos alinhados, labels persistentes, raio 6 px, agrupamento de ajuda/erro             |
+| [Dialog](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/_components/ui/dialog.tsx)                                                                                                                        | Overlay preto 80%, largura até 512 px, padding 24 px, gap 16 px e raio 8 px             |
+| [Botão de criação](https://github.com/Haynan/finance-ai/blob/890ff3708ac7e57b6eb18b5751c35b48869d3e3c/app/_components/add-transaction-button.tsx)                                                                                                 | Ação principal arredondada, texto 14 px/700, azul com texto branco                      |
 
-## Pesquisa e leitura crítica
+GOV365 orienta **somente a organização** por pedido do proprietário: shell estável e compacto, cabeçalho único, toolbar, painel de conteúdo, rodapé de paginação e grupos de campos. Skill consultada: `C:/Users/haynan.penha/.agents/skills/gov365-design-system/SKILL.md`, referências `montar-tela.md`, `pacote-e-template.md` e `receitas.md`. As exigências de pacote, Vite, tokens e Instrument Sans dessa skill não se aplicam: o proprietário excluiu expressamente visual e fontes. Permanecem Next.js, Tailwind, Radix/shadcn existentes, sem dependência GOV365 ou componentes com animação de dinheiro.
 
-O principal e o autor de interface consultaram fontes primárias e inspecionaram telas oficiais de Actual no desktop, Monarch em transações mobile e Copilot no mobile. Também compararam as capturas reais da US-05-01 em 1440×900, 360×800 e confirmação mobile. As páginas de referência foram consultadas na sessão atual; datas de demonstração nas imagens não comprovam a versão histórica da interface. A pesquisa não é teste com usuários nem prova de uma preferência universal.
+## Pesquisa de interação preservada
 
-| Fonte primária                                                                                                      | Observação relevante                                                                                | Adaptação e limite no produto                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Actual — Account Register](https://actualbudget.org/docs/tour/accounts/)                                           | Cabeçalho contextual, busca, filtros e registro de transações alinhado                              | Separar toolbar e resultados; dinheiro alinhado e integral. Não copiar sidebar com todos os saldos nem comportamento por hover                              |
-| [Monarch — Reviewing Transactions](https://help.monarch.com/hc/en-us/articles/5528707082516-Reviewing-Transactions) | Revisão como tarefa identificável, individual ou por seleção; documentação atualizada em 20/10/2026 | Destacar “A revisar” sem confundir revisão, processamento bancário e pagamento. Não exigir swipe ou gestos exclusivos                                       |
-| [Copilot — Transactions Tab](https://help.copilot.money/en/articles/9554412-transactions-tab-overview)              | Busca/filtros e detalhe contextual; documentação de 08/09/2026                                      | Consulta antes da edição, detalhe com ação contextual. Preservar original e histórico exigidos pelo PRD, mesmo quando a referência não os oferece           |
-| [Lunch Money — Transaction Actions](https://support.lunchmoney.app/finances/transactions/transaction-actions)       | Ações individuais e em lote, campos protegidos conforme origem                                      | Tornar proteção e escopo explícitos. Rejeitar exclusão irrecuperável e criação de movimentos fictícios para representar transferências                      |
-| [Carbon — Data Table](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)     | Toolbar, seleção, ações em lote e expansão; atualizado em 30/09/2026                                | Tabela desktop e cards mobile equivalentes; barra de seleção com quantidade e limite da página. Não copiar densidade empresarial extrema nem recursos de IA |
-| [Carbon — Forms](https://www.carbondesignsystem.com/building-blocks/core/patterns/forms)                            | Agrupamento por tarefa, rótulos concisos e divulgação de campos pertinentes                         | Formular por grupos claros; conservar campos e abrir o grupo com erro antes de focá-lo. Evitar acordeões dentro das confirmações financeiras                |
-| [Carbon — Color](https://www.carbondesignsystem.com/building-blocks/foundations/color/overview)                     | Tokens por função e distinção entre estados; atualizado em 25/09/2026                               | Usar tokens semânticos para texto, superfícies, controles, seleção, foco e mensagens. Não importar uma biblioteca ou temas adicionais                       |
-| [shadcn — Field](https://ui.shadcn.com/docs/components/radix/field)                                                 | Composição de rótulo, controle, descrição, erro e orientação responsiva                             | Reutilizar os componentes atuais e alinhar sua semântica/estilo; manter RHF/Zod e erros junto ao campo                                                      |
-| [Radix — Dialog](https://www.radix-ui.com/primitives/docs/components/dialog)                                        | Foco, Tab, Escape e retorno ao acionador                                                            | Preservar a primitiva instalada, título legível e ações consistentes, sem modal aninhado                                                                    |
+A pesquisa primária anterior continua válida para comportamento financeiro e organização; sua direção estética clara foi rejeitada. As escolhas de densidade e composição são decisões deste produto, não uma alegação de padrão universal.
 
-Privacidade, precisão de centavos, estados independentes e confirmação financeira são requisitos próprios do PRD, mesmo que alguma referência de mercado adote outro comportamento. Não importar automações, exclusões, recomendações financeiras, assistentes, gráficos ou recursos pagos das referências.
+| Fonte examinada na sprint                                                                                                                                                                            | Comportamento mantido e limite                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Actual — registro](https://actualbudget.org/docs/tour/accounts/)                                                                                                                                    | Filtros e dinheiro alinhado; não copiar sidebar com saldos nem revelação por hover |
+| [Monarch — revisão](https://help.monarch.com/hc/en-us/articles/5528707082516-Reviewing-Transactions)                                                                                                 | Revisão individual/lote; revisão não significa pagamento                           |
+| [Copilot — transações](https://help.copilot.money/en/articles/9554412-transactions-tab-overview)                                                                                                     | Consulta antes da edição; preservar original e auditoria exigidos aqui             |
+| [Lunch Money — ações](https://support.lunchmoney.app/finances/transactions/transaction-actions)                                                                                                      | Escopo individual/lote e campos protegidos; sem exclusão irrecuperável             |
+| [Carbon — tabelas](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines) e [formulários](https://www.carbondesignsystem.com/building-blocks/core/patterns/forms) | Toolbar, seleção explícita e grupos; sem densidade extrema, IA ou cards aninhados  |
+| [shadcn — Field](https://ui.shadcn.com/docs/components/radix/field) e [Radix — Dialog](https://www.radix-ui.com/primitives/docs/components/dialog)                                                   | Labels/ajuda/erro, foco e Escape; reutilizar dependências instaladas               |
 
-## Diagnóstico do visual atual
+Privacidade, centavos exatos, confirmação financeira e rascunhos persistentes são requisitos do PRD. A aparência desses produtos, a proposta clara e a pesquisa intermediária da Uber não orientam mais o tema: a fonte visual vigente é o `finance-ai` escolhido pelo proprietário.
 
-1. A regra global de `section` aplica superfície, borda e 24 px de padding inclusive em subseções. O resultado é uma sucessão de caixas aninhadas, com pouco espaço útil no mobile.
-2. Cabeçalho, período, perspectiva e aviso ocupam grande parte da primeira tela de 360 px. Valor, estado e ação aparecem tarde.
-3. No detalhe, dados brutos de origem antecedem informações de decisão e o desktop não aproveita a largura para organizar informação e edição.
-4. Descrições, metadados técnicos, mensagens e valores têm hierarquia semelhante. Links auxiliares e botões primários disputam atenção.
-5. A confirmação repete superfícies internas e textos, exigindo rolagem sem uma distinção visual suficiente entre resumo e memória de cálculo.
-6. Formulários de criação abertos entre coleções dificultam a consulta. Recolhê-los exige conservar rascunhos e tornar erros acessíveis.
+## Tokens e tipografia
 
-As capturas verificadas da US-05-03 confirmam o diagnóstico também nos vínculos: confirmações e bases históricas acumulam molduras/padding em vários níveis, estreitando excessivamente o texto de 360 px; a classificação proposta chega depois de muitos metadados. A reformulação precisa remover essas superfícies aninhadas e antecipar valor, finalidade e efeito após confirmar, conservando a memória completa em divulgação progressiva. A prova funcional anterior não representa aceite do visual final.
+| Papel                   | Valor base                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| Canvas                  | `#0C0A09`                                                                       |
+| Superfície de conteúdo  | Transparente sobre o canvas                                                     |
+| Sobreposição            | Superfície escura opaca, sem dados legíveis por baixo                           |
+| Texto principal         | `#F2F2F2`                                                                       |
+| Texto secundário        | `#A1A1AA`                                                                       |
+| Borda decorativa        | `#27272A`                                                                       |
+| Borda de controle       | Contraste próprio de pelo menos 3:1; `#71717A` sobre o canvas tem 4,09:1        |
+| Primária                | `#2563EB`, texto branco                                                         |
+| Links e foco            | `#60A5FA`                                                                       |
+| Seleção                 | Azul escuro com texto azul claro e marcador adicional                           |
+| Sucesso, atenção e erro | Tokens semânticos próprios e rótulo textual; sem confundir revisão com quitação |
 
-Esses pontos foram observados no código e nas capturas, não inferidos como opiniões dos integrantes.
+Contrastes calculados pelo principal por luminância sRGB: principal/canvas 17,65:1; secundário/canvas 7,71:1; branco/primária 5,17:1; link/canvas 7,77:1. Combinações efetivas dos estados serão conferidas no navegador. Não constituem certificação formal. A borda decorativa não pode ser a única delimitação de um controle essencial.
 
-O baseline final da US-05-04 foi registrado pelo principal fora da limpeza de coverage, em `%TEMP%/smart-finance-design-baseline`, com dados sintéticos e hashes financeiros inalterados. Na fila de1440×900 nenhum movimento aparece na primeira tela; em 360×800 o conteúdo começa abaixo do cabeçalho de399,125px. A confirmação mobile quebra palavras comuns e estreita bases internas. A jornada nova `tests/e2e/design-system.spec.ts`, executada contra a build otimizada do candidato funcional, confirmou RED por cabeçalho 399,125px acima do teto 240px; as demais asserções só serão consideradas comprovadas quando executadas. O teto deixa espaço útil para a tarefa e preserva os cinco destinos, privacidade e acesso aos controles de contexto. Não é um snapshot de classes nem uma certificação universal de layout.
+Mulish com licença OFL hospedada localmente, sem requisição de fonte em runtime. Corpo 16/24 px, auxiliares e labels no mínimo 14/20 px, h1 24/32 px e peso 700; seções 18/26 px. Valores em BRL, integrais, com dígitos tabulares e até 32 px conforme largura/comprimento. Não abreviar centavos, expor comprimento de valores ocultos ou cortar o valor máximo.
 
-Implementação dividida sem escritores concorrentes: componentes compartilhados/tokens/shell; coleções e filtros; detalhes/formulários/resumos/acesso/offline. O principal mantém documentos, revisão integrada, banco e QA. Dados, ações financeiras, versões e cálculos não mudam por conveniência visual. Problemas concretos de apresentação, como data ISO sem rótulo de origem na lista de fontes associadas, usam os formatadores existentes.
+Espaçamento em 4/8/12/16/24/32/40/48 px. Margem de 16 px mobile e 24 px desktop; cards e diálogos com raio 8 px, campos com raio 6 px. Preservar alvo mínimo 44×44 px e ação principal mobile com altura 48 px, mesmo sendo maiores que os controles do laboratório. Sombras apenas em sobreposições; respeitar movimento reduzido.
 
-## Tokens da implementação em revisão
+A referência contém tokens CSS malformados (`--primary-foreground` sem separador e `hsl(transparent)`). Copiar a aparência com tokens válidos. Não portar seu uso de ponto flutuante, reset de formulário, Clerk, Prisma, Stripe, IA, planos, exclusões ou dependências. A grade fixa e o overflow global do laboratório não substituem a responsividade já exigida pelo PRD.
 
-Valores próprios do produto, aplicados em `src/app/globals.css` e sujeitos à conferência integrada no componente real. Os aliases existentes foram mantidos; novos tokens têm consumidores atuais. §6 do PRD acompanha esta direção. A alteração documental não representa aceite antecipado do QA.
+## Gramática aplicada
 
-| Função            | Valor                                                |
-| ----------------- | ---------------------------------------------------- |
-| Canvas            | `#F6F7FB`                                            |
-| Superfície        | `#FFFFFF`                                            |
-| Camada discreta   | `#F1F5F9`                                            |
-| Texto principal   | `#132238`                                            |
-| Texto secundário  | `#526176`                                            |
-| Borda decorativa  | `#DCE3EC`                                            |
-| Borda de controle | `#7E8DA2`                                            |
-| Primária e foco   | `#1D4ED8`                                            |
-| Primária hover    | `#1E40AF`                                            |
-| Seleção           | fundo `#EFF6FF`, texto `#1D4ED8`, marcador adicional |
-| Sucesso           | texto `#166534`, fundo suave pertinente              |
-| Atenção           | texto `#92400E`, fundo suave pertinente              |
-| Erro              | texto `#B91C1C`, fundo suave pertinente              |
+- `AppShell`: identidade, navegação e contexto global; sem repetir o h1 de cada página. Período, perspectiva, privacidade, aviso sintético e todos os destinos continuam disponíveis. Sidebar é uma escolha de organização do produto; usa tipografia, bordas e cores da referência escura.
+- `PageHeader`: um h1, descrição concisa quando necessária e ação contextual existente. Sem saudação/título/título repetidos ou blocos vazios decorativos.
+- `ContentPanel`: uma superfície por contexto, header opcional com h2; `flush` integra toolbar, tabela/cards e paginação. Não repetir o título da página sem propósito.
+- `DataTable`: desktop com colunas legíveis, dinheiro à direita e metadados inteiros; cards mobile equivalentes. Seleção só quando existe ação, com escopo da página. Nenhuma seleção invisível reaparece após mudar filtro/página.
+- Detalhes: descrição, valor, estado e ação antes de dados brutos. Origem, memória e histórico completos por divulgação progressiva. Duas colunas apenas quando há espaço.
+- Formulários: Field/FormPanel existentes, grupos alinhados, ajuda/erro junto ao campo, uma instância persistente do editor. Preservar preenchimento, snapshot CAS e recibo após refresh, falha, conflito e recolhimento.
+- Confirmação: Radix existente, resumo e efeito financeiro completos; título focado, Tab/Shift+Tab, Escape, retorno ao acionador, prevenção de envio duplicado e resultado persistente.
+- Estados: loading, vazio, falha, desatualizado, negado, sucesso e ausência distintos. Desconhecido não é zero. Estado bancário, revisão e pagamento mantêm rótulos separados.
+- Privacidade: listas, detalhes, editores, prévias e histórico respeitam ocultação durante navegação/recarga; sem revelação por hover. Dados privados não entram em cache offline.
+- PWA: fallback público escuro coerente, tipografia segura do sistema sem ampliar a allowlist de três artefatos públicos. Cache versionado para entregar a mudança a instalações existentes; fontes/HTML privado/finanças não são adicionados ao cache.
 
-O principal recalculou contraste por luminância sRGB: texto principal 15,99:1 e secundário 6,31:1 sobre branco; primária 6,70:1 sobre branco e 6,16:1 na seleção. Borda de controle proposta: 3,38:1 sobre branco, 3,15:1 no canvas e 3,08:1 na camada discreta. A proposta inicial `#8593A6` foi rejeitada para controles por ficar abaixo de 3:1 no canvas. Borda decorativa não pode ser o único delimitador de um controle essencial. Isso não constitui certificação formal de acessibilidade.
+Cobertura: visão geral, lançamentos, duplicados/vínculos, compromissos, contas/categorias, acerto/pagamentos, importações, conexões, rendas, regras, configurações/histórico, login, onboarding, MFA, loading, erro e offline. Home apresenta tarefas existentes. Relatórios/conciliação futuros continuam honestos, sem KPIs, dados ou gráficos fictícios.
 
-Fonte local: `system-ui, sans-serif`, com dígitos tabulares nos valores. Sem download de fontes. Corpo 16/24 px; auxiliares e rótulos 14/20 px; título de página 28/36 px no desktop e 24/32 px no mobile; seção 18/26 px com peso 600; valor principal 32/40 px, sem abreviação dos centavos.
+## Conteúdo intuitivo e ações por ícones
 
-Espaçamento: 4, 8, 12, 16, 24, 32, 40 e 48 px. Controles com alvo mínimo de 44×44 px; ação principal mobile com 48 px de altura. Raios: controles 8 px, superfícies 12 px e diálogo 16 px. Sombras discretas somente em sobreposições. Movimento utilitário até 180 ms e respeito a `prefers-reduced-motion`; nenhuma animação decorativa contínua.
+Preferência explícita do proprietário em 16/11/2026, também registrada na memória pessoal: reduzir a poluição de texto e manter somente o necessário. Ações reconhecíveis usam ícones, nome acessível e indicação de finalidade (title); navegação ambígua e decisões financeiras conservam texto curto quando ele é necessário para compreender a ação. Não transformar a tela em uma lista de instruções técnicas.
 
-## Gramática das telas e componentes
+Remover cabeçalhos repetidos e avisos de seleção vazia que ocupam espaço. Informações educativas recorrentes ficam em ajuda progressiva; erros, bloqueios, origem necessária, diferenças e efeitos financeiros permanecem no ponto de decisão. Controles de privacidade, criar, filtrar, consultar, voltar, editar e atualizar reutilizam SVGs locais, sem nova biblioteca. Navegação mobile combina ícone e rótulo onde isso ajuda a distinguir destinos. Todos os nomes acessíveis, estados e alvos são preservados.
 
-### Shell e navegação
+A PWA deve parecer um aplicativo de smartphone, por pedido adicional explícito do proprietário. Barra inferior com ícones/rótulos claros, toolbar compacta, controles de toque e conteúdo financeiro visível na primeira tela. Viewport cobre a tela com insets seguros; tema e barra de sistema escuros; instalação standalone. Esse acabamento não altera a política de rede/cache: o app não revela finanças sem sessão e conexão verificadas.
 
-Cabeçalho compacto, título claro, período/perspectiva agrupados e privacidade sempre acessível. Aviso sintético curto e visível. Sidebar clara, seleção suave com marcador e rótulo, sem um grande bloco saturado competindo com a ação financeira. Preservar os destinos e nomes canônicos; alias mobile só com justificativa de clareza, sem mudar o significado de um módulo. Não acrescentar busca global ou funções não implementadas.
+Gráficos devem ajudar a compreender despesas, por preferência explícita do proprietário em 16/11/2026, registrada também na memória. Usar unidade, período, categorias e valores claros, tabela equivalente e drill-down; máximo de dois gráficos simultâneos no resumo (UX-04/18). O dashboard financeiro completo está previsto na US-10-04 e depende das bases de fechamento/recorrências que ainda não existem nesta sprint. Esta orientação não transforma os atalhos atuais em métricas fictícias nem antecipa módulos financeiros. Manter o critério pendente até sua implementação e validação reais.
 
-### Coleções
+## Execução e aceite
 
-Toolbar única com busca, filtros principais e ação contextual. Filtros secundários podem ser recolhidos, com indicação dos ativos e conservação da URL. Tabela no desktop; cards compactos no mobile com descrição/valor no topo, contexto e estados abaixo. Valores completos, alinhados à direita, sem totalizar uma página como se fosse o universo. Estado vazio informa o próximo passo; falha não vira zero.
+Implementação por três frentes exclusivas: shared/tokens/shell; coleções/filtros; detalhes/formulários/acesso. O principal mantém documentos, revisão integrada, banco e QA. Não mudar dinheiro, autorização, versões, regras ou limites para acomodar o visual. O PRD e este documento são a especificação existente; Brainstorming/Writing Plans não geram nova entrevista nem outro plano sobre a escolha já explícita.
 
-Seleção mostra quantidade e “somente nesta página”, permite limpar e abre a classificação. Não levar seleção invisível para outra página. Barra fixa, se necessária, reserva espaço e fica acima da navegação mobile; foco e última linha nunca podem ser encobertos.
+- [x] Inspecionar a referência escolhida, fixar commit e registrar diferenças autorizadas.
+- [x] Atualizar direção no PRD e instruções do repositório.
+- [x] Aplicar a referência a todos os contextos existentes com RED/GREEN significativo.
+- [x] Executar `pnpm verify` completo sem reduzir cenários, limites ou thresholds.
+- [x] Inspecionar capturas desktop/mobile com dados sintéticos, estados e valores completos.
+- [x] Conferir teclado/foco, recibos/rascunhos, privacidade e hashes financeiros durante QA.
+- [x] Congelar candidato; principal revisar todo o diff contra o PRD.
+- [ ] Obter revisão independente somente leitura de toda a Sprint 05 até `APPROVED`.
+- [ ] PR/CI/merge e CI pós-merge; encerrar Sprint 05, sem iniciar Sprint 06.
 
-Metadados preservam palavras e datas inteiras; descrições extensas continuam quebráveis, sem dominar todas as colunas. Texto auxiliar, inclusive `small`, mantém pelo menos 14 px. Histórico de alterações é consulta somente leitura, sem seleção sem ação; mantém filtros, reversões, paginação e retorno ao mesmo contexto. Motivos longos quebram dentro da célula e o instante de auditoria permanece inteiro.
+Os resultados anteriores de `pnpm verify` (4214: 457 Vitest, 1.431 pgTAP, 49 E2E) e QA (57826: 66 telas/larguras) são checkpoints históricos do visual rejeitado. O P2 da revisão independente anterior foi reproduzido, corrigido e revalidado no candidato finance-ai. Gate final `63888`: 486 Vitest, 1.431 pgTAP e 50 E2E; QA `49347`: 69 telas/larguras, 13 hashes inalterados, zero gravações/erros JS/rede externa. Evidências detalhadas e limitações externas permanecem em `docs/VALIDACAO.md`.
 
-### Detalhe financeiro
-
-Primeiro: descrição, valor BRL completo, data, conta, estados separados e ação principal. Pendências bloqueantes ficam visíveis. Depois: edição e composição, vínculos e pagamentos; origem bruta e histórico podem usar divulgação progressiva. No desktop, composição em colunas quando houver espaço; no mobile, ordem de leitura única e coerente. Histórico e original permanecem disponíveis; não desmontar rascunhos ao recolher grupos.
-
-### Formulários e confirmações
-
-Uma superfície por contexto, grupos por tarefa e campos adicionais conforme a escolha. Rótulos persistentes, ajuda concisa e erro junto ao controle; não substituir rótulo por placeholder. Ações primária, secundária e destrutiva visualmente distintas. Campos e seleção não se perdem em erro, conflito, ocultação ou atualização da versão canônica.
-
-Confirmação com título alinhado à esquerda, resumo das diferenças, valores e responsáveis, memória de cálculo acessível e rodapé interno consistente. Não esconder efeitos financeiros para tornar o diálogo menor. Manter foco inicial no título, Tab/Shift+Tab, Escape, retorno de foco, prevenção de duplo envio e recibo persistente.
-
-### Estados e privacidade
-
-Banco, revisão e pagamento têm rótulos próprios. Revisão confirmada não recebe aparência de pagamento quitado. Sucesso, atenção, erro, ausência e indisponibilidade usam texto além de cor. Valor desconhecido é “Não disponível”, nunca zero. Ocultação cobre listas, detalhe, editor, prévia e histórico e persiste em navegação/recarga; sem revelação por hover.
-
-### Cobertura do sistema
-
-Aplicar os mesmos padrões em home, lançamentos, compromissos, contas/categorias, acerto/pagamentos, importações, conexões, rendas, regras, configurações/histórico, login, onboarding, MFA, loading, erro e offline. Telas futuras ainda não implementadas continuam honestas; não preencher a home com indicadores ou gráficos fictícios. Não alterar contratos, cálculos, versões, regras ou autorizações durante o trabalho visual.
-
-O fallback público `offline-v1.html` também precisa de apresentação coerente, independente de dados privados e recursos remotos. Ao alterar esse artefato, atualizar a versão do cache público do service worker para que uma instalação existente receba o visual novo; manter allowlist restrita a artefatos públicos e todas as provas de logout/offline. Não armazenar CSS/HTML privado nem dados financeiros para conseguir consistência visual.
-
-## Implementação e aceite
-
-### Catálogo e alcance da entrega em validação
-
-| Contexto            | Componentes e consumidores                                                                      | Contrato preservado                                                                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Estrutura           | `AppShell`; `.surface`, `.stack`, `.section-group`, `.page-title`, `.detail-layout`             | Cabeçalho compacto, cinco destinos mobile com nomes canônicos e14px; privacidade e controles de contexto disponíveis                        |
-| Coleções            | `DataTable`, sete adapters `*-collection.tsx`, fila de lançamentos e `AuditHistory`             | Tabela/cards equivalentes; seleção controlada elegível da página; paginação contextual opcional; consultas sem seleção fictícia             |
-| Consulta e filtros  | `ReviewFilters`, toolbars e disclosures de ações secundárias                                    | Busca/revisão visíveis; filtros GET e URL completos; seleção não atravessa páginas; rascunhos de lote montados                              |
-| Dinheiro            | `MoneyValue`, `MoneyField`, `.financial-value`, summaries financeiros existentes                | Centavos strings/bigint; desconhecido distinto de zero; valor longo integral e privacidade sem sinalizar seu comprimento                    |
-| Formulários         | Editores RHF existentes, `FormPanel` nos grupos recolhíveis                                     | Uma instância persistente; erro assíncrono revela o contexto; invalid/submit revela antes do foco; não sequestrar foco de outro formulário  |
-| Confirmação         | Radix `Dialog`, `FinancialConfirmation`, summaries de classificação/vínculo/mesclagem/pagamento | Efeito primeiro, origem/memória acessíveis; foco no título, X reservado, Tab/Escape/retorno; Cancelar→Confirmar na mesma ordem visual e DOM |
-| Detalhe e histórico | Movimento/vínculo/duplicado, compra, pagamento, regra, lote, conexão e evento                   | Valor/estado/ação antes de dados brutos; original, base aprovada e links históricos completos por expansão; datas de consulta em português  |
-| Acesso e preparação | Home pública, login, onboarding, segurança/MFA e rendas                                         | Hierarquia e controles comuns, sem alterar autorização, segredos, política de compartilhamento ou dados confirmados                         |
-| Estados e PWA       | `CollectionState`, loading/error, `PwaRuntime`, `offline-v1.html`, manifest e service worker    | Vazio/erro/ausência distintos; cache público versionado v2 e allowlist restrita aos mesmos três artefatos públicos                          |
-
-As coleções de contas/categorias, compromissos, acerto/pagamentos, regras, importações, conexões e duplicados usam os adapters locais e o mesmo DataTable. Home apresenta atalhos para tarefas existentes. Conciliação e relatórios ainda futuros continuam identificados como preparação, sem dados ou gráficos fictícios. A frente visual preserva contratos, cálculos e dependências. O gate integrado revelou uma consulta lenta de contraparte da US-05-04; sua correção pontual no helper SQL, com RED/GREEN sobre massa retida e sem mudar as regras financeiras, está registrada separadamente em `VALIDACAO.md`.
-
-### Checklist de aceite
-
-- [x] Pesquisa primária e inspeção visual de referências/candidato atual.
-- [x] Direção revisada pelo principal; tokens de contraste ajustados com cálculo próprio.
-- [x] Atualizar tokens e §6 do PRD com a direção final implementada.
-- [x] Reproduzir desvios por provas adequadas e implementar componentes compartilhados, sem apenas acrescentar overrides globais.
-- [x] Aplicar a gramática às telas existentes e registrar o alcance por rota/componente.
-- [x] Executar `pnpm verify` sem reduzir cenários, limites ou thresholds.
-- [x] Revisar visualmente desktop/mobile, teclado, foco, rascunhos, conflitos, privacidade, estados e ausência de overflow.
-- [x] Conferir integridade dos dados durante QA e fechar a US-05-05 antes da PR final.
-- [ ] Após implementar e validar o visual, obter revisão independente de subagente somente leitura de todos os itens da Sprint 05, corrigindo achados até `APPROVED`, conforme pedido adicional do proprietário em 10/11/2026.
-
-Verificação principal em Chromium, 360×800 e 1440×900. Sem leitor de tela, certificação formal ou intervenção manual de rotina. Imagens finais usam somente dados sintéticos. Aprovação visual não autoriza GS, dados pessoais, produção, alteração de planos ou contratação.
+Verificação principal em Chromium a 360×800 e 1440×900, com tamanhos pontuais quando houver problema concreto. Sem Narrador/NVDA/leitor de tela, certificação formal, conta pessoal, publicação em produção, mudança de planos ou smoke externo fictício. GS/OAuth externos continuam NOT_RUN enquanto faltarem credenciais/configuração explícitas.

@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { z } from 'zod';
 import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
@@ -25,7 +27,7 @@ export default async function RuleDetail({
   ]);
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Detalhe da regra</h2>
+      <PageHeader title="Detalhe da regra" />
       {!catalog || !rule ? (
         <CollectionState state="error" />
       ) : (
@@ -35,10 +37,12 @@ export default async function RuleDetail({
             {rule.active ? 'Ativa' : 'Desligada'} · Versão {rule.version}
           </p>
           <Link
-            className="action-link"
+            className="action-link icon-action"
             href={`/app/configuracoes/regras/${rule.id}/editar?${shell}`}
+            aria-label="Editar regra"
+            title="Editar regra"
           >
-            Editar regra
+            <Icon name="edit" />
           </Link>
           <RuleActiveControl key={`${rule.id}:${rule.version}`} rule={rule} />
           <p>
@@ -58,8 +62,13 @@ export default async function RuleDetail({
           </Link>
         </>
       )}
-      <Link className="action-link" href={`/app/configuracoes/regras?${shell}`}>
-        Voltar às regras
+      <Link
+        className="action-link icon-action"
+        href={`/app/configuracoes/regras?${shell}`}
+        aria-label="Voltar às regras"
+        title="Voltar às regras"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );

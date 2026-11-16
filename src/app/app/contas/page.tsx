@@ -6,6 +6,9 @@ import { shellQuery } from '@/domain/navigation';
 import { AccountForm, CategoryForm } from './catalog-forms';
 import { AccountCollection, CategoryCollection } from './account-collection';
 import { FormPanel } from '@/components/form-panel';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 export default async function Accounts({
   searchParams,
 }: {
@@ -16,22 +19,27 @@ export default async function Accounts({
   const shell = shellQuery(await searchParams);
   return (
     <section className="stack">
-      <header className="page-title">
-        <div>
-          <h2>Contas e categorias</h2>
-          <p>Cadastros sintéticos. Saldos informados não confirmam pagamentos.</p>
-        </div>
-        <Link className="action-link" href={`/app/lancamentos/novo?${shell}`}>
-          Novo lançamento manual
-        </Link>
-      </header>
+      <PageHeader
+        title="Contas e categorias"
+        actions={
+          <Button
+            asChild
+            size="icon"
+            aria-label="Novo lançamento manual"
+            title="Novo lançamento manual"
+          >
+            <Link href={`/app/lancamentos/novo?${shell}`}>
+              <Icon name="plus" />
+            </Link>
+          </Button>
+        }
+      />
       {!catalog ? (
         <CollectionState state="error" />
       ) : (
         <>
-          <section className="section-group">
+          <ContentPanel title="Contas" flush>
             <div className="collection-toolbar">
-              <h3>Contas</h3>
               <FormPanel title="Nova conta">
                 <AccountForm members={catalog.members} />
               </FormPanel>
@@ -41,10 +49,9 @@ export default async function Accounts({
             ) : (
               <AccountCollection catalog={catalog} />
             )}
-          </section>
-          <section className="section-group">
+          </ContentPanel>
+          <ContentPanel title="Categorias" flush>
             <div className="collection-toolbar">
-              <h3>Categorias</h3>
               <FormPanel title="Nova categoria">
                 <CategoryForm />
               </FormPanel>
@@ -54,7 +61,7 @@ export default async function Accounts({
             ) : (
               <CategoryCollection rows={catalog.categories} />
             )}
-          </section>
+          </ContentPanel>
         </>
       )}
     </section>

@@ -4,6 +4,8 @@ import { DataTable } from '@/components/data-table';
 import { PrivateLink as Link } from '@/components/private-link';
 import { MoneyValue } from '@/components/financial-fields';
 import { formatCivil } from '@/domain/dates/civil';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 type Purchase = { id: string; description: string; due_date: string; total: string | null };
 export function PurchaseCollection({
   rows,
@@ -15,9 +17,17 @@ export function PurchaseCollection({
   pagination: ComponentProps<typeof DataTable>['pagination'];
 }) {
   const detail = (row: Purchase) => (
-    <Link href={`/app/compromissos/${row.id}?${query}`}>
-      Ver compra<span className="sr-only">: {row.description}</span>
-    </Link>
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      aria-label={`Ver compra: ${row.description}`}
+      title={`Ver compra: ${row.description}`}
+    >
+      <Link href={`/app/compromissos/${row.id}?${query}`}>
+        <Icon name="arrow-right" />
+      </Link>
+    </Button>
   );
   return (
     <DataTable

@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/page-layout';
+import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { accessPage } from '@/server/auth/access';
 import { acceptPolicy } from './actions';
@@ -29,10 +31,20 @@ export default async function Onboarding({
   const step = onboardingSteps.find((value) => value === draft?.step) ?? 'profile';
   const { error } = await searchParams;
   return (
-    <main className="onboarding">
-      <h1 className="page-title">Antes de compartilhar</h1>
+    <main className="public-page onboarding stack">
+      <p className="public-brand">Finanças do Casal</p>
+      <PageHeader
+        title="Antes de compartilhar"
+        actions={
+          <form className="page-actions" action="/auth/logout" method="post">
+            <Button size="icon" aria-label="Sair" title="Sair">
+              <Icon name="logout" />
+            </Button>
+          </form>
+        }
+      />
       <section className="section-group stack">
-        <h2 className="page-title">Perfil do integrante</h2>
+        <h2>Perfil do integrante</h2>
         <p>{membership.display_name}</p>
         <p>
           O perfil pertence à sua identidade autorizada. Você poderá revisar o nome ao preparar seu
@@ -54,9 +66,6 @@ export default async function Onboarding({
             de compartilhamento.
           </label>
           <Button>Confirmar e proteger acesso</Button>
-        </form>
-        <form className="form-panel" action="/auth/logout" method="post">
-          <Button>Sair</Button>
         </form>
       </section>
       <section className="section-group stack">

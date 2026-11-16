@@ -11,6 +11,9 @@ import { ConnectionForm, AliasForm } from './connection-forms';
 import { ReconnectionForm } from './reconnection-form';
 import { ConnectionStatus } from './connection-status';
 import { ConnectionStateForm } from './connection-state-form';
+import { PageHeader, ContentPanel } from '@/components/page-layout';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 export default async function Connections() {
   const { client, membership } = await privatePage();
@@ -45,11 +48,19 @@ export default async function Connections() {
   )
     return (
       <section>
-        <h2>Conexões bancárias</h2>
+        <PageHeader title="Conexões bancárias" />
         <CollectionState state="error" />
-        <Link className="action-link" href="/app/configuracoes/conexoes">
-          Tentar novamente
-        </Link>
+        <Button
+          asChild
+          variant="outline"
+          size="icon"
+          aria-label="Tentar novamente"
+          title="Tentar novamente"
+        >
+          <Link href="/app/configuracoes/conexoes">
+            <Icon name="refresh" />
+          </Link>
+        </Button>
       </section>
     );
   const configured =
@@ -86,38 +97,37 @@ export default async function Connections() {
   const now = new Date().getTime();
   return (
     <section className="stack">
-      <header className="page-title">
-        <h2>Conexões bancárias</h2>
-      </header>
-      <p>Ambiente: {modeLabels[env.PLUGGY_MODE]}. Cada integrante configura seu próprio espaço.</p>
-      <p>
-        Esta etapa prepara a conexão e a correspondência de contas. As movimentações serão buscadas
-        na importação.
-      </p>
-      <p>
-        Uso familiar de dados pessoais:{' '}
-        {context.data.pluggy_family_status === 'APPROVED'
-          ? 'confirmação administrativa registrada'
-          : context.data.pluggy_family_status === 'DECLINED'
-            ? 'não autorizado'
-            : 'ainda não confirmado'}
-        . O desenvolvimento utiliza dados sintéticos.
-      </p>
-      <FormPanel className="form-panel" title="Nova conexão">
-        <ConnectionForm slot={slot.data} mode={env.PLUGGY_MODE} configured={configured} />
-      </FormPanel>
-      <h3>Conexões cadastradas</h3>
-      <ConnectionCollection
-        rows={parsed.data.map((connection) => ({
-          id: connection.id,
-          name: connection.connector_name ?? 'Nome da integração não informado',
-          owner: `${catalog.members.find((member) => member.id === connection.owner_id)?.name ?? 'Integrante indisponível'} · espaço ${connection.slot}`,
-          mode: modeLabels[connection.mode],
-          status: connection.status,
-          lastSuccess: connection.last_success_at,
-          statusDetails: <ConnectionStatus connection={connection} now={now} compact />,
-        }))}
+      <PageHeader
+        title="Conexões bancárias"
+        description={<>{modeLabels[env.PLUGGY_MODE]} · Seu espaço de conexão.</>}
       />
+      <ContentPanel title="Conexões cadastradas" flush>
+        <div className="collection-toolbar">
+          <p>
+            Uso familiar de dados pessoais:{' '}
+            {context.data.pluggy_family_status === 'APPROVED'
+              ? 'confirmação administrativa registrada'
+              : context.data.pluggy_family_status === 'DECLINED'
+                ? 'não autorizado'
+                : 'ainda não confirmado'}
+            . Somente dados sintéticos nesta fase.
+          </p>
+          <FormPanel className="form-panel" title="Nova conexão">
+            <ConnectionForm slot={slot.data} mode={env.PLUGGY_MODE} configured={configured} />
+          </FormPanel>
+        </div>
+        <ConnectionCollection
+          rows={parsed.data.map((connection) => ({
+            id: connection.id,
+            name: connection.connector_name ?? 'Nome da integração não informado',
+            owner: `${catalog.members.find((member) => member.id === connection.owner_id)?.name ?? 'Integrante indisponível'} · espaço ${connection.slot}`,
+            mode: modeLabels[connection.mode],
+            status: connection.status,
+            lastSuccess: connection.last_success_at,
+            statusDetails: <ConnectionStatus connection={connection} now={now} compact />,
+          }))}
+        />
+      </ContentPanel>
       <FormPanel className="disclosure" title="Gerenciar conexões e correspondências">
         {parsed.data.length === 0 ? (
           <CollectionState state="empty" />
@@ -126,9 +136,17 @@ export default async function Connections() {
             {parsed.data.map((connection) => (
               <li key={connection.id} data-testid={`connection-${connection.id}`}>
                 <h3>{connection.connector_name ?? 'Nome da integração não informado'}</h3>
-                <Link className="action-link" href={`/app/configuracoes/conexoes/${connection.id}`}>
-                  Histórico importado
-                </Link>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Histórico importado"
+                  title="Histórico importado"
+                >
+                  <Link href={`/app/configuracoes/conexoes/${connection.id}`}>
+                    <Icon name="arrow-right" />
+                  </Link>
+                </Button>
                 <dl className="purchase-totals">
                   <div>
                     <dt>Titular</dt>
@@ -200,9 +218,17 @@ export default async function Connections() {
         <Link className="action-link" href="/app/contas">
           Contas e cartões
         </Link>
-        <Link className="action-link" href="/app/configuracoes">
-          Voltar às configurações
-        </Link>
+        <Button
+          asChild
+          variant="outline"
+          size="icon"
+          aria-label="Voltar às configurações"
+          title="Voltar às configurações"
+        >
+          <Link href="/app/configuracoes">
+            <Icon name="arrow-left" />
+          </Link>
+        </Button>
       </nav>
     </section>
   );

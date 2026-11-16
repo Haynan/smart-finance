@@ -180,7 +180,19 @@ test('US-05-02: sugestão, aplicação explícita, empate e prioridade preservam
       main.getByRole('textbox', { name: 'Motivo da aplicação da regra', exact: true }),
     ).toHaveValue('Aplicar explicitamente somente o movimento anterior');
     await main.getByRole('button', { name: 'Revisar aplicação da regra', exact: true }).click();
+    const refresh = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        response.request().headers()['rsc'] === '1' &&
+        new URL(response.url()).pathname === '/app/lancamentos',
+    );
     await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await (await refresh).finished();
+    await expect(
+      main.getByText('Regra aplicada aos selecionados. Nenhum pagamento foi confirmado.', {
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect
       .poll(
         async () =>

@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { PrivateLink as Link } from '@/components/private-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -44,7 +46,19 @@ export default async function PurchaseDetail({
     : null;
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Detalhe da compra</h2>
+      <PageHeader
+        title="Detalhe da compra"
+        actions={
+          <Link
+            className="action-link icon-action"
+            href={`/app/compromissos?${shell}&pagina=${page}`}
+            aria-label="Voltar às compras"
+            title="Voltar às compras"
+          >
+            <Icon name="arrow-left" />
+          </Link>
+        }
+      />
       {record.error ||
       !catalog ||
       !approved.success ||
@@ -71,18 +85,17 @@ export default async function PurchaseDetail({
           </ul>
         </>
       )}
-      <Link className="action-link" href={`/app/compromissos?${shell}&pagina=${page}`}>
-        Voltar às compras
-      </Link>
       <Link className="action-link" href={`/app/configuracoes?tipo=commitment.create&${shell}`}>
         Histórico de compras
       </Link>
       {approved.success && record.data?.cancelled === false && (
         <Link
-          className="action-link"
+          className="action-link icon-action"
           href={`/app/lancamentos/novo?${shell}&obrigacao=${obligationId}`}
+          aria-label="Registrar movimento desta compra"
+          title="Registrar movimento desta compra"
         >
-          Registrar movimento desta compra
+          <Icon name="plus" />
         </Link>
       )}
     </section>

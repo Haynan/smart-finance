@@ -1,3 +1,5 @@
+import { Icon } from '@/components/ui/icon';
+import { PageHeader } from '@/components/page-layout';
 import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
@@ -152,7 +154,7 @@ export default async function AuditDetail({
     : null;
   return (
     <section className="section-group stack">
-      <h2 className="page-title">Detalhe da alteração</h2>
+      <PageHeader title="Detalhe da alteração" />
       <p>
         Registrada em{' '}
         {new Intl.DateTimeFormat('pt-BR', {
@@ -332,8 +334,13 @@ export default async function AuditDetail({
               pagamentos nem altera o saldo informado.
             </p>
             {z.uuid().safeParse(data.entity_id).success && (
-              <Link className="action-link" href={`/app/importacoes/${data.entity_id}`}>
-                Ver resumo da importação
+              <Link
+                className="action-link icon-action"
+                href={`/app/importacoes/${data.entity_id}`}
+                aria-label="Ver resumo da importação"
+                title="Ver resumo da importação"
+              >
+                <Icon name="eye" />
               </Link>
             )}
           </div>
@@ -509,8 +516,13 @@ export default async function AuditDetail({
       ) : (
         <p>Alteração registrada no histórico da família.</p>
       )}
-      <Link className="action-link" href={auditReturn((await searchParams).voltar)}>
-        Voltar ao histórico
+      <Link
+        className="action-link icon-action"
+        href={auditReturn((await searchParams).voltar)}
+        aria-label="Voltar ao histórico"
+        title="Voltar ao histórico"
+      >
+        <Icon name="arrow-left" />
       </Link>
     </section>
   );
