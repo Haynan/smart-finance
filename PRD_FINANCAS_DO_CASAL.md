@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00–04 integradas (PRs #1–5); Sprint 05 autorizada pelo proprietário em 10/11/2026, incluindo PR/CI/merge e verificação pós-merge. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.3 · **Estado:** Sprints 00–05 integradas (PRs #1–6); Sprints 06–12 autorizadas pelo proprietário em 16/11/2026, com TDD/Ponytail full, revisão independente, PR/CI/merge e conferência pós-merge a cada sprint. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.

@@ -1,5 +1,12 @@
 # Decisões de implementação
 
+## Sprints 06–12 — execução autorizada em 16/11/2026
+
+- O proprietário pediu concluir as sprints restantes com TDD, Ponytail full, revisão independente, PR, CI e merge por sprint. Executar sequencialmente os checklists do PRD; a integração validada de uma sprint libera a próxima sem nova autorização. Preservar os limites específicos de GS/G1/G2, credenciais, consentimento e produção.
+- Brainstorming/Writing Plans reutilizam o PRD e seus IDs como especificação e plano, conforme K17. A abordagem por sprint já foi escolhida pelo proprietário; uma PR única para todas as sprints contrariaria seu pedido. Reutilizar módulos atuais e adicionar somente o modelo da história em execução. Detalhar contratos de interfaces e testes aqui, por história, em vez de criar plano concorrente.
+- Usar o worktree gerenciado do aplicativo `smart-finance-sprints-06-12/smart-finance`, partindo de `2e135aa`; manter a cópia principal preservada. Cada sprint tem branch `codex/…`. Usar a stack Supabase local já existente com um único escritor; nenhuma stack descartável/reset é necessária para iniciar.
+- Frentes de implementação recebem arquivos e contratos exclusivos; o principal conserva documentação, tipos gerados, revisão integrada, gates e QA. Dados sintéticos, Pluggy mock, centavos bigint/DTO string, Next/Supabase sem ORM e componentes finance-ai escuros/azuis permanecem obrigatórios. Para revisões, congelar o candidato e conferir o diff integral contra o PRD, os CTs e evidências; corrigir achados até `APPROVED`.
+
 ## Sprint 05 — continuidade de encerramento em 16/11/2026
 
 - O pedido de concluir a sprint com brainstorming retoma o PRD, as decisões anteriores e `DESIGN_SYSTEM.md`. Escopo, stack e direção já estão definidos; não repetir entrevistas nem criar uma especificação concorrente. O planejamento de encerramento permanece no checklist do PRD e em `PROGRESSO.md`, conforme K17, preservando a finalidade das skills de brainstorming e writing-plans.
