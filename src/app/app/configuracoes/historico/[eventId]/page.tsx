@@ -30,6 +30,8 @@ import { RuleAudit } from '@/app/app/configuracoes/regras/rule-summary';
 import { TransferAudit } from '@/app/app/lancamentos/transfer-summary';
 import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
 import { cardPurchasePlanTermsSchema } from '@/domain/card-purchase-plans';
+import { recurrenceCents, recurrenceRevisionPreview, recurrenceSchema } from '@/domain/recurrences';
+import { RevisionPreview } from '@/app/app/compromissos/recorrencias/[id]/revision-preview';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -64,6 +66,34 @@ export default async function AuditDetail({
     .safeParse(changes.before);
   const purchase = approvalSchema.safeParse(changes.after);
   const plan = cardPurchasePlanTermsSchema.strip().safeParse(changes.after);
+  const recurrence = recurrenceSchema.strip().safeParse(changes.after);
+  const revision = recurrenceRevisionPreview.safeParse(changes.after);
+  const reportShape = z.object({ paidOn: civilDate, cents: recurrenceCents });
+  const report = reportShape.safeParse(changes.after);
+  const previousReport = reportShape.safeParse(changes.before);
+  const monthEntryShape = z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('LIMIT'),
+      period: incomeSchema.shape.period,
+      categoryId: z.uuid(),
+      cents: incomeSchema.shape.cents,
+    }),
+    z.object({
+      kind: z.literal('INCOME'),
+      period: incomeSchema.shape.period,
+      description: z.string().min(1),
+      expectedOn: civilDate,
+      cents: recurrenceCents,
+    }),
+  ]);
+  const monthEntry = monthEntryShape.safeParse(changes.after);
+  const previousMonthEntry = monthEntryShape.safeParse(changes.before);
+  const changesAfterCategory =
+    monthEntry.success && monthEntry.data.kind === 'LIMIT' ? monthEntry.data.categoryId : null;
+  const charge = z
+    .object({ period: incomeSchema.shape.period, cents: recurrenceCents })
+    .safeParse(changes.after);
+  const previousCharge = z.object({ cents: recurrenceCents.nullable() }).safeParse(changes.before);
   const adjustmentBill = z.uuid().safeParse(changes.billId);
   const account = accountSchema.safeParse(changes.after);
   const category = categorySchema
@@ -128,6 +158,7 @@ export default async function AuditDetail({
     .safeParse(changes.after);
   const catalog =
     data.action === 'transaction.manual' ||
+    data.action === 'monthly_plan.limit' ||
     data.action === 'transaction.classify' ||
     data.action.startsWith('classification_rule.') ||
     data.action.startsWith('transfer.') ||
@@ -142,6 +173,7 @@ export default async function AuditDetail({
       : null;
   const people =
     data.action === 'income.confirm' ||
+    data.action === 'recurrence.revise' ||
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
     data.action.startsWith('payment.') ||
@@ -150,6 +182,7 @@ export default async function AuditDetail({
       ? await client
           .from('household_members')
           .select('id,profiles!household_members_user_id_fkey(display_name)')
+          .order('member_order')
           .eq('household_id', membership.household_id)
       : null;
   const person = incomeAfter.success
@@ -411,6 +444,151 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler os dados do parcelamento.</p>
         )
+      ) : data.action === 'monthly_plan.limit' || data.action === 'monthly_plan.expected_income' ? (
+        monthEntry.success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              <div>
+                <dt>Competência</dt>
+                <dd>{formatPeriod(monthEntry.data.period.slice(0, 7))}</dd>
+              </div>
+              {monthEntry.data.kind === 'LIMIT' ? (
+                <div>
+                  <dt>Categoria</dt>
+                  <dd>
+                    {catalog?.categories.find(({ id }) => id === changesAfterCategory)?.name ??
+                      'Categoria indisponível'}
+                  </dd>
+                </div>
+              ) : (
+                <div>
+                  <dt>Receita prevista para {formatCivil(monthEntry.data.expectedOn)}</dt>
+                  <dd>{monthEntry.data.description}</dd>
+                </div>
+              )}
+              {previousMonthEntry.success && (
+                <div>
+                  <dt>Valor anterior</dt>
+                  <dd>
+                    <MoneyValue cents={previousMonthEntry.data.cents} />
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Valor registrado</dt>
+                <dd>
+                  <MoneyValue cents={monthEntry.data.cents} />
+                </dd>
+              </div>
+            </dl>
+            <Link
+              className="action-link"
+              href={'/app/compromissos/orcamento?periodo=' + monthEntry.data.period.slice(0, 7)}
+            >
+              Ver orçamento
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler o registro de planejamento.</p>
+        )
+      ) : data.action === 'recurrence.payment_report' ? (
+        report.success && z.uuid().safeParse(data.entity_id).success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              {previousReport.success && (
+                <div>
+                  <dt>Informação anterior · {formatCivil(previousReport.data.paidOn)}</dt>
+                  <dd>
+                    <MoneyValue cents={previousReport.data.cents} />
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Pagamento informado em {formatCivil(report.data.paidOn)}</dt>
+                <dd>
+                  <MoneyValue cents={report.data.cents} />
+                </dd>
+              </div>
+            </dl>
+            <Link className="action-link" href={'/app/compromissos/calendario/' + data.entity_id}>
+              Ver ocorrência
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler o pagamento informado.</p>
+        )
+      ) : data.action === 'recurrence.revise' ? (
+        revision.success && data.entity_id === revision.data.payload.id ? (
+          <div className="stack">
+            <RevisionPreview
+              preview={revision.data}
+              names={[
+                people?.data?.[0]?.profiles.display_name ?? 'Integrante A',
+                people?.data?.[1]?.profiles.display_name ?? 'Integrante B',
+              ]}
+            />
+            <Link className="action-link" href={'/app/compromissos/recorrencias/' + data.entity_id}>
+              Ver recorrência
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a revisão da recorrência.</p>
+        )
+      ) : data.action === 'recurrence.create' || data.action === 'recurrence.charge' ? (
+        <div className="stack">
+          {data.action === 'recurrence.create' && recurrence.success ? (
+            <dl className="summary-grid">
+              <div>
+                <dt>Recorrência</dt>
+                <dd>{recurrence.data.description}</dd>
+              </div>
+              <div>
+                <dt>Primeira competência</dt>
+                <dd>{formatPeriod(recurrence.data.firstPeriod.slice(0, 7))}</dd>
+              </div>
+              <div>
+                <dt>
+                  {recurrence.data.kind === 'VARIABLE'
+                    ? 'Estimativa por ocorrência'
+                    : 'Valor regular'}
+                </dt>
+                <dd>
+                  <MoneyValue
+                    cents={recurrence.data.regularCents ?? recurrence.data.estimatedCents}
+                  />
+                </dd>
+              </div>
+            </dl>
+          ) : data.action === 'recurrence.charge' && charge.success ? (
+            <dl className="summary-grid">
+              <div>
+                <dt>Competência da cobrança</dt>
+                <dd>{formatPeriod(charge.data.period.slice(0, 7))}</dd>
+              </div>
+              {previousCharge.success && previousCharge.data.cents !== null && (
+                <div>
+                  <dt>Valor anterior</dt>
+                  <dd>
+                    <MoneyValue cents={previousCharge.data.cents} />
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Valor registrado</dt>
+                <dd>
+                  <MoneyValue cents={charge.data.cents} />
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p role="alert">Não foi possível ler os dados desta alteração.</p>
+          )}
+          {z.uuid().safeParse(data.entity_id).success && (
+            <Link className="action-link" href={`/app/compromissos/recorrencias/${data.entity_id}`}>
+              Ver recorrência
+            </Link>
+          )}
+        </div>
       ) : data.action === 'commitment.create' ? (
         purchase.success ? (
           <PurchaseSummary

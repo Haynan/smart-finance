@@ -1,5 +1,40 @@
 # Evidências de validação
 
+## Sprint 07 — validação integrada local
+
+`pnpm verify` exit 0 na árvore de código `45555b541bb3248c52b8a6b9507c59a0615405b0`. Passaram lint, formato, TypeScript, 11 bootstrap, **726 Vitest** em 120 arquivos, **2.223 asserções pgTAP** em 71 arquivos, build otimizado, três verificações de artefatos, **61 jornadas Chromium** e as auditorias de dependências. Cobertura de 98,15% das linhas e 93,33% das ramificações. A inspeção dos 68 arquivos cliente não encontrou segredos. A suíte completa usou dados sintéticos e Pluggy em mock. Log em `%TEMP%/smart-finance-sprint07-verify-final.log`.
+
+O primeiro gate integrado passou Vitest e pgTAP, mas o cron autenticado retornou 503 por falha na validação diferida do banco ao confirmar a transação. Após reproduzir o erro de permissão pela RPC real, o RED em 241 forçou a validação sob `service_role`. O GREEN deixou a função de gatilho executar com os privilégios do proprietário, preservando o `search_path` vazio e o isolamento do esquema `private`. Passaram as 65 asserções de 241, a RPC local e o cenário Chromium do cron no gate completo.
+
+A revisão independente somente leitura retornou **APPROVED** para o candidato completo após a correção do cron. As migrações da sprint foram aplicadas transacionalmente à stack local existente, preservando dados e histórico. O CI manual da PR é a verificação de aplicação desde um banco limpo. As comprovações de integração ficam na [PR da Sprint 07](https://github.com/Haynan/smart-finance/pulls?q=is%3Apr%20head%3Acodex%2Fsprint-07-recorrencias).
+
+## US-07-04 — orçamento e projeção de caixa
+
+- RED dos contratos de planejamento e leitura, da mistura de despesas com financiamento, da renda prevista tratada como confirmada e do estorno categorizado ausente. GREEN de **127 asserções pgTAP** das suítes 230, 244, 245 e 246, **sete testes Vitest** de planejamento e interface e **19 testes** de auditoria. Os testes conferem centavos, versões e replay, família, estornos e ausência de duplicação entre compra e fatura.
+- O orçamento mostra os limites e a execução por categoria na competência. Principal financiado e saldo anterior ficam separados do consumo. Estornos aprovados afetam a categoria no mês de registro, preservando a origem. A projeção de caixa mostra faturas, cobertura e componentes ainda incertos. O cálculo usa saldos líquidos válidos do dia, receitas futuras explícitas e vencimentos cobertos. Quando a cobertura ou a renda confirmada é insuficiente, o valor derivado aparece indisponível.
+- Build otimizado e jornada Chromium em **360 px** passaram com axe, teclado, revisão da previsão cadastrada e ocultação de valores. A revisão independente somente leitura aprovou a história após as correções de composição e estornos. A lista completa de indicadores de FIN-53, a pontualidade de FIN-56 e o checklist de fechamento de CT-48 seguem nas US-10-03/04. A composição de principal de empréstimo será exercitada também com o fluxo contratual da Sprint 09.
+
+## US-07-03 — calendário, avisos e informe de pagamento
+
+- RED do contrato SQL e dos fluxos de interface, seguido dos REDs de competência original fechada, estado provisório, ciclo de revisão e contagem mensal de dias. GREEN de **69 asserções pgTAP** em 243 e **20 testes** das ações e do histórico. As contagens da grade incluem dias além da primeira página e repetem o filtro de situação da lista.
+- Pagamento informado altera apenas a evidência versionada. A prova verificou zero mudança em pagamentos, alocações e acerto, versão conflitante, replay, competência fechada e isolamento por família. Um saldo parcial permanece visível e o relato separado até associação explícita na Sprint 08. Quitação confirmada retira a pendência da agenda e conserva o histórico.
+- Build otimizado e uma jornada Chromium em **360 px** passaram com axe e teclado. Lista e calendário apresentaram o mesmo vencimento e valor. O fluxo de informe manteve a ocorrência em aberto, mostrou a situação de sincronização e ocultou os valores conforme a preferência de privacidade. Parecer independente **APPROVED** após a correção da contagem mensal.
+
+## US-07-02 — geração e revisão da agenda
+
+- Os REDs de SQL detectaram os contratos ausentes. Os testes focados registraram a perda de previsão em cobrança antecipada, a omissão de parcelas históricas finitas, a ausência de continuação no cron, a divergência de vencimento entre ocorrência e obrigação, o destino fechado e a aprovação de uma base de renda desatualizada apesar dos centavos iguais.
+- GREEN final de **87 asserções pgTAP em 241/242**. Inclui âncora de dia 31, ano bissexto, intervalo anual, fim por quantidade ou competência, geração repetida, recuperação histórica em lotes, vencida em aberto, pagamento confirmado e revertido, vigência posterior, rateio exato e comparação de snapshots. As restrições diferidas passaram após a revisão do vencimento.
+- O cron percorre lotes pendentes com orçamento limitado e mantém a sincronização que já foi agendada. Os dez testes de integração das rotas passaram após o RED da chamada única. Os testes de ações, histórico, privacidade, estado e retorno de foco passaram. O axe identificou dois landmarks com nome idêntico na regressão de 07-01. A paginação passou a usar o nome da coleção, com RED e GREEN na suíte de componentes.
+- Build otimizado e **duas jornadas Chromium em 360 px** passaram com axe, teclado, foco, ocultação de valores e leitura contra o banco. Parecer independente **APPROVED** após correções. O gate integrado da Sprint 07 será repetido depois das próximas histórias.
+- Para CT-48, o último peso confirmado aparece como projeção identificada, e a ocorrência projetada fica sem obrigação pagável até revisão. O checklist de fechamento completo previsto no CT-48 pertence à US-10-03.
+
+## US-07-01 — cadastro e cobrança pontual
+
+- RED do contrato TS constatou o módulo e as ações ausentes. A extensão de vigência final, campos contratuais, valores absolutos e titularidade foi testada antes de implementar. GREEN de 20 testes de schema e ações e 16 testes do histórico. O banco teve RED de cinco contratos ausentes, nove provas dos campos adicionais e seis provas de titularidade. GREEN de 66 provas pgTAP específicas.
+- Os testes de interface registraram RED de wizard/cobrança ausentes, término por competência, titularidade independente, campos habilitados antes da hidratação e rótulo de estimativa em recorrência anual. GREEN de sete testes. A jornada Chromium em 360 px validou foco, titularidade e rateio independentes, persistência da cobrança sem alterar a estimativa, privacidade, auditoria e axe.
+- `pnpm verify` exit 0 na árvore `a714e72b6422f502151c5603d84b621a32f7c17d`. Passaram 11 bootstrap, 702 Vitest, 1.967 pgTAP em 65 arquivos, build, três verificações de artefatos, 58 jornadas Chromium e auditorias. Cobertura de 98,18% das linhas e 93,71% dos branches. Log em `%TEMP%/smart-finance-us0701-verify.log`. A revisão independente somente leitura retornou `APPROVED` após as correções de titularidade e estimativa por ocorrência.
+- A migração 026 foi aplicada transacionalmente à stack local sintética. A tentativa de `migration up --local` encontrou histórico até 021 com objetos de 022–025 já presentes. O histórico anterior e os dados foram preservados. A revisão do valor regular com vigência posterior e a prova CT-48 seguem com a geração e a projeção da Sprint 07.
+
 ## Sprint 06 — validação integrada local
 
 `pnpm verify` **2f6a31 exit 0** sobre a árvore de código `bd9f1489ed0185035750ee5aedebcecb57463593`. Passaram lint, Prettier, TypeScript, **11 bootstrap, 672 Vitest em 112 arquivos**, cobertura de 98,16% das linhas e 93,63% dos branches, **1.901 asserções pgTAP em 64 arquivos**, build otimizado, três verificações de artefatos e **57 jornadas Chromium**. A fatura de 51 itens passou em 2,1 s no gate completo, com a configuração original. Dados sintéticos e Pluggy em mock.

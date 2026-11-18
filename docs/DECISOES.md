@@ -1,6 +1,14 @@
 # Decisões de implementação
 
-## Sprint 06 — escopo da execução vigente
+## Sprint 07 — recorrências, calendário e orçamento
+
+- **US-07-01.** O cadastro usa o compromisso existente e guarda parâmetros recorrentes em `private.recurrences`. O valor regular começa em uma versão imutável. A cobrança variável é registrada para uma competência e auditada, com estimativa em campo separado. Titularidade, política de rateio e responsável operacional são registrados separadamente. Quem desembolsou será identificado no pagamento. Valores fixos divididos em centavos precisam somar o valor regular. Para estimativas variáveis, o rateio configurável usa percentuais.
+- **US-07-02.** O calendário deriva competência e vencimento da mesma sequência e das âncoras originais. A geração em horizonte deslizante preserva a previsão original. Uma cobrança sem valor ou sem base de rateio continua visível com a pendência correspondente. Quando há base, a ocorrência aponta para a obrigação canônica, com o componente e as responsabilidades existentes. A geração futura usa os pesos confirmados por competência e identifica projeções usadas na ausência deles.
+- **US-07-02.** Revisões passam por prévia e confirmação sob o lock da família, com versão, chave de repetição e motivo. Apenas ocorrências elegíveis mudam. O valor ou vencimento original segue visível no histórico. O saldo e o estado usam alocações efetivas, de modo que a data final do calendário indica o término da geração.
+- **US-07-03.** Lista, calendário e avisos derivam da mesma ocorrência vigente. O informe de pagamento guarda evidência versionada e mantém a obrigação em aberto até vínculo explícito com alocação confirmada. Avisos são internos e a revisão contratual segue o ciclo original.
+- **US-07-04.** Limite de categoria e receita prevista são decisões manuais por competência. O consumo exclui principal financiado e saldo carregado. Faturas cobrem seus próprios vencimentos, com o restante exibido quando a composição é incompleta. A simulação líquida considera somente saldos bancários válidos do dia e vencimentos com cobertura. Estorno confirmado afeta a competência do ajuste pela categoria original.
+
+## Sprint 06 — escopo histórico
 
 - O proprietário limitou o pedido à Sprint 06. Executar suas quatro histórias com TDD, Ponytail full, revisão independente, PR, CI, merge e CI pós-merge. A Sprint 07 aguarda outro pedido. Preservar os limites específicos de GS/G1/G2, credenciais, consentimento e produção.
 - Brainstorming e Writing Plans reutilizam o PRD e seus IDs como especificação e plano, conforme K17. Reutilizar módulos atuais e adicionar o modelo da história em execução. Registrar aqui os contratos de interfaces e testes por história.

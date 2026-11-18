@@ -153,3 +153,31 @@ it('US-06-02: histórico de parcelas encontra o registro da contratação', asyn
   expect(auditHref(query, 1)).toContain('ocultar=1&tipo=card_purchase.create');
   expect(auditLabel(query.action)).toBe('Parcelamento registrado');
 });
+
+it('US-07-01: histórico identifica cadastro e cobrança pontual', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditQuery({ tipo: 'recurrence.create' }).action).toBe('recurrence.create');
+  expect(auditQuery({ tipo: 'recurrence.charge' }).action).toBe('recurrence.charge');
+  expect(auditLabel('recurrence.charge')).toBe('Cobrança recorrente registrada');
+});
+
+it('US-07-02: histórico permite filtrar revisões de vencimento, rateio e valor', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'recurrence.revise' }).action)).toBe('Recorrência revisada');
+});
+
+it('US-07-03: histórico identifica pagamento informado antes da conciliação', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'recurrence.payment_report' });
+  expect(auditLabel(query.action)).toBe('Pagamento informado para conciliação');
+});
+
+it('US-07-04: histórico distingue limite mensal de receita prevista', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'monthly_plan.limit' }).action)).toBe(
+    'Limite mensal registrado',
+  );
+  expect(auditLabel(auditQuery({ tipo: 'monthly_plan.expected_income' }).action)).toBe(
+    'Receita prevista registrada',
+  );
+});

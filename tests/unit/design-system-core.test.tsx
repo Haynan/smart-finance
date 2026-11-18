@@ -44,9 +44,7 @@ it('consulta sem seleção não apresenta checkboxes, contagens de seleção ou 
   expect(screen.getByRole('table', { name: 'Consulta' })).toBeInTheDocument();
   expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   expect(screen.queryByText(/selecionados nesta página/)).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole('navigation', { name: 'Paginação dos registros' }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole('navigation', { name: /Paginação/ })).not.toBeInTheDocument();
 });
 
 it('seleção controlada usa rótulos humanos e seleciona apenas registros elegíveis desta página', () => {
@@ -148,5 +146,7 @@ it('histórico somente leitura não oferece seleção e conserva reversões, fil
     'href',
     '/app/configuracoes/historico/audit-1?voltar=%2Fapp%2Fconfiguracoes%3Ftipo%3Dtodos',
   );
-  expect(screen.getByRole('navigation', { name: 'Paginação dos registros' })).toBeInTheDocument();
+  expect(
+    screen.getByRole('navigation', { name: 'Paginação · Alterações registradas' }),
+  ).toBeInTheDocument();
 });
