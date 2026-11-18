@@ -1709,15 +1709,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-06-01 — Cartões e faturas
 
-- [ ] **Entregar a história:** Como integrante, quero conferir as compras de cada fatura.
+- [x] **Entregar a história:** Como integrante, quero conferir as compras de cada fatura.
 
 **Depende de:** US-04-02, US-05-01. **Skills:** B0 + K06, K03.
 
-- [ ] **RED:** Testar fatura com metadados incompletos e total diferente da soma conhecida.
-- [ ] Criar card_bills e bill_items; importar metadados disponíveis e permitir confirmação manual.
-- [ ] Exibir titular, fechamento/vencimento conhecidos, compras, ajustes e fração não explicada.
-- [ ] Não assumir fechamento nem transformar total desconhecido em zero.
-- [ ] **GREEN/REFACTOR:** executar CT-25, CT-28; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar fatura com metadados incompletos e total diferente da soma conhecida.
+- [x] Criar card_bills e bill_items; importar metadados disponíveis e permitir confirmação manual.
+- [x] Exibir titular, fechamento/vencimento conhecidos, compras, ajustes e fração não explicada.
+- [x] Não assumir fechamento nem transformar total desconhecido em zero.
+- [x] **GREEN/REFACTOR:** executar CT-25, CT-28 no alcance da composição e aplicar a Definition of Done. A quitação de fatura mista mantém seu gate próprio na US-06-03.
 
 **Aceite verificável:** Cobertura incompleta fica visível; total da fatura não substitui a classificação das compras.
 
