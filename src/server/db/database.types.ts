@@ -208,7 +208,7 @@ isOneToOne: false
                   ]
                 },"calendar_occurrences_read": {
                   Row: {
-                    "account_id": string | null,"amount_effective_period": string | null,"amount_revision": number | null,"approval": Json | null,"calendar_payment_status": string | null,"category_id": string,"charge_cents": string | null,"created_at": string,"description": string,"due_date": string,"estimated_cents": string | null,"expected_cents": string | null,"expense_owner_id": string | null,"household_id": string,"id": string,"kind": string,"obligation_id": string | null,"operational_payer_id": string,"original_amount_cents": string | null,"original_due_date": string,"overdue": boolean | null,"paid_cents": string | null,"payment_status": string | null,"period": string,"recurrence_id": string,"regular_cents": string | null,"reported_cents": string | null,"reported_paid_on": string | null,"reported_payment_id": string | null,"reported_payment_version": number | null,"reported_version": number | null,"responsibility": NonNullable<Json>,"responsibility_status": string | null,"sequence": number,"updated_at": string,"version": number
+                    "account_id": string | null,"adjusted_due_cents": string | null,"adjustment_cents": string | null,"amount_effective_period": string | null,"amount_revision": number | null,"approval": Json | null,"avoidable_cents": string | null,"calendar_payment_status": string | null,"category_id": string,"charge_cents": string | null,"created_at": string,"description": string,"discount_cents": string | null,"due_date": string,"estimated_cents": string | null,"expected_cents": string | null,"expense_owner_id": string | null,"explanation_status": string | null,"explanation_version": number | null,"household_id": string,"id": string,"kind": string,"obligation_id": string | null,"operational_payer_id": string,"original_amount_cents": string | null,"original_due_date": string,"overdue": boolean | null,"paid_cents": string | null,"payment_status": string | null,"period": string,"recurrence_id": string,"regular_cents": string | null,"remaining_cents": string | null,"reported_cents": string | null,"reported_paid_on": string | null,"reported_payment_id": string | null,"reported_payment_version": number | null,"reported_version": number | null,"responsibility": NonNullable<Json>,"responsibility_status": string | null,"sequence": number,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -650,7 +650,7 @@ isOneToOne: false
                   ]
                 },"recurrence_occurrences_read": {
                   Row: {
-                    "account_id": string | null,"amount_effective_period": string | null,"amount_revision": number | null,"approval": Json | null,"category_id": string,"charge_cents": string | null,"created_at": string,"description": string,"due_date": string,"estimated_cents": string | null,"expected_cents": string | null,"expense_owner_id": string | null,"household_id": string,"id": string,"kind": string,"obligation_id": string | null,"operational_payer_id": string,"original_amount_cents": string | null,"original_due_date": string,"overdue": boolean | null,"paid_cents": string | null,"payment_status": string | null,"period": string,"recurrence_id": string,"regular_cents": string | null,"responsibility": NonNullable<Json>,"responsibility_status": string | null,"sequence": number,"updated_at": string,"version": number
+                    "account_id": string | null,"adjusted_due_cents": string | null,"adjustment_cents": string | null,"amount_effective_period": string | null,"amount_revision": number | null,"approval": Json | null,"avoidable_cents": string | null,"category_id": string,"charge_cents": string | null,"created_at": string,"description": string,"discount_cents": string | null,"due_date": string,"estimated_cents": string | null,"expected_cents": string | null,"expense_owner_id": string | null,"explanation_status": string | null,"explanation_version": number | null,"household_id": string,"id": string,"kind": string,"obligation_id": string | null,"operational_payer_id": string,"original_amount_cents": string | null,"original_due_date": string,"overdue": boolean | null,"paid_cents": string | null,"payment_status": string | null,"period": string,"recurrence_id": string,"regular_cents": string | null,"remaining_cents": string | null,"responsibility": NonNullable<Json>,"responsibility_status": string | null,"sequence": number,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -896,6 +896,9 @@ isOneToOne: false
 "pause_bank_connection":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"preview_bank_difference":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_bank_reconciliation":
 { Args: { "p_payload": Json }; Returns: Json
                            },
@@ -962,6 +965,9 @@ isOneToOne: false
 "propose_opening_balance":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"read_bank_difference":
+{ Args: { "p_obligation_id": string,"p_payment_id": string }; Returns: Json
+                           },
 "read_cached_connection_refresh":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_resume": boolean,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
@@ -979,6 +985,9 @@ isOneToOne: false
                            },
 "reconnect_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
+"record_bank_difference":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "record_bank_reconciliation":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json

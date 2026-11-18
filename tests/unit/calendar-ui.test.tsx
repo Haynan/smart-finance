@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import {
+  CalendarAmount,
   CalendarPaymentStatus,
   CalendarResults,
 } from '@/app/app/compromissos/calendario/calendar-results';
@@ -140,4 +141,23 @@ it('US-08-02: obrigação quitada conserva separadamente a situação do informe
   );
   expect(screen.getByText('Informe conciliado')).toBeVisible();
   expect(screen.queryByText('Informe aguardando conciliação')).toBeNull();
+});
+
+it('US-08-03: calendário mostra regular previsto e devido ajustado em linhas distintas', () => {
+  render(
+    <dl>
+      <CalendarAmount
+        row={{
+          ...row,
+          expected_cents: '262500',
+          estimated_cents: null,
+          adjusted_due_cents: '268000',
+        }}
+      />
+    </dl>,
+  );
+  expect(screen.getByText('Valor previsto')).toBeVisible();
+  expect(screen.getByText(/2\.625,00/)).toBeVisible();
+  expect(screen.getByText('Devido ajustado')).toBeVisible();
+  expect(screen.getByText(/2\.680,00/)).toBeVisible();
 });

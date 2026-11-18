@@ -1,5 +1,13 @@
 # Evidências de validação
 
+## US-08-03 — diferenças, descontos e reajustes
+
+- RED de visão, prévia, gravação e campos SQL ausentes, e dos contratos TypeScript antes da implementação. Os REDs seguintes reproduziram a quebra do detalhe com o rateio igual ao regular, a confirmação de uma diferença ainda sem destino e a divergência de saldo líquido de estorno. O codec conserva como desconhecida a previsão inicial ausente e aceita o devido líquido zero.
+- GREEN inicial de **282 asserções pgTAP** em oito arquivos. Após as correções, 243/251/252 passaram em **123 asserções**, com 54 nas duas suítes da história. E02 e E03 exercitam o valor original, a vigência regular, parcelas futuras, duas partilhas do encargo, R$ 5 de desconto, R$ 180 sem pagamento localizado, reserva por integrante, fechamento e replay. Em 410/400, a nota sem efeito mantém os 10 a esclarecer. A cobertura mista usa o estorno já reconhecido para calcular o devido, e a alteração de componentes sobre o estorno fica bloqueada nesse fluxo.
+- `pnpm build` exit 0 e **44 Vitest** em cinco arquivos do domínio, interface, calendário, acerto e auditoria. Prévia exibe os efeitos atual e futuro, exige escolha explícita do excedente e da evitabilidade, mantém motivo e valores após conflito e retorna foco.
+- **Cinco jornadas Chromium** passaram. Em E02, a previsão original de 2.500 foi preservada, o regular atual e futuro ficaram em 2.625, e o devido/pago atual foi 2.680. A multa evitável de 55 pertence só à ocorrência. O rateio da multa integral em A resultou em 1.892,50 e 787,50. A confirmação passou a 360 px, com teclado, axe e ocultação. Em E03, o detalhe da obrigação mostrou total 115 e cotas de 57,50 depois do desconto de 5, com valor previsto 120 e saldo zero no calendário. Também passaram as regressões de agrupamento, concorrência e informe. Logs em `%TEMP%/smart-finance-us0803-build-final.log` e `%TEMP%/smart-finance-us0803-e2e-final.log`.
+- Revisão independente somente leitura **APPROVED** depois das correções. A migração 035 foi aplicada transacionalmente à stack local sintética.
+
 ## US-08-02 — conciliação integral, parcial e agrupada
 
 - RED das RPCs ausentes, do contrato monetário, da baixa sem distinção do informe e do detalhe que misturava excedente e crédito. Reduções posteriores reproduziram dupla contagem de saídas classificadas no orçamento, omissão da sobra na busca, vínculo já associado que reaparecia como pendente e tentativa de ultrapassar 100 destinos por geração.

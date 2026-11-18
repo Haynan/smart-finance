@@ -37,6 +37,7 @@ export const auditActions: Readonly<Record<string, string>> = {
   'payment.reverse': 'Pagamento revertido',
   'reconciliation.evidence_approve': 'Evidência de conciliação aprovada',
   'reconciliation.record': 'Conciliação bancária registrada',
+  'reconciliation.explain': 'Explicação de conciliação registrada',
   'opening.propose': 'Saldo inicial proposto',
   'opening.accept': 'Saldo inicial aceito',
   'opening.reverse': 'Saldo inicial revertido',

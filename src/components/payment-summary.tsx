@@ -1,5 +1,6 @@
 import type { PaymentBreakdown, PaymentStatus } from '@/domain/money/payments';
 import { MoneyValue } from './financial-fields';
+import { PrivateLink } from './private-link';
 import { formatCivil } from '@/domain/dates/civil';
 
 export const paymentStatusLabels = {
@@ -13,12 +14,14 @@ export function PaymentSummary({
   status,
   preview = false,
   cardPending,
+  bankDifference,
 }: {
   value: PaymentBreakdown;
   names: [string, string];
   status: PaymentStatus;
   preview?: boolean;
   cardPending?: [string, string];
+  bankDifference?: { paymentId: string; query: string };
 }) {
   const pending = cardPending ?? value.pendingContributions;
   return (
@@ -121,6 +124,15 @@ export function PaymentSummary({
                 </div>
               ))}
             </dl>
+            {bankDifference && (
+              <PrivateLink
+                className="action-link"
+                aria-label={`Explicar diferença em ${item.description}`}
+                href={`/app/conciliacao/${item.obligationId}/diferenca/${bankDifference.paymentId}?${bankDifference.query}`}
+              >
+                Explicar diferença
+              </PrivateLink>
+            )}
           </li>
         ))}
       </ul>

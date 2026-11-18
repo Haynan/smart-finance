@@ -53,7 +53,7 @@ export default async function Calendar({
   const rows = client
     .from('calendar_occurrences_read')
     .select(
-      'id,description,due_date,expected_cents,estimated_cents,calendar_payment_status,reported_version,reported_payment_id',
+      'id,description,due_date,expected_cents,estimated_cents,adjusted_due_cents,calendar_payment_status,reported_version,reported_payment_id',
       {
         count: 'exact',
       },

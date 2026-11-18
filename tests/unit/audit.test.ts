@@ -194,3 +194,10 @@ it('US-08-02: registra a confirmação da conciliação separada da evidência',
     'Conciliação bancária registrada',
   );
 });
+
+it('US-08-03: histórico localiza revisão da diferença separadamente da baixa', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'reconciliation.explain', ocultar: '1' });
+  expect(auditLabel(query.action)).toBe('Explicação de conciliação registrada');
+  expect(query.shell).toBe('ocultar=1');
+});

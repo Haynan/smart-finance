@@ -171,6 +171,11 @@ export default async function PaymentDetail({
             status={status.data}
             names={names}
             cardPending={card?.pendingContributions}
+            bankDifference={
+              bankReconciliation && status.data === 'CONFIRMED'
+                ? { paymentId, query: shell }
+                : undefined
+            }
           />
           {card && (
             <>

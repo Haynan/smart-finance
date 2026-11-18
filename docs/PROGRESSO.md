@@ -5,7 +5,7 @@
 | Sprint                                    | Estado                         | Próximo gate                                                    |
 | ----------------------------------------- | ------------------------------ | --------------------------------------------------------------- |
 | 07 — recorrências, calendário e orçamento | Integrada na main.             | Árvore integrada conferida em 0bafb95.                          |
-| 08 — conciliação, diferenças e evidências | US-08-01 e US-08-02 validadas. | US-08-03, explicação de diferenças e reajuste.                  |
+| 08 — conciliação, diferenças e evidências | US-08-01 a US-08-03 validadas. | US-08-04, comprovantes privados.                                |
 | 09 — empréstimos e cartões de terceiros   | Pendente.                      | Sprint 08 validada.                                             |
 | 10 — acertos, fechamento e relatórios     | Pendente.                      | Bases financeiras das Sprints 07–09 validadas.                  |
 | 11 — operação, backup e endurecimento     | Pendente.                      | Esquema financeiro e relatórios validados.                      |

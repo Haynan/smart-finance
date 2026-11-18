@@ -11,6 +11,7 @@ export type CalendarRow = {
   description: string;
   due_date: string;
   expected_cents: string | null;
+  adjusted_due_cents?: string | null;
   estimated_cents: string | null;
   calendar_payment_status: string | null;
   reported_version?: number | null;
@@ -38,12 +39,22 @@ export function CalendarPaymentStatus({ row }: { row: CalendarRow }) {
 
 export function CalendarAmount({ row }: { row: CalendarRow }) {
   return (
-    <div>
-      <dt>{row.expected_cents !== null ? 'Valor previsto' : 'Estimativa por ocorrência'}</dt>
-      <dd>
-        <MoneyValue cents={row.expected_cents ?? row.estimated_cents} />
-      </dd>
-    </div>
+    <>
+      <div>
+        <dt>{row.expected_cents !== null ? 'Valor previsto' : 'Estimativa por ocorrência'}</dt>
+        <dd>
+          <MoneyValue cents={row.expected_cents ?? row.estimated_cents} />
+        </dd>
+      </div>
+      {row.adjusted_due_cents && row.adjusted_due_cents !== row.expected_cents && (
+        <div>
+          <dt>Devido ajustado</dt>
+          <dd>
+            <MoneyValue cents={row.adjusted_due_cents} />
+          </dd>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -1871,15 +1871,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-08-03 — Explicação de diferença e reajuste
 
-- [ ] **Entregar a história:** Como casal, queremos separar aumento contratual de custo evitável.
+- [x] **Entregar a história:** Como casal, queremos separar aumento contratual de custo evitável.
 
 **Depende de:** US-08-02, US-07-01. **Skills:** B0 + K06, K03, K07.
 
-- [ ] **RED:** Implementar E02/E03 como testes RED, incluindo motivo incompleto.
-- [ ] Criar componentes de juros, multa, desconto, reajuste, outro e a esclarecer; exigir fechamento da diferença.
-- [ ] Permitir rateio de encargo diferente do principal sem culpa automática.
-- [ ] Quando for reajuste, confirmar vigência e prévia de parcelas futuras; preservar base original.
-- [ ] **GREEN/REFACTOR:** executar CT-10, CT-11, CT-12, CT-23, CT-24, CT-47; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Implementar E02/E03 como testes RED, incluindo motivo incompleto.
+- [x] Criar componentes de juros, multa, desconto, reajuste, outro e a esclarecer; exigir fechamento da diferença.
+- [x] Permitir rateio de encargo diferente do principal sem culpa automática.
+- [x] Quando for reajuste, confirmar vigência e prévia de parcelas futuras; preservar base original.
+- [x] **GREEN/REFACTOR:** executar CT-10, CT-11, CT-12, CT-23, CT-24, CT-47; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** 2.680 pago não vira valor regular de 2.680; custo evitável inclui 55 somente após confirmação.
 

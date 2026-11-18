@@ -3,6 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { z } from 'zod';
 import { formatCivil } from '../../src/domain/dates/civil';
 import {
+  bankDifferencePreviewSchema,
+  bankDifferenceSchema,
+  type BankDifferencePayload,
+} from '../../src/domain/bank-difference';
+import {
   bankReconciliationPreviewSchema,
   type BankReconciliationPayload,
 } from '../../src/domain/bank-reconciliation';
@@ -24,9 +29,8 @@ function civilBefore(days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-async function bankFixture(client: Client) {
+async function bankFixture(client: Client, due = civilBefore(90)) {
   const suffix = crypto.randomUUID().slice(0, 8);
-  const due = civilBefore(90);
   const period = due.slice(0, 7);
   const member = await client.from('my_membership').select('member_id').single();
   const actorId = z.uuid().parse(member.data?.member_id);
@@ -51,28 +55,32 @@ async function bankFixture(client: Client) {
   ]);
   const accountId = idOf(bank.data);
   const categoryId = idOf(category.data);
-  async function target(label: string, amount: string) {
+  async function target(label: string, amount: string, adjustable = false) {
     const description = label + ' ' + suffix;
     const saved = await client.rpc('create_recurrence', {
       p_payload: {
         description,
-        kind: 'FIXED',
+        kind: adjustable ? 'ADJUSTABLE' : 'FIXED',
         categoryId,
         accountId,
         operationalPayerId: actorId,
         firstPeriod: period + '-01',
         firstDueDate: due,
         intervalMonths: 1,
-        occurrenceCount: 1,
+        occurrenceCount: adjustable ? 3 : 1,
         regularCents: amount,
-        responsibility: { mode: 'HALF' },
+        responsibility: adjustable
+          ? { mode: 'CUSTOM_PERCENT', points: ['7000', '3000'] }
+          : { mode: 'HALF' },
       },
       p_key: crypto.randomUUID(),
     });
+    const recurrenceId = idOf(saved.data);
     const occurrence = await client
       .from('calendar_occurrences_read')
       .select('id,obligation_id,version')
-      .eq('recurrence_id', idOf(saved.data))
+      .eq('recurrence_id', recurrenceId)
+      .eq('period', period + '-01')
       .single();
     expect(occurrence.error).toBeNull();
     const obligationId = z.uuid().parse(occurrence.data?.obligation_id);
@@ -84,6 +92,7 @@ async function bankFixture(client: Client) {
     expect(obligation.error).toBeNull();
     return {
       description,
+      recurrenceId,
       obligationId,
       obligationVersion: z.number().int().positive().parse(obligation.data?.version),
       occurrenceId: z.uuid().parse(occurrence.data?.id),
@@ -120,6 +129,54 @@ async function importSyntheticDebits(
   await expect(
     page.getByRole('heading', { name: 'Resumo da importação', exact: true }),
   ).toBeVisible();
+}
+
+async function recordSyntheticBankPayment(
+  client: Client,
+  accountId: string,
+  target: Pick<
+    BankReconciliationPayload['allocations'][number],
+    'obligationId' | 'obligationVersion'
+  >,
+  amount: string,
+  applied: string,
+) {
+  const source = await client
+    .from('review_transactions_read')
+    .select('id,version')
+    .eq('account_id', accountId)
+    .single();
+  expect(source.error).toBeNull();
+  const payload: BankReconciliationPayload = {
+    transactionId: z.uuid().parse(source.data?.id),
+    transactionVersion: z.number().int().positive().parse(source.data?.version),
+    contributions: [amount, '0'],
+    allocations: [
+      {
+        obligationId: target.obligationId,
+        obligationVersion: target.obligationVersion,
+        cents: applied,
+        reportVersion: null,
+      },
+    ],
+  };
+  const result = parseResult(
+    (await client.rpc('preview_bank_reconciliation', { p_payload: payload })).data,
+    bankReconciliationPreviewSchema,
+  );
+  if (!result.ok) throw new Error('Prévia bancária sintética indisponível.');
+  const id = idOf(
+    (
+      await client.rpc('record_bank_reconciliation', {
+        p_payload: payload,
+        p_preview: result.data,
+        p_version: result.data.paymentVersion,
+        p_key: crypto.randomUUID(),
+        p_reason: 'Registrar alocação bancária sintética',
+      })
+    ).data,
+  );
+  return { id, preview: result.data };
 }
 
 test('US-08-02 @a11y: agrupa duas obrigações, associa o informe escolhido e conserva o excedente', async ({
@@ -351,5 +408,197 @@ test('US-08-02 / CT-37,54: o último centavo e a mesma saída passam uma vez sob
     await other.close();
     await clearFixtureMfa('A');
     await clearFixtureMfa('B');
+  }
+});
+
+test('US-08-03 @a11y: reajuste de E02 preserva a previsão e o encargo de uma ocorrência', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  try {
+    const fx = await bankFixture(client, civilBefore(1));
+    const target = await fx.target('Contrato reajustável sintético', '250000', true);
+    const description = 'Desembolso sintético E02 ' + fx.suffix;
+    await page.setViewportSize({ width: 360, height: 800 });
+    await importSyntheticDebits(page, fx.accountId, [
+      { date: fx.due, description, amount: '2680,00' },
+    ]);
+    const { id: paymentId, preview: opening } = await recordSyntheticBankPayment(
+      client,
+      fx.accountId,
+      target,
+      '268000',
+      '250000',
+    );
+    expect(opening.pendingCents).toBe('18000');
+
+    await page.goto('/app/acerto/pagamentos/' + paymentId + '?periodo=' + fx.period);
+    const explanation = page.getByRole('link', {
+      name: 'Explicar diferença em ' + target.description,
+    });
+    await explanation.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Explicar diferença', exact: true }).click();
+    await expect(page.getByLabel('Tratamento da diferença')).toBeFocused();
+    await page.getByLabel('Novo valor regular').fill('2625,00');
+    await page.getByLabel('Aplicar reajuste às próximas ocorrências').check();
+
+    await page.getByRole('button', { name: 'Adicionar ajuste', exact: true }).click();
+    await page.getByLabel('Tipo de ajuste', { exact: true }).selectOption('LATE_FEE');
+    await page.getByLabel('Valor do ajuste', { exact: true }).fill('55,00');
+    await page.getByLabel('Rateio do ajuste', { exact: true }).selectOption('PERSONAL_A');
+    const avoidable = page.getByLabel('Considerar custo evitável', { exact: true });
+    await expect(avoidable).not.toBeChecked();
+    await avoidable.check();
+    await page
+      .getByLabel('Justificativa do ajuste', { exact: true })
+      .fill('Multa conferida no teste E02');
+    await page.getByLabel('Valor do excedente a aplicar').fill('180,00');
+    await page.getByLabel('Solicitar baixa integral').check();
+    await page
+      .getByLabel('Justificativa', { exact: true })
+      .fill('Confirmar explicação sintética E02');
+    await page.getByRole('button', { name: 'Prévia da diferença', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Confirmar explicação da diferença' });
+    await expect(
+      dialog.getByRole('heading', { name: 'Confirmar explicação da diferença' }),
+    ).toBeFocused();
+    await expect(dialog).toContainText(/R\$\s*2\.625,00/);
+    await expect(dialog).toContainText(/R\$\s*55,00/);
+    await expect(dialog).toContainText(/R\$\s*1\.892,50/);
+    await expect(dialog).toContainText(/R\$\s*787,50/);
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+        .violations,
+    ).toEqual([]);
+    await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Explicação registrada.', { exact: true })).toBeVisible();
+    await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBe(360);
+
+    const actual = parseResult(
+      (
+        await client.rpc('read_bank_difference', {
+          p_payment_id: paymentId,
+          p_obligation_id: target.obligationId,
+        })
+      ).data,
+      bankDifferenceSchema,
+    );
+    if (!actual.ok) throw new Error('Explicação sintética E02 indisponível.');
+    expect(actual.data).toMatchObject({
+      originalCents: '250000',
+      regularCents: '262500',
+      adjustedDueCents: '268000',
+      confirmedCents: '268000',
+      remainingCents: '0',
+      avoidableCents: '5500',
+      unexplainedCents: '0',
+      status: 'COMPLETE',
+      paymentId,
+    });
+    const next = await client
+      .from('calendar_occurrences_read')
+      .select('expected_cents,adjusted_due_cents')
+      .eq('recurrence_id', target.recurrenceId)
+      .gt('period', fx.period + '-01')
+      .order('period')
+      .limit(1)
+      .single();
+    expect(next.error).toBeNull();
+    expect(next.data).toEqual({ expected_cents: '262500', adjusted_due_cents: '262500' });
+    await page.getByRole('button', { name: 'Ocultar valores', exact: true }).click();
+    await expect(page.getByText(/R\$\s*2\.680,00/)).toHaveCount(0);
+  } finally {
+    await clearFixtureMfa();
+  }
+});
+
+test('US-08-03: desconto E03 preserva detalhe e responsabilidades da obrigação', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  try {
+    const fx = await bankFixture(client, civilBefore(1));
+    const target = await fx.target('Internet sintética E03', '12000');
+    await importSyntheticDebits(page, fx.accountId, [
+      { date: fx.due, description: 'Internet com desconto ' + fx.suffix, amount: '115,00' },
+    ]);
+    const { id: paymentId } = await recordSyntheticBankPayment(
+      client,
+      fx.accountId,
+      target,
+      '11500',
+      '11500',
+    );
+    const current = parseResult(
+      (
+        await client.rpc('read_bank_difference', {
+          p_payment_id: paymentId,
+          p_obligation_id: target.obligationId,
+        })
+      ).data,
+      bankDifferenceSchema,
+    );
+    if (!current.ok) throw new Error('Saldo sintético E03 indisponível.');
+    expect(current.data.remainingCents).toBe('500');
+    const payload: BankDifferencePayload = {
+      paymentId,
+      paymentVersion: current.data.paymentVersion,
+      obligationId: target.obligationId,
+      obligationVersion: current.data.obligationVersion,
+      explanationVersion: current.data.explanationVersion,
+      decision: 'EXPLAIN',
+      regularCents: null,
+      future: null,
+      adjustments: [
+        {
+          kind: 'DISCOUNT',
+          signedCents: '-500',
+          avoidable: false,
+          reason: 'Desconto por acordo comprovado em teste sintético',
+          policy: { mode: 'MATCH_REGULAR' },
+          categoryId: null,
+        },
+      ],
+      applyPendingCents: '0',
+      settle: true,
+    };
+    const planned = parseResult(
+      (await client.rpc('preview_bank_difference', { p_payload: payload })).data,
+      bankDifferencePreviewSchema,
+    );
+    if (!planned.ok) throw new Error('Desconto sintético E03 indisponível.');
+    idOf(
+      (
+        await client.rpc('record_bank_difference', {
+          p_payload: payload,
+          p_preview: planned.data,
+          p_version: payload.explanationVersion,
+          p_key: crypto.randomUUID(),
+          p_reason: 'Confirmar desconto sintético de E03',
+        })
+      ).data,
+    );
+
+    await page.goto('/app/compromissos/' + target.obligationId + '?periodo=' + fx.period);
+    await expect(page.getByText('Total', { exact: true })).toBeVisible();
+    await expect(page.getByText(/R\$\s*115,00/).first()).toBeVisible();
+    await expect(page.getByText(/R\$\s*57,50/).first()).toBeVisible();
+    const calendar = await client
+      .from('calendar_occurrences_read')
+      .select('expected_cents,adjusted_due_cents,remaining_cents,calendar_payment_status')
+      .eq('id', target.occurrenceId)
+      .single();
+    expect(calendar.error).toBeNull();
+    expect(calendar.data).toEqual({
+      expected_cents: '12000',
+      adjusted_due_cents: '11500',
+      remaining_cents: '0',
+      calendar_payment_status: 'SETTLED',
+    });
+  } finally {
+    await clearFixtureMfa();
   }
 });

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';
 import { bankReconciliationPreviewSchema } from '@/domain/bank-reconciliation';
+import { bankDifferencePreviewSchema } from '@/domain/bank-difference';
 import { evidenceKindSchema, evidenceLabels } from '@/domain/payment-match';
 import type { Json } from '@/server/db/database.types';
 import { incomeDataSchema, incomeSchema } from '@/domain/money/income';
@@ -72,6 +73,10 @@ export default async function AuditDetail({
   const reconciled =
     data.action === 'reconciliation.record'
       ? bankReconciliationPreviewSchema.safeParse(changes.after)
+      : null;
+  const difference =
+    data.action === 'reconciliation.explain'
+      ? bankDifferencePreviewSchema.safeParse(changes.after)
       : null;
   const incomeAfter = incomeDataSchema.safeParse(changes.after);
   const incomeBefore = z
@@ -503,6 +508,51 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler o registro de planejamento.</p>
+        )
+      ) : data.action === 'reconciliation.explain' ? (
+        difference?.success ? (
+          <div className="stack">
+            <p>
+              {difference.data.after.status === 'COMPLETE' ? 'Explicação completa' : 'A esclarecer'}
+            </p>
+            <dl className="summary-grid">
+              <div>
+                <dt>Valor previsto originalmente</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.originalCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Valor regular</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.regularCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Devido ajustado</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.adjustedDueCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Saldo restante</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.remainingCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Custo evitável</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.avoidableCents} />
+                </dd>
+              </div>
+            </dl>
+            <Link href={'/app/acerto/pagamentos/' + difference.data.after.paymentId}>
+              Ver pagamento no acerto
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a explicação registrada.</p>
         )
       ) : data.action === 'reconciliation.record' ? (
         reconciled?.success ? (
