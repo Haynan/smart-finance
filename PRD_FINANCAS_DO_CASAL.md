@@ -44,6 +44,8 @@ Este PRD é a fonte de requisitos do produto. Não depende de conversas anterior
 
 **Revisão independente final — pedido adicional de 10/11/2026:** após implementar e validar a reformulação visual, congelar o candidato e executar um subagente somente leitura para conferir todos os itens da Sprint 05 contra este PRD, a documentação, o diff completo, os testes e as evidências. A revisão complementa a do principal; corrigir os achados e repetir a revisão até parecer explícito `APPROVED`, antes da PR/CI/merge. Registrar por item conformidade, prova e limitações reais; gates externos pendentes não recebem aprovação por inferência.
 
+**Retomada em 18/11/2026.** O proprietário solicitou concluir as Sprints 07–12 segundo este PRD. A Sprint 06 está integrada em `dc9f3ce`. A fase atual segue com dados sintéticos e Pluggy em mock. Os gates GS, G1 e G2 mantêm as condições documentadas. As provas de lançamento pessoal permanecem na fase posterior por autorização específica.
+
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
 **DEVE** indica requisito obrigatório. **NÃO DEVE** indica proibição. **POSTERGADO** significa fora da primeira versão, não uma tarefa a implementar silenciosamente.
@@ -1780,9 +1782,9 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 **Depende de:** US-03-03, US-02-02. **Skills:** B0 + K06, K03.
 
 - [ ] **RED:** Testar os três tipos, valor ausente e vigência posterior.
-- [ ] Criar wizard com campos mínimos, pagador operacional, responsabilidade e mês de revisão.
-- [ ] Criar amount_versions e informar índice a confirmar sem bloquear o cadastro.
-- [ ] Permitir cobrança variável de uma única competência, mantendo orçamento estimado separado.
+- [x] Criar wizard com campos mínimos, pagador operacional, responsabilidade e mês de revisão.
+- [x] Criar amount_versions e informar índice a confirmar sem bloquear o cadastro.
+- [x] Permitir cobrança variável de uma única competência, mantendo orçamento estimado separado.
 - [ ] **GREEN/REFACTOR:** executar FIN-26–31; CT-48; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Valor pontual não altera meses seguintes; dado contratual ausente não é inventado.

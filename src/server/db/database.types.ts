@@ -590,6 +590,28 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"recurrence_charges_read": {
+                  Row: {
+                    "cents": string | null,"household_id": string,"period": string,"recurrence_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "cents"?: never,"household_id"?: string | null,"period"?: string | null,"recurrence_id"?: string | null
+                         }
+                        Update: {
+                           "cents"?: never,"household_id"?: string | null,"period"?: string | null,"recurrence_id"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"recurrences_read": {
+                  Row: {
+                    "account_id": string | null,"adjustment_evidence": string | null,"adjustment_index": string | null,"adjustment_interval_months": number | null,"beneficiary": string | null,"category_id": string,"description": string,"end_period": string | null,"estimated_cents": string | null,"expense_owner_id": string | null,"first_due_date": string,"first_period": string,"household_id": string,"id": string,"interval_months": number,"kind": string,"occurrence_count": number | null,"operational_payer_id": string,"regular_cents": string | null,"reminder_days": number | null,"responsibility": NonNullable<Json>,"review_date": string | null,"review_month": number | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"review_transactions_history_read": {
                   Row: {
                     "account_id": string,"account_name": string,"account_type": string,"canonical_id": string | null,"category_id": string | null,"cents": string | null,"civil_date": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"currency": string,"date_semantic": string,"description": string,"direction": string,"economic_type": string,"has_counterparty": boolean | null,"has_obligation": boolean | null,"household_id": string,"id": string,"import_undone_at": string | null,"merge_id": string | null,"merge_version": number | null,"needs_review": boolean | null,"obligation_id": string | null,"obligation_version": number | null,"operational_member_id": string | null,"original_cents": string | null,"original_currency": string | null,"owner_id": string | null,"ownership": string,"payer_id": string | null,"period": string | null,"reported_by": string,"responsibility": string | null,"review_state": string,"reviewed_at": string | null,"reviewed_by": string | null,"source": string,"source_date_raw": string,"source_instant": string | null,"status": string,"updated_at": string,"version": number
@@ -778,6 +800,9 @@ isOneToOne: false
 "create_manual_account":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"create_recurrence":
+{ Args: { "p_key": string,"p_payload": Json }; Returns: Json
+                           },
 "defer_pluggy_calls":
 { Args: { "p_mode": string,"p_retry_after_seconds": number,"p_slot": string }; Returns: Json
                            },
@@ -942,6 +967,9 @@ isOneToOne: false
                            },
 "set_income_period":
 { Args: { "p_cents": string,"p_confirmed"?: boolean,"p_key": string,"p_member": string,"p_period": string,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"set_recurrence_charge":
+{ Args: { "p_cents": string,"p_id": string,"p_key": string,"p_period": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "undo_classification_rule_application":
 { Args: { "p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json

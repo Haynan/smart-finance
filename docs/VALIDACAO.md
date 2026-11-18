@@ -1,5 +1,12 @@
 # Evidências de validação
 
+## US-07-01 — cadastro e cobrança pontual
+
+- RED do contrato TS constatou o módulo e as ações ausentes. A extensão de vigência final, campos contratuais, valores absolutos e titularidade foi testada antes de implementar. GREEN de 20 testes de schema e ações e 16 testes do histórico. O banco teve RED de cinco contratos ausentes, nove provas dos campos adicionais e seis provas de titularidade. GREEN de 66 provas pgTAP específicas.
+- Os testes de interface registraram RED de wizard/cobrança ausentes, término por competência, titularidade independente, campos habilitados antes da hidratação e rótulo de estimativa em recorrência anual. GREEN de sete testes. A jornada Chromium em 360 px validou foco, titularidade e rateio independentes, persistência da cobrança sem alterar a estimativa, privacidade, auditoria e axe.
+- `pnpm verify` exit 0 na árvore `a714e72b6422f502151c5603d84b621a32f7c17d`. Passaram 11 bootstrap, 702 Vitest, 1.967 pgTAP em 65 arquivos, build, três verificações de artefatos, 58 jornadas Chromium e auditorias. Cobertura de 98,18% das linhas e 93,71% dos branches. Log em `%TEMP%/smart-finance-us0701-verify.log`. A revisão independente somente leitura retornou `APPROVED` após as correções de titularidade e estimativa por ocorrência.
+- A migração 026 foi aplicada transacionalmente à stack local sintética. A tentativa de `migration up --local` encontrou histórico até 021 com objetos de 022–025 já presentes. O histórico anterior e os dados foram preservados. A revisão do valor regular com vigência posterior e a prova CT-48 seguem com a geração e a projeção da Sprint 07.
+
 ## Sprint 06 — validação integrada local
 
 `pnpm verify` **2f6a31 exit 0** sobre a árvore de código `bd9f1489ed0185035750ee5aedebcecb57463593`. Passaram lint, Prettier, TypeScript, **11 bootstrap, 672 Vitest em 112 arquivos**, cobertura de 98,16% das linhas e 93,63% dos branches, **1.901 asserções pgTAP em 64 arquivos**, build otimizado, três verificações de artefatos e **57 jornadas Chromium**. A fatura de 51 itens passou em 2,1 s no gate completo, com a configuração original. Dados sintéticos e Pluggy em mock.
