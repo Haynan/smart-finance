@@ -92,8 +92,11 @@ create view private.active_obligations with(security_invoker=true) as select o.*
   where not exists(select from private.card_purchase_retirements a where a.household_id=o.household_id and a.obligation_id=o.id)
     and not exists(select from private.classification_rule_applications a where a.household_id=o.household_id and a.generated_obligation_id=o.id and a.state='UNDONE');
 create or replace view public.obligations_read with(security_invoker=true) as
-  select o.id,o.household_id,o.commitment_id,c.description,o.period,o.due_date,o.total_cents::text as total,o.version,o.snapshot,o.created_at
-  from private.active_obligations o join private.commitments c on c.household_id=o.household_id and c.id=o.commitment_id;
+  select o.id,o.household_id,o.commitment_id,c.description,o.period,o.due_date,o.total_cents::text as total,o.version,o.snapshot,o.created_at,
+    card.account_id as card_purchase_account_id
+  from private.active_obligations o join private.commitments c on c.household_id=o.household_id and c.id=o.commitment_id
+  left join private.card_purchase_occurrences r on r.household_id=o.household_id and r.effective_obligation_id=o.id
+  left join private.commitments card on card.household_id=r.household_id and card.id=r.commitment_id;
 create or replace view public.obligations_history_read with(security_invoker=true) as
   select o.id,o.household_id,o.commitment_id,c.description,o.period,o.due_date,o.total_cents::text as total,o.version,o.snapshot,o.created_at,
     exists(select from private.classification_rule_applications a where a.household_id=o.household_id and a.generated_obligation_id=o.id and a.state='UNDONE') as cancelled,
@@ -576,6 +579,14 @@ revoke all on function public.preview_card_purchase_match(jsonb),public.save_car
 grant execute on function public.preview_card_purchase_match(jsonb),public.save_card_purchase_match(jsonb,jsonb,integer,uuid,text),
   public.preview_release_card_purchase_match(uuid),public.release_card_purchase_match(uuid,jsonb,integer,uuid,text) to authenticated;
 
+create function private.card_purchase_account(p_household uuid,p_obligation uuid) returns uuid
+language sql stable security invoker set search_path='' as $$
+  select c.account_id from private.card_purchase_occurrences r
+  join private.commitments c on c.household_id=r.household_id and c.id=r.commitment_id
+  where r.household_id=p_household and r.effective_obligation_id=p_obligation;
+$$;
+revoke all on function private.card_purchase_account(uuid,uuid) from public,anon,authenticated,service_role;
+
 create function private.guard_retired_card_obligation() returns trigger language plpgsql security definer set search_path='' as $$
 declare ids uuid[];
 begin
@@ -587,6 +598,11 @@ begin
   end if;
   if exists(select from private.card_purchase_retirements a where a.obligation_id=any(ids)) then
     raise exception 'Previsão aposentada: consulte a obrigação efetiva do plano.' using errcode='23514'; end if;
+  if tg_table_name='transaction_obligation_links' and tg_op<>'DELETE' then
+    if private.card_purchase_account(new.household_id,new.obligation_id) <>
+      (select t.account_id from private.bank_transactions t where t.household_id=new.household_id and t.id=new.transaction_id)
+      then raise exception 'A parcela pertence a outro cartão.' using errcode='23514'; end if;
+  end if;
   if tg_op='DELETE' then return old; end if;
   return new;
 end;$$;
@@ -628,6 +644,10 @@ begin
   if exists(select from jsonb_array_elements(approved->'records') item join private.card_purchase_retirements r
     on r.household_id=p_household and r.obligation_id=(item->>'obligationId')::uuid) then
     raise exception 'A previsão foi aposentada. Selecione a obrigação efetiva da parcela.' using errcode='22023'; end if;
+  if exists(select from jsonb_array_elements(approved->'records') item
+    join private.bank_transactions t on t.household_id=p_household and t.id=(item->>'id')::uuid
+    where private.card_purchase_account(p_household,(item->>'obligationId')::uuid)<>t.account_id)
+    then raise exception 'A parcela pertence a outro cartão.' using errcode='22023'; end if;
   return approved;
 end;$$;
 alter function private.approve_manual_entry(uuid,jsonb) rename to approve_manual_entry_before_card_purchases;
@@ -637,6 +657,8 @@ begin
   approved:=private.approve_manual_entry_before_card_purchases(p_household,p_payload);
   if exists(select from private.card_purchase_retirements where household_id=p_household and obligation_id=(approved->>'obligationId')::uuid) then
     raise exception 'A previsão foi aposentada. Selecione a obrigação efetiva da parcela.' using errcode='22023'; end if;
+  if private.card_purchase_account(p_household,(approved->>'obligationId')::uuid)<>(approved->>'accountId')::uuid
+    then raise exception 'A parcela pertence a outro cartão.' using errcode='22023'; end if;
   return approved;
 end;$$;
 alter function private.plan_payment(uuid,jsonb) rename to plan_payment_before_card_purchases;

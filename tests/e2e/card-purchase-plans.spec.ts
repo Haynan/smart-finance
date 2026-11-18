@@ -202,6 +202,12 @@ test('US-06-02 / CT-07: confirma R$ 1.200 em seis competências sem criar outro 
       .single();
     expect(preserved.error).toBeNull();
     expect(preserved.data).toEqual(linked.data);
+    await page.goto(
+      `/app/lancamentos/novo?periodo=2058-12&obrigacao=${preserved.data!.obligation_id}`,
+    );
+    const movementAccount = page.getByRole('combobox', { name: 'Conta do movimento', exact: true });
+    await expect(movementAccount).toHaveValue(account.data.id);
+    await expect(movementAccount.getByRole('option')).toHaveCount(2);
   } finally {
     await clearFixtureMfa();
   }

@@ -18,6 +18,7 @@ import {
 import { formatCivil, formatPeriod, parsePeriod } from '@/domain/dates/civil';
 import { MAX_INSTALLMENTS } from '@/domain/installments';
 import { purchaseFields } from '@/domain/purchase-fields';
+import { isConclusiveWriteFailure } from '@/domain/write-attempt';
 import type { CommandResult } from '@/server/commands/result';
 import type { ManualCatalog } from '@/server/manual-catalog';
 
@@ -362,8 +363,7 @@ export function CardPurchasePlanEditor({
       else if (result.code === 'PROVIDER_UNAVAILABLE') {
         setUncertain(true);
         return unknownResult;
-      } else if (result.code === 'VERSION_CONFLICT' || !uncertain) {
-        // O comando consulta o replay antes de declarar conflito de versão.
+      } else if (!uncertain || isConclusiveWriteFailure(result.code)) {
         setUncertain(false);
         setReview(null);
       }

@@ -25,7 +25,7 @@ export default async function NewManualEntry({
     typeof id === 'string'
       ? await client
           .from('obligations_read')
-          .select('snapshot')
+          .select('snapshot,card_purchase_account_id')
           .eq('household_id', membership.household_id)
           .eq('id', id)
           .maybeSingle()
@@ -33,19 +33,27 @@ export default async function NewManualEntry({
   if (row && !row.error && !row.data) notFound();
   const approved = obligationApprovalSchema.safeParse(row?.data?.snapshot);
   const failed = row && (row.error || !approved.success);
+  const cardId = row?.data?.card_purchase_account_id;
+  const accounts = catalog?.accounts.filter((account) => !cardId || account.id === cardId) ?? [];
   return (
     <section className="section-group stack">
       <PageHeader title="Novo lançamento manual" />
       {!catalog || failed ? (
         <CollectionState state="error" />
-      ) : !catalog.accounts.length ? (
-        <p>Cadastre uma conta manual antes de registrar o movimento.</p>
+      ) : !accounts.length ? (
+        <p>
+          {cardId
+            ? 'O cartão da compra está indisponível.'
+            : 'Cadastre uma conta manual antes de registrar o movimento.'}
+        </p>
       ) : (
         <ManualEditor
-          catalog={catalog}
+          catalog={{ ...catalog, accounts }}
           shell={shell}
           obligation={
-            typeof id === 'string' && approved.success ? { id, approval: approved.data } : null
+            typeof id === 'string' && approved.success
+              ? { id, approval: approved.data, accountId: cardId ?? undefined }
+              : null
           }
         />
       )}

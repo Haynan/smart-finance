@@ -161,6 +161,9 @@ export default async function TransactionDetail({
           .select('id,version,description,total', { count: 'exact' })
           .eq('household_id', membership.household_id)
           .eq('period', purchasesPeriod.data)
+          .or(
+            `card_purchase_account_id.is.null,card_purchase_account_id.eq.${record.data.accountId}`,
+          )
           .order('due_date')
           .order('id')
           .range((purchasePage - 1) * 50, purchasePage * 50 - 1)

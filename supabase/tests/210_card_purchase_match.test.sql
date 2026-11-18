@@ -22,6 +22,28 @@ update match_case set plan_id=(public.create_card_purchase_plan(terms,public.pre
 update match_case c set (occurrence_id,forecast_id)=(select r.id,r.original_obligation_id from public.card_purchase_occurrences_read r
   where r.commitment_id=c.plan_id and r.sequence=1);
 select ok(occurrence_id is not null and forecast_id is not null,'A primeira parcela já tem obrigação antes da importação') from match_case;
+select is((select o.card_purchase_account_id from public.obligations_read o where o.id=c.forecast_id),c.account,
+  'A leitura informa o único cartão disponível para vínculo da obrigação') from match_case c;
+reset role;
+create temp table wrong_origin as
+  select gen_random_uuid() account_id,gen_random_uuid() movement_id,kind
+  from (values ('BANK'),('CREDIT_CARD')) as t(kind);
+grant select on wrong_origin to authenticated;
+insert into private.accounts(id,household_id,name,type,ownership,owner_id)
+  select w.account_id,c.household_id,'Outra conta '||w.account_id,w.kind,'INDIVIDUAL',c.actor from match_case c cross join wrong_origin w;
+insert into private.bank_transactions(id,household_id,account_id,source,source_date_raw,civil_date,original_description,cents,
+  direction,economic_type,status,reported_by,original_cents,original_currency)
+  select w.movement_id,c.household_id,w.account_id,'PLUGGY','2057-03-15','2057-03-15','Movimento de outra conta',20000,'OUT',
+    'UNCLASSIFIED','POSTED',c.actor,20000,'BRL' from match_case c cross join wrong_origin w;
+set local role authenticated;
+select is(public.record_manual_entry(jsonb_build_object('accountId',w.account_id,'date','2057-03-15',
+  'description','Vínculo manual de outra conta','cents','20000','direction','OUT','economicType','EXPENSE',
+  'payerId',case when w.kind='BANK' then c.actor else null end,'operatorId',null,'categoryId',c.category,'obligationId',c.forecast_id),
+  0,gen_random_uuid(),'Vincular diretamente a parcela')->>'code','VALIDATION_ERROR','Movimento manual deve usar o cartão contratado: '||w.kind)
+  from match_case c cross join wrong_origin w;
+select is(public.preview_transaction_classification(jsonb_build_object('economicType','EXPENSE','categoryId',c.category,'operatorId',null,
+  'records',jsonb_build_array(jsonb_build_object('id',w.movement_id,'version',1,'obligationId',c.forecast_id,'obligationVersion',1,'purchase',null))))->>'code',
+  'VALIDATION_ERROR','Classificação não ocupa a parcela com outra conta: '||w.kind) from match_case c cross join wrong_origin w;
 reset role;
 insert into private.bank_connections(id,household_id,owner_id,slot,mode,item_id,connector_id,is_sandbox,provider_status)
   select connection,household_id,actor,'A','mock',item::text,10,true,'UPDATED' from match_case;

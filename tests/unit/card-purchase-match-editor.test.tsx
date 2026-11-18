@@ -338,35 +338,38 @@ it('US-06-02: libera somente a referência após prévia e confirmação da vers
   expect(saveAction).not.toHaveBeenCalled();
 });
 
-it('US-06-02: libera nova conferência se a repetição recebe conflito conclusivo de versão', async () => {
-  const { previewAction, saveAction } = setup();
-  saveAction
-    .mockResolvedValueOnce({
-      ok: false,
-      code: 'PROVIDER_UNAVAILABLE',
-      message: 'Resposta desconhecida.',
-      correlationId,
-    })
-    .mockResolvedValueOnce({
-      ok: false,
-      code: 'VERSION_CONFLICT',
-      message: 'A ocorrência mudou.',
-      correlationId,
-    });
-  selectCandidate();
-  fillReason();
-  await review();
-  confirm();
-  await screen.findByText(/Resultado não confirmado/);
-  confirm();
-  await screen.findByText('A ocorrência mudou.');
-  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-  expect(screen.getByLabelText('Motivo do registro')).toBeEnabled();
-  expect(screen.getByLabelText('Motivo do registro')).toHaveValue('  Conferência sintética  ');
-  await review();
-  confirm();
-  await screen.findByText('Vínculo registrado.');
-  expect(previewAction).toHaveBeenCalledTimes(2);
-  expect(saveAction.mock.calls[0][0]).toEqual(saveAction.mock.calls[1][0]);
-  expect(saveAction.mock.calls[2][0].key).not.toBe(saveAction.mock.calls[0][0].key);
-});
+it.each(['VERSION_CONFLICT', 'PERIOD_CLOSED', 'VALIDATION_ERROR'] as const)(
+  'US-06-02: libera nova conferência se a repetição recebe %s',
+  async (code) => {
+    const { previewAction, saveAction } = setup();
+    saveAction
+      .mockResolvedValueOnce({
+        ok: false,
+        code: 'PROVIDER_UNAVAILABLE',
+        message: 'Resposta desconhecida.',
+        correlationId,
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        code,
+        message: 'Revise a referência da parcela.',
+        correlationId,
+      });
+    selectCandidate();
+    fillReason();
+    await review();
+    confirm();
+    await screen.findByText(/Resultado não confirmado/);
+    confirm();
+    await screen.findByText('Revise a referência da parcela.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByLabelText('Motivo do registro')).toBeEnabled();
+    expect(screen.getByLabelText('Motivo do registro')).toHaveValue('  Conferência sintética  ');
+    await review();
+    confirm();
+    await screen.findByText('Vínculo registrado.');
+    expect(previewAction).toHaveBeenCalledTimes(2);
+    expect(saveAction.mock.calls[0][0]).toEqual(saveAction.mock.calls[1][0]);
+    expect(saveAction.mock.calls[2][0].key).not.toBe(saveAction.mock.calls[0][0].key);
+  },
+);

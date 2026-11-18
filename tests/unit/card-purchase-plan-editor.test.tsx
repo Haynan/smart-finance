@@ -364,53 +364,56 @@ it('US-06-02: oculta o rascunho e o recibo sem perder um envio pendente ou a cha
   );
 });
 
-it('US-06-02: preserva envio incerto durante bloqueios de sessão e destrava após conflito de versão', async () => {
-  const { previewAction, createAction } = setup();
-  const sessionErrors = [
-    ['AUTH_REQUIRED', 'Autentique-se novamente.'],
-    ['MFA_REQUIRED', 'Confirme a segurança da sessão.'],
-    ['FORBIDDEN', 'A sessão não pode concluir o comando.'],
-  ] as const;
-  createAction.mockResolvedValueOnce({
-    ok: false,
-    code: 'PROVIDER_UNAVAILABLE',
-    message: 'Resultado indisponível.',
-    correlationId,
-  });
-  for (const [code, message] of sessionErrors)
-    createAction.mockResolvedValueOnce({ ok: false, code, message, correlationId });
-  createAction.mockResolvedValueOnce({
-    ok: false,
-    code: 'VERSION_CONFLICT',
-    message: 'A contratação mudou. Revise a prévia.',
-    correlationId,
-  });
-  fillDraft();
-  fill(contractLabel, '20/11/2026');
-  await review();
-  confirm();
-  await screen.findByText(/Resultado não confirmado/);
-  for (const [, message] of sessionErrors) {
+it.each(['VERSION_CONFLICT', 'PERIOD_CLOSED', 'VALIDATION_ERROR', 'IDEMPOTENCY_CONFLICT'] as const)(
+  'US-06-02: preserva envio incerto durante bloqueios de sessão e destrava após %s',
+  async (code) => {
+    const { previewAction, createAction } = setup();
+    const sessionErrors = [
+      ['AUTH_REQUIRED', 'Autentique-se novamente.'],
+      ['MFA_REQUIRED', 'Confirme a segurança da sessão.'],
+      ['FORBIDDEN', 'A sessão não pode concluir o comando.'],
+    ] as const;
+    createAction.mockResolvedValueOnce({
+      ok: false,
+      code: 'PROVIDER_UNAVAILABLE',
+      message: 'Resultado indisponível.',
+      correlationId,
+    });
+    for (const [code, message] of sessionErrors)
+      createAction.mockResolvedValueOnce({ ok: false, code, message, correlationId });
+    createAction.mockResolvedValueOnce({
+      ok: false,
+      code,
+      message: 'Revise a prévia do parcelamento.',
+      correlationId,
+    });
+    fillDraft();
+    fill(contractLabel, '20/11/2026');
+    await review();
     confirm();
-    await screen.findByText(message);
-    expect(screen.getByLabelText(descriptionLabel)).toBeDisabled();
-  }
-  confirm();
-  await screen.findByText('A contratação mudou. Revise a prévia.');
-  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-  expect(screen.getByLabelText(descriptionLabel)).toBeEnabled();
-  expect(screen.getByLabelText(descriptionLabel)).toHaveValue('Compra sintética');
-  expect(screen.getByLabelText(contractLabel)).toHaveValue('20/11/2026');
-  const initialRequest = createAction.mock.calls[0][0];
-  expect(createAction.mock.calls.map(([request]) => request)).toEqual(
-    Array(sessionErrors.length + 2).fill(initialRequest),
-  );
-  await review();
-  confirm();
-  await screen.findByRole('link', { name: 'Ver parcelamento registrado' });
-  expect(previewAction).toHaveBeenCalledTimes(2);
-  expect(createAction.mock.calls.at(-1)?.[0].key).not.toBe(initialRequest.key);
-});
+    await screen.findByText(/Resultado não confirmado/);
+    for (const [, message] of sessionErrors) {
+      confirm();
+      await screen.findByText(message);
+      expect(screen.getByLabelText(descriptionLabel)).toBeDisabled();
+    }
+    confirm();
+    await screen.findByText('Revise a prévia do parcelamento.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByLabelText(descriptionLabel)).toBeEnabled();
+    expect(screen.getByLabelText(descriptionLabel)).toHaveValue('Compra sintética');
+    expect(screen.getByLabelText(contractLabel)).toHaveValue('20/11/2026');
+    const initialRequest = createAction.mock.calls[0][0];
+    expect(createAction.mock.calls.map(([request]) => request)).toEqual(
+      Array(sessionErrors.length + 2).fill(initialRequest),
+    );
+    await review();
+    confirm();
+    await screen.findByRole('link', { name: 'Ver parcelamento registrado' });
+    expect(previewAction).toHaveBeenCalledTimes(2);
+    expect(createAction.mock.calls.at(-1)?.[0].key).not.toBe(initialRequest.key);
+  },
+);
 
 it('US-06-02: limita a contagem e exibe todas as ocorrências longas sob demanda', async () => {
   const { previewAction } = setup();

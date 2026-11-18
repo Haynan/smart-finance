@@ -480,7 +480,7 @@ isOneToOne: false
                   ]
                 },"obligations_read": {
                   Row: {
-                    "commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
+                    "card_purchase_account_id": string | null,"commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
                   }
                   ComputedFields: never
                   Relationships: [

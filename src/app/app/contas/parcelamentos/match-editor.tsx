@@ -17,6 +17,7 @@ import type {
 } from '@/domain/card-purchase-matches';
 import type { ObligationApproval } from '@/domain/money/responsibility';
 import { purchaseFields } from '@/domain/purchase-fields';
+import { isConclusiveWriteFailure } from '@/domain/write-attempt';
 import type { CommandResult } from '@/server/commands/result';
 import { sourceLabels } from '../../lancamentos/review-labels';
 
@@ -320,7 +321,7 @@ export function CardPurchaseMatchEditor({
       else if (result.code === 'PROVIDER_UNAVAILABLE') {
         setUncertain(true);
         return pendingResult;
-      } else if (result.code === 'VERSION_CONFLICT' || !uncertain) {
+      } else if (!uncertain || isConclusiveWriteFailure(result.code)) {
         setUncertain(false);
         setReview(null);
       }

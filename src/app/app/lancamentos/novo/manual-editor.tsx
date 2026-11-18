@@ -23,7 +23,7 @@ export function ManualEditor({
 }: {
   catalog: ManualCatalog;
   shell: string;
-  obligation: { id: string; approval: ObligationApproval } | null;
+  obligation: { id: string; approval: ObligationApproval; accountId?: string } | null;
 }) {
   const router = useRouter();
   const hidden = useContext(HiddenValues);
@@ -37,7 +37,7 @@ export function ManualEditor({
   const form = useForm<z.input<typeof manualFields>, unknown, z.output<typeof manualFields>>({
     resolver: zodResolver(manualFields),
     defaultValues: {
-      accountId: '',
+      accountId: obligation?.accountId ?? '',
       date: '',
       cents: '',
       description: '',
