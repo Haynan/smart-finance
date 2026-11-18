@@ -1,15 +1,15 @@
 # Progresso
 
-**Objetivo vigente:** concluir **somente a Sprint 06**, por pedido do proprietário, com TDD/Ponytail full, revisão independente `APPROVED`, PR, CI, merge e CI pós-merge. Sprints 07–12 ficam para outro pedido. Sprint 05 integrada no squash `2e135aa` com CI pós-merge aprovado. Trabalho atual no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`, branch `codex/sprint-06-cartoes-faturas`. Preservar o visual escuro e azul do finance-ai, Mulish, interface enxuta e PWA de smartphone. [PR #6](https://github.com/Haynan/smart-finance/pull/6) · [CI](https://github.com/Haynan/smart-finance/actions/runs/43916059609)
+**Objetivo vigente:** concluir **somente a Sprint 06**, por pedido do proprietário, com TDD/Ponytail full, `pnpm verify` local, revisão independente `APPROVED`, PR, merge e conferência da árvore integrada. O CI automático foi adiado para a etapa final. Sprints 07–12 ficam para outro pedido. Sprint 05 integrada no squash `2e135aa` com CI pós-merge aprovado. Trabalho atual no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`, branch `codex/sprint-06-cartoes-faturas`. Preservar o visual escuro e azul do finance-ai, Mulish, interface enxuta e PWA de smartphone. [PR #6](https://github.com/Haynan/smart-finance/pull/6) · [CI](https://github.com/Haynan/smart-finance/actions/runs/43916059609)
 
-| Sprint                             | Estado vigente                                                       | Próximo gate                                         |
-| ---------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------- |
-| 06 — cartões/faturas/parcelamentos | US-06-01–04 validadas localmente, com revisão independente aprovada. | Acompanhar a integração e o CI da Sprint 06 pelo PR. |
-| 07–12                              | Adiadas por pedido do proprietário.                                  | Novo pedido.                                         |
+| Sprint                             | Estado vigente                      | Próximo gate                                                            |
+| ---------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- |
+| 06 — cartões/faturas/parcelamentos | US-06-01–04 validadas localmente.   | Conferir gate local e parecer do candidato final para integrar pelo PR. |
+| 07–12                              | Adiadas por pedido do proprietário. | Novo pedido.                                                            |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
 
-**Sprint 06 validada localmente.** `pnpm verify` passou em `27fc68`, com 11 bootstrap, 672 Vitest, 1.901 pgTAP e 57 jornadas Chromium. A suíte cobre as correções de privacidade na troca de perspectiva e de habilitação do formulário de vínculo. As evidências de revisão independente e CI antes e depois do merge ficam no [PR #7](https://github.com/Haynan/smart-finance/pull/7).
+**Sprint 06 validada localmente.** `pnpm verify` passou em `48a4a3`, com 11 bootstrap, 674 Vitest, 1.901 pgTAP e 57 jornadas Chromium. A suíte cobre as correções de privacidade e de habilitação dos editores de vínculo, regras e duplicidade. As evidências do candidato final, da revisão independente e da integração ficam no [PR #7](https://github.com/Haynan/smart-finance/pull/7).
 
 **US-06-01 — composição de faturas.** Totais desconhecidos, diferença de cobertura e proveniência aparecem separadamente. Fatura de 51 itens conserva paginação e rascunho.
 

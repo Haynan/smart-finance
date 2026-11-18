@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.3 · **Estado:** Sprints 00–05 integradas (PRs #1–6). A autorização vigente cobre somente a Sprint 06, com TDD/Ponytail full, revisão independente, PR, CI, merge e conferência pós-merge. Sprints 07–12 ficam para outro pedido. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.3 · **Estado:** Sprints 00–05 integradas (PRs #1–6). A autorização vigente cobre somente a Sprint 06, com TDD/Ponytail full, `pnpm verify` local, revisão independente `APPROVED`, PR, merge e conferência da árvore integrada. O CI automático foi adiado para a etapa final. Sprints 07–12 ficam para outro pedido. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -2333,6 +2333,8 @@ Testes de backup usam uma chave/segredo sintético exclusivo do teste. Não auto
 **Política operacional do proprietário:** exportar ao concluir um fechamento mensal e antes de migration que altere dados; manter pelo menos uma cópia cifrada fora do serviço que hospeda o banco; testar recuperação após mudanças no formato. O proprietário aceita que, sem execução dessa rotina, pode perder alterações desde o último backup. Não afirmar proteção contínua quando a exportação é manual. Backups de banco do fornecedor não incluem automaticamente os bytes do Storage. [S05]
 
 ### 14.5 CI e publicação
+
+Antes da etapa final, o gate obrigatório é `pnpm verify` local, seguido de revisão independente e integração por PR. O workflow Qualidade permanece disponível por `workflow_dispatch`. A retomada do CI automático depende da decisão do proprietário na etapa final.
 
 `ci.yml`: executar lint, types, testes de domínio, integração, pgTAP, E2E críticos, acessibilidade e build com fixtures. Usar permissões mínimas de token, actions fixadas em commit revisado e lockfile. Nenhum job de pull request recebe credenciais bancárias/de produção. Não usar `pull_request_target` para executar código do PR com segredos.
 

@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
-test('US-00-04: CI exige verificações, congela dependências e não publica', () => {
+test('US-00-04: workflow manual exige verificações, congela dependências e não publica', () => {
   assert.ok(existsSync('.github/workflows/ci.yml'), 'Workflow de qualidade ausente');
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  assert.match(workflow, /^on:\r?\n  workflow_dispatch:\r?\n\r?\npermissions:/m);
   for (const command of [
-    'pull_request:',
-    'push:',
     'contents: read',
     'persist-credentials: false',
     'pnpm install --frozen-lockfile',
