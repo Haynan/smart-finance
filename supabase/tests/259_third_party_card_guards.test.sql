@@ -71,8 +71,8 @@ select is(public.record_manual_entry(jsonb_build_object('accountId',c.cash,'date
   'categoryId',c.category,'obligationId',o.target),0,gen_random_uuid(),'Tentar saída comum contra cartão alheio')->>'code',
   'VALIDATION_ERROR','Saída comum não vincula parcela de '||o.label)
   from card_guard c cross join lateral (values(c.acquisition_obligation,'aquisição'),(c.repayment_obligation,'reembolso')) o(target,label);
-select is((public.list_reconciliation_targets(date '2055-12-01',1)#>>'{data,total}')::int,0,
-  'Sem conciliar ambas agendas até a confirmação explícita de reembolso');
+select is((public.list_reconciliation_targets(date '2055-12-01',1)#>>'{data,total}')::int,1,
+  'A fila integrada oferece somente o reembolso, mantendo a compra fora da conciliação');
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from card_guard;
 select is(public.preview_third_party_card(payload)->>'code','MFA_REQUIRED','AAL1 não acessa prévia') from card_guard;
 select is((select count(*) from public.third_party_cards_read),0::bigint,'RLS impede AAL1 no detalhe');

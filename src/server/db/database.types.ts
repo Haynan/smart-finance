@@ -756,7 +756,7 @@ isOneToOne: false
                   ]
                 },"third_party_cards_read": {
                   Row: {
-                    "acquisition_last_due_date": string | null,"creditor_name": string,"description": string,"household_id": string,"id": string,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null,"repayment_last_due_date": string | null
+                    "acquisition_last_due_date": string | null,"creditor_name": string,"description": string,"household_id": string,"id": string,"next_due_date": string | null,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null,"repayment_last_due_date": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -946,6 +946,9 @@ isOneToOne: false
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "list_cash_loan_receipts":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
+                           },
+"list_debt_reconciliation_targets":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
 "list_financial_evidence":

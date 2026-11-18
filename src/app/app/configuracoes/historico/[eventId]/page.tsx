@@ -8,7 +8,7 @@ import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
-import { auditReturn } from '@/domain/audit';
+import { auditLabel, auditReturn } from '@/domain/audit';
 import { shellQuery } from '@/domain/navigation';
 import { bankReconciliationPreviewSchema } from '@/domain/bank-reconciliation';
 import { bankReconciliationReversalPreviewSchema } from '@/domain/bank-reconciliation-reversal';
@@ -83,14 +83,18 @@ export default async function AuditDetail({
       version: z.number().int().positive(),
     })
     .safeParse(changes.after);
-  const reconciled =
-    data.action === 'reconciliation.record'
-      ? bankReconciliationPreviewSchema.safeParse(changes.after)
-      : null;
-  const reconciledReversal =
-    data.action === 'reconciliation.reverse'
-      ? bankReconciliationReversalPreviewSchema.safeParse(changes.after)
-      : null;
+  const allocationRecorded = ['reconciliation.record', 'reconciliation.cash_record'].includes(
+    data.action,
+  );
+  const allocationReversed = ['reconciliation.reverse', 'reconciliation.cash_reverse'].includes(
+    data.action,
+  );
+  const reconciled = allocationRecorded
+    ? bankReconciliationPreviewSchema.safeParse(changes.after)
+    : null;
+  const reconciledReversal = allocationReversed
+    ? bankReconciliationReversalPreviewSchema.safeParse(changes.after)
+    : null;
   const difference =
     data.action === 'reconciliation.explain'
       ? bankDifferencePreviewSchema.safeParse(changes.after)
@@ -226,7 +230,7 @@ export default async function AuditDetail({
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
     data.action.startsWith('payment.') ||
-    data.action === 'reconciliation.reverse' ||
+    allocationReversed ||
     data.action.startsWith('opening.') ||
     data.action === 'connection.register'
       ? await client
@@ -636,10 +640,10 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler a alteração do comprovante.</p>
         )
-      ) : data.action === 'reconciliation.reverse' ? (
+      ) : allocationReversed ? (
         reconciledReversal?.success ? (
           <div className="stack">
-            <h2>Conciliação bancária revertida</h2>
+            <h2>{auditLabel(data.action)}</h2>
             <BankReconciliationReversalImpact
               preview={reconciledReversal.data}
               names={[
@@ -717,9 +721,10 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler a explicação registrada.</p>
         )
-      ) : data.action === 'reconciliation.record' ? (
+      ) : allocationRecorded ? (
         reconciled?.success ? (
           <div className="stack">
+            {reconciled.data.accountType === 'CASH' && <h2>{auditLabel(data.action)}</h2>}
             <dl className="summary-grid">
               <div>
                 <dt>Valor do movimento</dt>

@@ -230,3 +230,13 @@ it('US-09-02: histórico distingue a compra no cartão de terceiro do empréstim
   expect(auditLabel(query.action)).toBe('Compra em cartão de terceiro registrada');
   expect(auditHref(query, 1)).toContain('ocultar=1&tipo=third_party_card.create');
 });
+
+it('US-09-03: histórico distingue confirmação e reversão em espécie', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'reconciliation.cash_record' }).action)).toBe(
+    'Conciliação em espécie registrada',
+  );
+  expect(auditLabel(auditQuery({ tipo: 'reconciliation.cash_reverse' }).action)).toBe(
+    'Conciliação em espécie revertida',
+  );
+});

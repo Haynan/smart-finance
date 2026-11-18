@@ -55,6 +55,7 @@ export function AllocationEditor({
   const currentContributions = candidate.lockedContributions ?? null;
   const [recorded, setRecorded] = useState(currentContributions);
   const [contributions, setContributions] = useState<[string, string]>(['', '']);
+  const [cashAcceptedVersion, setCashAcceptedVersion] = useState<number | null>(null);
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
@@ -64,6 +65,9 @@ export function AllocationEditor({
   const sending = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const locked = review?.state === 'unconfirmed';
+  const confirmCash =
+    candidate.requiresCashConfirmation && cashAcceptedVersion === candidate.version;
+  const cashError = confirmCash ? undefined : errors.cash;
   const first = entries[0].target;
   const allocationChanged =
     first.version !== obligation.version ||
@@ -126,6 +130,8 @@ export function AllocationEditor({
     const trimmed = reason.trim();
     if (trimmed.length < 3 || trimmed.length > 500)
       issues.reason = 'Informe uma justificativa de 3 a 500 caracteres.';
+    if (candidate.requiresCashConfirmation && !confirmCash)
+      issues.cash = 'Confirme o pagamento em espécie para consultar a prévia.';
     setErrors(issues);
     if (Object.keys(issues).length) return false;
     if (remaining < 0n) {
@@ -137,6 +143,7 @@ export function AllocationEditor({
       transactionVersion: candidate.version,
       allocations,
       contributions: contributionCents,
+      ...(confirmCash && { confirmCash: true }),
     });
     if (!payload.success) {
       setMessage('Revise os dados da conciliação.');
@@ -309,6 +316,7 @@ export function AllocationEditor({
       </fieldset>
       <AllocationTargets
         period={period}
+        debtOnly={candidate.debtOnly}
         selected={entries.map(({ target }) => target.id)}
         disabled={disabled || entries.length >= 100}
         onAdd={(target) =>
@@ -344,6 +352,27 @@ export function AllocationEditor({
             }}
           />
         ))}
+        {candidate.requiresCashConfirmation && (
+          <div className="grid gap-1">
+            <label className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={!!confirmCash}
+                aria-invalid={!!cashError}
+                aria-describedby={cashError ? 'allocation-cash-error' : undefined}
+                onChange={(event) =>
+                  setCashAcceptedVersion(event.target.checked ? candidate.version : null)
+                }
+              />
+              Confirmo o pagamento em espécie
+            </label>
+            {cashError && (
+              <p role="alert" id="allocation-cash-error">
+                {cashError}
+              </p>
+            )}
+          </div>
+        )}
         <div className="field">
           <label htmlFor="allocation-reason">Justificativa</label>
           <input

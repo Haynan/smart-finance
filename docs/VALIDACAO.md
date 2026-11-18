@@ -1,5 +1,13 @@
 # Evidências de validação
 
+## US-09-03 — devolução, antecipação e quitação
+
+- RED inicial de comportamento com 29 falhas esperadas nas suites 260/261. O domínio também reproduziu reentrada integral visível no banco, porém recusada pelo leitor da interface. O RED de revisão encontrou cinco falhas SQL sem o filtro de destinos elegíveis. A interface reproduziu busca incompatível e ausência de foco após consultar.
+- GREEN de **539 asserções pgTAP em 17 arquivos** antes da revisão do seletor. A rodada final passou **177 asserções em cinco arquivos**, incluindo 61 nas suítes 260/261. CT-21 cobriu 250 + 150 na prestação de 400. CT-22 agrupou duas prestações em 800. Em CT-29 e CT-34, dois pagamentos de 400 por A deixaram 1.600 em aberto após o último vencimento e adiantamento de 240. Em CT-30, quatro movimentos de 280 e 120 para duas prestações fecharam as cotas próprias com acerto zero. A busca restrita encontrou dois reembolsos em uma competência com 21 compras, mantendo o total entre páginas e a fila geral. A migração 040 foi aplicada transacionalmente na stack sintética.
+- **87 Vitest em dez arquivos** e `pnpm build` exit 0. O seletor preserva a busca ampla para movimentos comuns. A confirmação em espécie exige consentimento para a versão selecionada e mantém rascunho e motivo após conflito.
+- **12 jornadas Chromium** passaram. E04 na interface confirmou espécie no mesmo movimento, reverteu e reaplicou preservando a identidade e os aportes bloqueados, e mostrou atraso com R$ 1.600 e crédito de R$ 240 após a segunda devolução. Teclado, axe e 360 px passaram. E05 usou um débito CSV de R$ 2.400 para antecipar três parcelas de R$ 800 e quitar a dívida. As seis parcelas de consumo de R$ 400 permaneceram. A regressão da US-08-05 agora também prova a busca visual de movimento bancário totalmente revertido com o valor inteiro disponível e os aportes originais bloqueados. Logs em `%TEMP%/smart-finance-us0903-build-final.log` e `%TEMP%/smart-finance-us0903-e2e.log`.
+- Revisão independente somente leitura **APPROVED**. Os testes CT-29 e CT-30 completam a validação compartilhada da US-09-02.
+
 ## US-09-02 — compra e reembolso em cartão de terceiro
 
 - RED de cinco contratos SQL, dos dois calendários no domínio e da interface ausente. O RED de FIN-49 também reproduziu a falta de aviso quando o primeiro reembolso estava no passado.

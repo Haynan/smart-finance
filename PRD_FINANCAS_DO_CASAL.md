@@ -1947,23 +1947,23 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Criar compra com categoria real e identificação mínima do titular externo.
 - [x] Separar aquisição e reembolso; copiar calendário como default, permitir acordo independente.
 - [x] Aplicar base única de caixa/acerto e rateio congelado; mostrar término de ambos os planos.
-- [ ] **GREEN/REFACTOR:** executar CT-29, CT-30, CT-31; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-29, CT-30, CT-31; aplicar a Definition of Done e registrar evidências.
 
-**Validação compartilhada:** CT-31 aprovado. Os efeitos dos pagamentos de CT-29 e CT-30 serão comprovados na US-09-03.
+**Validação compartilhada:** CT-31 aprovado. Os efeitos dos pagamentos de CT-29 e CT-30 foram comprovados na US-09-03.
 
 **Aceite verificável:** Compra em seis vezes com reembolso em três permanece uma compra de 2.400.
 
 #### US-09-03 — Devoluções, antecipação e quitação
 
-- [ ] **Entregar a história:** Como integrante, quero pagar parcialmente e antecipar sem perder controle do saldo.
+- [x] **Entregar a história:** Como integrante, quero pagar parcialmente e antecipar sem perder controle do saldo.
 
 **Depende de:** US-09-02, US-08-02. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar pagamento parcial, pagamento de várias parcelas, data final vencida e quitação.
-- [ ] Integrar parcelas de terceiros à conciliação comum e registrar contribuições diretas de cada integrante.
-- [ ] Permitir antecipação com seleção/prévia; não calcular desconto automaticamente.
-- [ ] Calcular saldo externo, parcelas restantes e encerramento efetivo apenas após liquidação.
-- [ ] **GREEN/REFACTOR:** executar CT-21, CT-22, CT-29, CT-30, CT-34; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar pagamento parcial, pagamento de várias parcelas, data final vencida e quitação.
+- [x] Integrar parcelas de terceiros à conciliação comum e registrar contribuições diretas de cada integrante.
+- [x] Permitir antecipação com seleção/prévia; não calcular desconto automaticamente.
+- [x] Calcular saldo externo, parcelas restantes e encerramento efetivo apenas após liquidação.
+- [x] **GREEN/REFACTOR:** executar CT-21, CT-22, CT-29, CT-30, CT-34; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Após dois pagamentos de 400, dívida 2.400 fica em 1.600; data final sozinha não encerra.
 

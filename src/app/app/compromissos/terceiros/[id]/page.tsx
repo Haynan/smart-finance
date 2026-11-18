@@ -7,6 +7,7 @@ import { PrivateLink } from '@/components/private-link';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { cashLoanPreviewSchema } from '@/domain/cash-loans';
+import { TIME_ZONE } from '@/domain/dates/calendar';
 import { civilDate, formatCivil, formatPeriod } from '@/domain/dates/civil';
 import { incomePeriod, incomeSchema } from '@/domain/money/income';
 import { shellQuery } from '@/domain/navigation';
@@ -92,6 +93,13 @@ export default async function CashLoanDetail({
   const names = preview?.approval.members.map(
     (memberId) => people.data?.find(({ id }) => id === memberId)?.profiles.display_name,
   );
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    dateStyle: 'short',
+    timeZone: TIME_ZONE,
+  }).format(new Date());
+  const due = loan.data?.next_due_date;
+  const status =
+    loan.data?.open_cents === '0' ? 'Quitada' : due && due < today ? 'Atrasada' : 'Em aberto';
   return (
     <section className="stack">
       <PageHeader
@@ -116,6 +124,10 @@ export default async function CashLoanDetail({
         <>
           <ContentPanel title="Saldo do empréstimo">
             <dl className="summary-grid">
+              <div>
+                <dt>Situação da dívida</dt>
+                <dd>{status}</dd>
+              </div>
               <div>
                 <dt>Saldo em aberto</dt>
                 <dd>
@@ -193,6 +205,14 @@ export default async function CashLoanDetail({
                           </dd>
                         </div>
                       </dl>
+                      {item.open_cents !== '0' && (
+                        <PrivateLink
+                          className="action-link !inline-flex min-h-11 items-center justify-self-start"
+                          href={`/app/conciliacao/${item.obligation_id}?${shellQuery({ ...search, periodo: item.period.slice(0, 7) })}`}
+                        >
+                          Conferir pagamentos
+                        </PrivateLink>
+                      )}
                     </li>
                   ))}
                 </ol>

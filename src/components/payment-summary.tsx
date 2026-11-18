@@ -21,7 +21,7 @@ export function PaymentSummary({
   status: PaymentStatus;
   preview?: boolean;
   cardPending?: [string, string];
-  bankDifference?: { paymentId: string; query: string };
+  bankDifference?: { paymentId: string; query: string; obligationIds: string[] };
 }) {
   const pending = cardPending ?? value.pendingContributions;
   return (
@@ -33,7 +33,9 @@ export function PaymentSummary({
         {cardPending
           ? ' · Fatura do cartão'
           : value.pendingContributions
-            ? ' · Conciliação bancária'
+            ? value.accountType === 'CASH'
+              ? ' · Conciliação em espécie'
+              : ' · Conciliação bancária'
             : value.accountType === 'CASH'
               ? ' · Espécie, origem manual'
               : ' · Banco informado'}
@@ -124,7 +126,7 @@ export function PaymentSummary({
                 </div>
               ))}
             </dl>
-            {bankDifference && (
+            {bankDifference?.obligationIds.includes(item.obligationId) && (
               <PrivateLink
                 className="action-link"
                 aria-label={`Explicar diferença em ${item.description}`}

@@ -576,6 +576,25 @@ test('US-08-05 / CT-44: reverte uma vez sob concorrência e reaplica na mesma id
     const won = results.findIndex((result) => result.ok);
     expect(results[1 - won]).toMatchObject({ ok: false, code: 'VERSION_CONFLICT' });
     expect(await commands[won]()).toEqual(results[won]);
+
+    await page.goto(`/app/conciliacao/${target.obligationId}?periodo=${fx.period}`);
+    const search = page.getByRole('form', { name: 'Buscar no histórico', exact: true });
+    await search.getByLabel('Conta').selectOption(fx.accountId);
+    await search
+      .getByLabel('Descrição do movimento')
+      .fill('Saída sintética a devolver ' + fx.suffix);
+    await search.getByRole('button', { name: 'Buscar no histórico', exact: true }).click();
+    await page
+      .getByRole('radio', { name: 'Saída sintética a devolver ' + fx.suffix, exact: true })
+      .check();
+    const contributions = page
+      .getByRole('region', { name: 'Alocar pagamento' })
+      .getByLabel(/^Contribuição de /);
+    await expect(contributions.nth(0)).toHaveValue('1,01');
+    await expect(contributions.nth(0)).toHaveAttribute('readonly');
+    await expect(contributions.nth(1)).toHaveValue('0,00');
+    await expect(contributions.nth(1)).toHaveAttribute('readonly');
+
     const reopened = await actor
       .from('obligations_read')
       .select('version')

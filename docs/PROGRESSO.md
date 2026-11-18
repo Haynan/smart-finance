@@ -6,7 +6,7 @@
 | ----------------------------------------- | -------------------------------------------- | --------------------------------------------------------------- |
 | 07 — recorrências, calendário e orçamento | Integrada na main.                           | Árvore integrada conferida em 0bafb95.                          |
 | 08 — conciliação, diferenças e evidências | Integrada na main.                           | Árvore integrada conferida em 0861547.                          |
-| 09 — empréstimos e cartões de terceiros   | US-09-01 e US-09-02 validadas em seu escopo. | US-09-03. CT-32 integral depende da US-09-05.                   |
+| 09 — empréstimos e cartões de terceiros   | US-09-01 a US-09-03 validadas em seu escopo. | US-09-04. CT-32 integral depende da US-09-05.                   |
 | 10 — acertos, fechamento e relatórios     | Pendente.                                    | Bases financeiras das Sprints 07–09 validadas.                  |
 | 11 — operação, backup e endurecimento     | Pendente.                                    | Esquema financeiro e relatórios validados.                      |
 | 12 — homologação e publicação             | Pendente.                                    | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |

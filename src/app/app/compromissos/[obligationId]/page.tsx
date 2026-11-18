@@ -57,6 +57,15 @@ export default async function PurchaseDetail({
   const acquisition = kind === 'THIRD_PARTY_ACQUISITION';
   const thirdParty = repayment || acquisition;
   const financing = loan || repayment;
+  const balance = financing
+    ? await client
+        .from(loan ? 'cash_loan_installments_read' : 'third_party_card_installments_read')
+        .select('open_cents')
+        .eq('household_id', membership.household_id)
+        .eq('obligation_id', obligationId)
+        .maybeSingle()
+    : null;
+  const openCents = balance?.data?.open_cents;
   const agreement = acquisition
     ? (
         await client
@@ -194,8 +203,8 @@ export default async function PurchaseDetail({
           <Icon name="plus" />
         </Link>
       )}
-      {!loan &&
-        !thirdParty &&
+      {!acquisition &&
+        (!financing || (openCents && openCents !== '0')) &&
         approved.success &&
         !approved.data.contract &&
         record.data?.cancelled === false &&

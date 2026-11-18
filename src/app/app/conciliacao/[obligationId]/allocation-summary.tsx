@@ -25,6 +25,12 @@ export function AllocationSummary({
   return (
     <div className="stack wrap-anywhere">
       <dl className="summary-grid">
+        {preview.accountType === 'CASH' && (
+          <div>
+            <dt>Meio de pagamento</dt>
+            <dd>Pagamento em espécie</dd>
+          </div>
+        )}
         <div>
           <dt>Valor do movimento</dt>
           <dd>
@@ -48,6 +54,7 @@ export function AllocationSummary({
           </dd>
         </div>
       </dl>
+      {preview.confirmCash && <p>O movimento em espécie será confirmado.</p>}
       {preview.paymentVersion > 0 && (
         <p>A prévia reúne as alocações já registradas e os novos valores aplicados.</p>
       )}

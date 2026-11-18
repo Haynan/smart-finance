@@ -204,7 +204,13 @@ export function BankReconciliationReversal({
   }
 
   return (
-    <ContentPanel title="Desfazer conciliação bancária">
+    <ContentPanel
+      title={
+        source.accountType === 'CASH'
+          ? 'Desfazer conciliação em espécie'
+          : 'Desfazer conciliação bancária'
+      }
+    >
       <div className="stack">
         {receipt ? (
           <>

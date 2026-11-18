@@ -32,6 +32,7 @@ const reversalShape = z.object({
   paymentId: z.uuid(),
   paymentVersion: version,
   paidOn: civilDate,
+  accountType: z.literal('CASH').optional(),
   postingDate: civilDate,
   amountCents: positiveCents,
   pendingCents: cents,
@@ -67,6 +68,7 @@ export const bankReconciliationReversalSchema = reversalShape.refine(
 const previewShape = z.object({
   payload: bankReconciliationReversalPayloadSchema,
   paidOn: civilDate,
+  accountType: z.literal('CASH').optional(),
   previousPostingDate: civilDate,
   sourceNeedsReview: z.boolean(),
   previousPeriodClosed: z.boolean(),

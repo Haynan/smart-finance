@@ -30,6 +30,7 @@ const obligation = z.object({
   description: z.string().min(1),
   dueDate: civilDate,
   openCents: positiveCents,
+  targetKind: z.enum(['CASH_LOAN', 'THIRD_PARTY_CARD']).optional(),
   expectedAccountId: z.uuid().nullable(),
   reported: z.object({ paidOn: civilDate, cents: positiveCents, version }).nullable(),
   status: z.enum(['OPEN', 'PARTIAL', 'REPORTED']),
@@ -47,6 +48,9 @@ const candidateShape = z.object({
   description: z.string().min(1),
   accountId: z.uuid(),
   accountName: z.string().min(1),
+  accountType: z.literal('CASH').optional(),
+  requiresCashConfirmation: z.literal(true).optional(),
+  debtOnly: z.literal(true).optional(),
   cents: positiveCents,
   availableCents: positiveCents,
   lockedContributions: z.tuple([cents, cents]).nullable().optional(),
@@ -68,13 +72,15 @@ const candidate = candidateShape.refine(
     evidenceKinds,
     tied,
     blockedReason,
+    accountType,
+    requiresCashConfirmation,
   }) =>
     BigInt(availableCents) <= BigInt(amount) &&
     score === factors.reduce((total, factor) => total + factor.points, 0) &&
     (blockedReason === null || (score === 0 && evidenceKinds.length === 0 && !tied)) &&
+    (!requiresCashConfirmation || (accountType === 'CASH' && blockedReason === null)) &&
     (!lockedContributions ||
       (blockedReason === null &&
-        BigInt(availableCents) < BigInt(amount) &&
         BigInt(lockedContributions[0]) + BigInt(lockedContributions[1]) === BigInt(amount))),
   { when: ({ value }) => candidateShape.safeParse(value).success },
 );
@@ -87,8 +93,12 @@ export const candidatesSchema = page
     rows: z.array(candidate).max(20),
   })
   .refine(
-    ({ mode, page, pageSize, total, rows }) =>
+    ({ mode, page, pageSize, total, rows, obligation }) =>
       rows.length <= Math.min(total, pageSize) &&
+      rows.every(
+        (row) =>
+          (row.accountType !== 'CASH' && !row.debtOnly) || obligation.targetKind !== undefined,
+      ) &&
       (mode === 'EXPANDED'
         ? pageSize === 20
         : page === 1 &&

@@ -22,6 +22,7 @@ export const bankReconciliationPayloadSchema = z
   .strictObject({
     ...transaction,
     contributions: pair,
+    confirmCash: z.literal(true).optional(),
     allocations: z
       .array(z.strictObject({ ...allocationFields, reportVersion: version.nullable() }))
       .min(1)
@@ -34,6 +35,8 @@ const previewShape = z.object({
   paymentId: z.uuid().nullable(),
   paymentVersion: z.number().int().nonnegative(),
   paidOn: civilDate,
+  accountType: z.literal('CASH').optional(),
+  confirmCash: z.literal(true).optional(),
   postingDate: civilDate.optional(),
   amountCents: positiveCents,
   members: z.tuple([z.uuid(), z.uuid()]).refine(([a, b]) => a !== b),
@@ -64,6 +67,7 @@ export const bankReconciliationPreviewSchema = previewShape.refine(
     const { allocations, amountCents, contributions, pendingCents, pendingContributions } = preview;
     if (
       !distinctTargets(allocations) ||
+      (preview.confirmCash === true && preview.accountType !== 'CASH') ||
       (preview.paymentId === null) !== (preview.paymentVersion === 0) ||
       (preview.postingDate !== undefined &&
         (preview.paymentId === null || preview.postingDate < preview.paidOn))

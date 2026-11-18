@@ -6,6 +6,7 @@ import { ContentPanel, PageHeader } from '@/components/page-layout';
 import { PrivateLink } from '@/components/private-link';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { TIME_ZONE } from '@/domain/dates/calendar';
 import { civilDate, formatCivil, formatPeriod } from '@/domain/dates/civil';
 import { incomePeriod, incomeSchema } from '@/domain/money/income';
 import { shellQuery } from '@/domain/navigation';
@@ -18,6 +19,7 @@ const cents = incomeSchema.shape.cents;
 const cardRow = z.object({
   id: z.uuid(),
   creditor_name: z.string().min(1),
+  next_due_date: civilDate.nullable(),
   open_cents: cents,
   remaining_installments: z.number().int().nonnegative(),
   preview: thirdPartyCardPreviewSchema,
@@ -74,7 +76,7 @@ export default async function ThirdPartyCardDetail({
   const [terms, purchase, repayment, people] = await Promise.all([
     client
       .from('third_party_cards_read')
-      .select('id,creditor_name,open_cents,remaining_installments,preview')
+      .select('id,creditor_name,next_due_date,open_cents,remaining_installments,preview')
       .eq('household_id', membership.household_id)
       .eq('id', id)
       .maybeSingle(),
@@ -87,6 +89,13 @@ export default async function ThirdPartyCardDetail({
   ]);
   if (!terms.error && !terms.data) notFound();
   const card = cardRow.safeParse(terms.data);
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    dateStyle: 'short',
+    timeZone: TIME_ZONE,
+  }).format(new Date());
+  const due = card.data?.next_due_date;
+  const status =
+    card.data?.open_cents === '0' ? 'Quitada' : due && due < today ? 'Atrasada' : 'Em aberto';
   const preview = card.data?.preview;
   const category = preview
     ? await client
@@ -163,6 +172,14 @@ export default async function ThirdPartyCardDetail({
                       </>
                     )}
                   </dl>
+                  {!acquisition && row.open_cents && row.open_cents !== '0' && (
+                    <PrivateLink
+                      className="action-link !inline-flex min-h-11 items-center justify-self-start"
+                      href={`/app/conciliacao/${row.obligation_id}?${shellQuery({ ...search, periodo: row.period.slice(0, 7) })}`}
+                    >
+                      Conferir pagamentos
+                    </PrivateLink>
+                  )}
                 </li>
               ))}
             </ol>
@@ -210,6 +227,10 @@ export default async function ThirdPartyCardDetail({
                 categoryName={category?.data?.name ?? 'Não disponível'}
               />
               <dl className="summary-grid">
+                <div>
+                  <dt>Situação da dívida</dt>
+                  <dd>{status}</dd>
+                </div>
                 <div>
                   <dt>Saldo a reembolsar</dt>
                   <dd>

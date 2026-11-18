@@ -10,6 +10,7 @@ import {
   previewReconciliationAllocation,
 } from '@/app/app/conciliacao/actions';
 import type { BankReconciliationPreview } from '@/domain/bank-reconciliation';
+import type { Candidates } from '@/domain/payment-match';
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
@@ -63,7 +64,8 @@ function screenFor(
   cents: string,
   availableCents = cents,
   lockedContributions: [string, string] | null = null,
-  obligation = current,
+  obligation: Candidates['obligation'] = current,
+  candidate: Partial<Candidates['rows'][number]> = {},
 ) {
   const difference = BigInt(availableCents) - BigInt(obligation.openCents);
   return (
@@ -91,6 +93,7 @@ function screenFor(
             { kind: 'DATE_NEAR', points: 10 },
           ],
           evidenceKinds: [],
+          ...candidate,
         },
       ]}
       searchResults={null}
@@ -187,6 +190,121 @@ async function openPreview() {
   expect(within(dialog).getByRole('heading', { name: 'Confirmar conciliação' })).toHaveFocus();
   return { dialog: within(dialog), trigger };
 }
+
+it('exige confirmação explícita para promover pagamento manual em espécie e preserva valores em conflito', async () => {
+  const source: Partial<Candidates['rows'][number]> = {
+    accountType: 'CASH',
+    requiresCashConfirmation: true,
+    evidenceKinds: ['REFERENCE'],
+  };
+  const target = { ...current, targetKind: 'THIRD_PARTY_CARD' as const };
+  const view = render(screenFor('25000', '25000', null, target, source));
+  const movement = screen.getByRole('radio', { name: /Saída sintética/ });
+  expect(movement).toBeEnabled();
+  fireEvent.click(movement);
+  expect(screen.queryByRole('region', { name: 'Evidência da correspondência' })).toBeNull();
+  const cash = screen.getByRole('checkbox', { name: 'Confirmo o pagamento em espécie' });
+  expect(cash).not.toBeChecked();
+  fill('Valor aplicado em Energia sintética', '250,00');
+  fillContributions('250,00', '0,00');
+  fireEvent.click(screen.getByRole('button', { name: 'Prévia da conciliação' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Confirme o pagamento em espécie');
+  expect(cash).toHaveFocus();
+  expect(preview).not.toHaveBeenCalled();
+  fireEvent.click(cash);
+  const snapshot: BankReconciliationPreview = {
+    ...partial,
+    accountType: 'CASH',
+    confirmCash: true,
+  };
+  preview.mockResolvedValueOnce({
+    ok: true,
+    data: snapshot,
+    version: 1,
+    correlationId: crypto.randomUUID(),
+  });
+  confirm.mockResolvedValueOnce({
+    ok: false,
+    code: 'VERSION_CONFLICT',
+    message: 'O movimento mudou.',
+    correlationId: crypto.randomUUID(),
+  });
+  const { dialog, trigger } = await openPreview();
+  expect(preview).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ confirmCash: true, transactionVersion: 5 }),
+  );
+  expect(dialog.getByText('Pagamento em espécie')).toBeVisible();
+  expect(dialog.getByText('O movimento em espécie será confirmado.')).toBeVisible();
+  fireEvent.click(dialog.getByRole('button', { name: 'Confirmar' }));
+  expect(await dialog.findByRole('alert')).toHaveTextContent('O movimento mudou.');
+  fireEvent.click(dialog.getByRole('button', { name: 'Confirmar' }));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  const cancel = dialog.getByRole('button', { name: 'Cancelar' });
+  await waitFor(() => expect(cancel).toBeEnabled());
+  fireEvent.click(cancel);
+  await waitFor(() => expect(trigger).toHaveFocus());
+  fireEvent.click(screen.getByRole('button', { name: 'Atualizar dados da conciliação' }));
+  view.rerender(screenFor('25000', '25000', null, target, { ...source, version: 6 }));
+  fireEvent.click(screen.getByRole('radio', { name: /Saída sintética/ }));
+  expect(
+    screen.getByRole('checkbox', { name: 'Confirmo o pagamento em espécie' }),
+  ).not.toBeChecked();
+  expect(screen.getByLabelText('Valor aplicado em Energia sintética')).toHaveValue('250,00');
+  expect(screen.getByLabelText('Contribuição de Integrante A')).toHaveValue('250,00');
+  expect(screen.getByLabelText('Justificativa')).toHaveValue(reason);
+});
+
+it('mantém movimento bancário pendente bloqueado para parcela de terceiro', () => {
+  const obligation = { ...current, targetKind: 'CASH_LOAN' as const };
+  render(screenFor('25000', '25000', null, obligation, { blockedReason: 'NOT_POSTED' }));
+  const movement = screen.getByRole('radio', { name: /Saída sintética/ });
+  expect(movement).toBeDisabled();
+  expect(movement).toHaveAccessibleDescription('Movimento bancário pendente');
+  expect(screen.queryByRole('checkbox', { name: 'Confirmo o pagamento em espécie' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Alocar pagamento' })).toBeNull();
+});
+
+it.each([{ debtOnly: true as const }, {}])(
+  'busca somente alvos compatíveis com a origem $debtOnly e foca o seletor de resultados',
+  async ({ debtOnly }) => {
+    const obligation = { ...current, targetKind: 'CASH_LOAN' as const };
+    const debt = {
+      ...second,
+      id: 'abababab-abab-4aba-8aba-abababababab',
+      description: 'Parcela de empréstimo sintético',
+      targetKind: 'CASH_LOAN' as const,
+    };
+    vi.mocked(listAllocationTargets).mockImplementationOnce(async (input) => {
+      const filtered = !!(
+        input &&
+        typeof input === 'object' &&
+        'debtOnly' in input &&
+        input.debtOnly
+      );
+      const rows = filtered ? [debt] : [debt, second];
+      return {
+        ok: true,
+        version: 1,
+        correlationId: crypto.randomUUID(),
+        data: { page: 1, pageSize: 20, total: rows.length, rows },
+      };
+    });
+    render(screenFor('25000', '25000', null, obligation, { debtOnly }));
+    fireEvent.click(screen.getByRole('radio', { name: /Saída sintética/ }));
+    fill('Competência das obrigações', '05/2070');
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar obrigações' }));
+    expect(
+      await screen.findByRole('option', { name: /Parcela de empréstimo sintético/ }),
+    ).toBeVisible();
+    expect(listAllocationTargets).toHaveBeenCalledExactlyOnceWith({
+      period: '2070-05-01',
+      page: 1,
+      ...(debtOnly && { debtOnly }),
+    });
+    expect(screen.queryByRole('option', { name: /Internet sintética/ }) !== null).toBe(!debtOnly);
+    await waitFor(() => expect(screen.getByLabelText('Obrigações da competência')).toHaveFocus());
+  },
+);
 
 it('aplica só R$ 100,00 do movimento de R$ 900,00 sem reeditar as contribuições registradas', async () => {
   const recorded: [string, string] = ['60000', '30000'];
