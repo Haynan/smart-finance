@@ -216,3 +216,10 @@ it('US-08-05: histórico filtra a reversão de conciliação e mantém valores o
   expect(auditLabel(query.action)).toBe('Conciliação bancária revertida');
   expect(auditHref(query, 1)).toContain('ocultar=1&tipo=reconciliation.reverse');
 });
+
+it('US-09-01: histórico distingue empréstimo registrado das rendas confirmadas', async () => {
+  const { auditHref, auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'cash_loan.create', ocultar: '1' });
+  expect(auditLabel(query.action)).toBe('Empréstimo registrado');
+  expect(auditHref(query, 1)).toContain('ocultar=1&tipo=cash_loan.create');
+});

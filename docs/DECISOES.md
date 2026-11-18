@@ -1,5 +1,10 @@
 # Decisões de implementação
 
+## Sprint 09 — empréstimos e cartões de terceiros
+
+- **US-09-01.** Recebimento novo usa uma entrada já registrada e aprovada na prévia. Uma entrada manual em espécie ainda pendente precisa de confirmação explícita, na mesma identidade. O valor recebido integra o caixa como empréstimo. A renda confirmada e o saldo de conta informado conservam suas fontes.
+- **US-09-01.** A implantação agenda apenas o saldo remanescente declarado e conserva os pagamentos anteriores no histórico. Quando a composição do saldo é desconhecida, a pendência aparece sem atribuir principal ou encargo presumidos. Os componentes conhecidos e as responsabilidades fecham em centavos. Cada vencimento deriva da âncora inicial e o calendário é finito.
+
 ## Sprint 08 — conciliação, diferenças e evidências
 
 - **US-08-01.** A fila usa obrigações canônicas com saldo aberto. O informe de pagamento permanece evidência separada. A busca inicial calcula os fatores da seção 12.1 no banco, limita a cinco candidatos e sinaliza empates antes do corte. A busca ampliada permite filtrar o histórico por conta, data e descrição. Agendamento aparece bloqueado nesse recorte.

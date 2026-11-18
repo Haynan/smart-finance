@@ -173,6 +173,7 @@ export default async function TransactionDetail({
           .select('id,version,description,total', { count: 'exact' })
           .eq('household_id', membership.household_id)
           .eq('period', purchasesPeriod.data)
+          .neq('commitment_kind', 'CASH_LOAN')
           .or(
             `card_purchase_account_id.is.null,card_purchase_account_id.eq.${record.data.accountId}`,
           )

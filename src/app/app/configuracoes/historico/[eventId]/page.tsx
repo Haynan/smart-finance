@@ -40,6 +40,7 @@ import { RuleAudit } from '@/app/app/configuracoes/regras/rule-summary';
 import { TransferAudit } from '@/app/app/lancamentos/transfer-summary';
 import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
 import { cardPurchasePlanTermsSchema } from '@/domain/card-purchase-plans';
+import { cashLoanPreviewSchema } from '@/domain/cash-loans';
 import { recurrenceCents, recurrenceRevisionPreview, recurrenceSchema } from '@/domain/recurrences';
 import { RevisionPreview } from '@/app/app/compromissos/recorrencias/[id]/revision-preview';
 
@@ -107,6 +108,8 @@ export default async function AuditDetail({
     .safeParse(changes.before);
   const purchase = approvalSchema.safeParse(changes.after);
   const plan = cardPurchasePlanTermsSchema.strip().safeParse(changes.after);
+  const loan =
+    data.action === 'cash_loan.create' ? cashLoanPreviewSchema.safeParse(changes.after) : null;
   const recurrence = recurrenceSchema.strip().safeParse(changes.after);
   const revision = recurrenceRevisionPreview.safeParse(changes.after);
   const reportShape = z.object({ paidOn: civilDate, cents: recurrenceCents });
@@ -458,6 +461,41 @@ export default async function AuditDetail({
           </dl>
         ) : (
           <p role="alert">Não foi possível ler os valores desta alteração.</p>
+        )
+      ) : data.action === 'cash_loan.create' ? (
+        loan?.success && z.uuid().safeParse(data.entity_id).success ? (
+          <div className="stack">
+            <h2>Empréstimo registrado</h2>
+            <dl className="summary-grid">
+              <div>
+                <dt>Empréstimo</dt>
+                <dd>{loan.data.payload.description}</dd>
+              </div>
+              <div>
+                <dt>Saldo registrado</dt>
+                <dd>
+                  <MoneyValue cents={loan.data.outstandingCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Primeiro vencimento</dt>
+                <dd>{formatCivil(loan.data.firstDueDate)}</dd>
+              </div>
+              <div>
+                <dt>Último vencimento</dt>
+                <dd>{formatCivil(loan.data.lastDueDate)}</dd>
+              </div>
+            </dl>
+            {loan.data.payload.receipt.kind === 'OPENING' && <p>Histórico anterior ao sistema.</p>}
+            <Link
+              className="action-link"
+              href={`/app/compromissos/terceiros/${data.entity_id}?${shellQuery(search)}`}
+            >
+              Ver empréstimo
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler os dados do empréstimo.</p>
         )
       ) : data.action === 'card_purchase.create' ? (
         plan.success && z.uuid().safeParse(data.entity_id).success ? (

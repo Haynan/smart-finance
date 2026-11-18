@@ -5,6 +5,7 @@ export const auditActions: Readonly<Record<string, string>> = {
   'sharing.accept': 'Aceite de compartilhamento',
   'income.confirm': 'Renda confirmada',
   'commitment.create': 'Compra registrada',
+  'cash_loan.create': 'Empréstimo registrado',
   'recurrence.create': 'Recorrência cadastrada',
   'recurrence.charge': 'Cobrança recorrente registrada',
   'recurrence.revise': 'Recorrência revisada',

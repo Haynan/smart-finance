@@ -14,9 +14,11 @@ const kinds = { BASE: 'Consumo', FEE: 'Encargo', DISCOUNT: 'Desconto' };
 export function PurchaseSummary({
   approval,
   names,
+  loan = false,
 }: {
   approval: ObligationApproval;
   names: [string, string];
+  loan?: boolean;
 }) {
   return (
     <section className="purchase-summary surface stack" data-testid="purchase-summary">
@@ -42,7 +44,7 @@ export function PurchaseSummary({
           </div>
         ))}
       </dl>
-      <p>Compra não confirma pagamento.</p>
+      {!loan && <p>Compra não confirma pagamento.</p>}
       {approval.incomeBasis && (
         <p>
           {approval.contract
@@ -58,7 +60,8 @@ export function PurchaseSummary({
           <li key={index}>
             <h4>{component.description}</h4>
             <p>
-              {kinds[component.kind]} · <MoneyValue cents={component.signedCents} /> ·{' '}
+              {loan && component.kind === 'BASE' ? 'Base do financiamento' : kinds[component.kind]}{' '}
+              · <MoneyValue cents={component.signedCents} /> ·{' '}
               {responsibilityLabels[component.policy.mode]}
             </p>
             <p>

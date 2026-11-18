@@ -344,6 +344,22 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"cash_loan_installments_read": {
+                  Row: {
+                    "due_date": string,"household_id": string,"loan_id": string,"obligation_id": string,"open_cents": string | null,"paid_cents": string | null,"period": string,"sequence": number,"total_cents": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"cash_loans_read": {
+                  Row: {
+                    "creditor_name": string,"description": string,"first_due_date": string | null,"household_id": string,"id": string,"last_due_date": string | null,"next_due_date": string | null,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"categories_read": {
                   Row: {
                     "archived": boolean,"created_at": string,"household_id": string,"id": string,"kind": string,"name": string,"updated_at": string,"version": number
@@ -570,7 +586,7 @@ isOneToOne: false
                   ]
                 },"obligations_history_read": {
                   Row: {
-                    "cancelled": boolean | null,"commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"replacement_obligation_id": string | null,"retired_at": string | null,"retired_by": string | null,"retired_by_occurrence_id": string | null,"retirement_reason": string | null,"snapshot": NonNullable<Json>,"total": string | null,"version": number
+                    "cancelled": boolean | null,"commitment_id": string,"commitment_kind": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"replacement_obligation_id": string | null,"retired_at": string | null,"retired_by": string | null,"retired_by_occurrence_id": string | null,"retirement_reason": string | null,"snapshot": NonNullable<Json>,"total": string | null,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -578,7 +594,7 @@ isOneToOne: false
                   ]
                 },"obligations_read": {
                   Row: {
-                    "card_purchase_account_id": string | null,"commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
+                    "card_purchase_account_id": string | null,"commitment_id": string,"commitment_kind": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -712,6 +728,20 @@ isOneToOne: false
                          }
                         Update: {
                            "connection_id"?: string | null,"consecutive_failures"?: number | null,"household_id"?: string | null,"id"?: string | null,"last_completed_at"?: string | null,"last_error_code"?: string | null,"last_progress_at"?: string | null,"next_attempt_at"?: string | null,"requested_at"?: string | null,"state"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"third_parties_read": {
+                  Row: {
+                    "household_id": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "household_id"?: string | null,"id"?: string | null,"name"?: string | null
+                         }
+                        Update: {
+                           "household_id"?: string | null,"id"?: string | null,"name"?: string | null
                          }
                         Relationships: [
 
@@ -857,6 +887,9 @@ isOneToOne: false
 "create_card_purchase_plan":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"create_cash_loan":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "create_category":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -892,6 +925,9 @@ isOneToOne: false
                            },
 "link_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
+"list_cash_loan_receipts":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
 "list_financial_evidence":
 { Args: { "p_page"?: number,"p_target_id": string,"p_target_kind": string }; Returns: Json
@@ -933,6 +969,9 @@ isOneToOne: false
 { Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_card_purchase_plan":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_cash_loan":
 { Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_classification_rule_application":

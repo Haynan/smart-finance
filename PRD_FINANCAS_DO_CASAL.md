@@ -1923,15 +1923,17 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-09-01 — Empréstimo em dinheiro e saldo inicial
 
-- [ ] **Entregar a história:** Como integrante, quero registrar dinheiro emprestado sem tratá-lo como renda.
+- [x] **Entregar a história:** Como integrante, quero registrar dinheiro emprestado sem tratá-lo como renda.
 
 **Depende de:** US-03-05, US-08-02. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar recebimento, dívida anterior ao corte, total a devolver e parcelas.
-- [ ] Criar terceiros/debt_terms e wizard de empréstimo com principal, recebimento e calendário.
-- [ ] Vincular entrada real ao empréstimo; dívida anterior usa saldo remanescente sem entrada fictícia.
-- [ ] Separar principal, encargos manuais e responsabilidade; calcular último vencimento.
+- [x] **RED:** Testar recebimento, dívida anterior ao corte, total a devolver e parcelas.
+- [x] Criar terceiros/debt_terms e wizard de empréstimo com principal, recebimento e calendário.
+- [x] Vincular entrada real ao empréstimo; dívida anterior usa saldo remanescente sem entrada fictícia.
+- [x] Separar principal, encargos manuais e responsabilidade; calcular último vencimento.
 - [ ] **GREEN/REFACTOR:** executar CT-07, CT-32, CT-55; aplicar a Definition of Done e registrar evidências.
+
+**Validação parcial do CT-32:** recebimento, caixa e renda conferidos. Compra financiada e crédito único serão comprovados na US-09-05.
 
 **Aceite verificável:** Entrada de 1.200 não altera proporção de renda; dívida antiga não reaparece como dinheiro novo.
 

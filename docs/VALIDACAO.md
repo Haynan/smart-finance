@@ -1,9 +1,18 @@
 # Evidências de validação
 
+## US-09-01 — empréstimo em dinheiro e saldo anterior
+
+- RED de seis contratos SQL ausentes. O domínio e a interface reproduziram saldo anterior acima do total, soma divergente com o histórico conhecido, desconto omitido e troca de centavos entre prestações. O detalhe genérico também rotulava a base como consumo.
+- GREEN de **447 asserções pgTAP em 13 arquivos**, com 60 nas suítes 256/257. A migração 038 foi aplicada transacionalmente à stack sintética local. Ela preserva a identidade do recebimento, exige confirmação explícita para espécie manual pendente e bloqueia reclassificação, desfazimento de importação e mesclagem da origem vinculada. Em um total de 120.101 centavos, uma prestação de 20.016 entrou inteira no caixa e somente o encargo de 17 entrou no gasto da competência. A agenda também conservou cinco parcelas de um centavo sob desconto elevado.
+- **46 Vitest em cinco arquivos** e `pnpm build` exit 0. A interface valida passos, mantém rascunho e motivo, protege valores no modo de ocultação e encaminha a parcela ao detalhe de financiamento com comprovantes.
+- **Duas jornadas Chromium** passaram. Uma entrada CSV de R$ 1.200 permaneceu única e foi classificada como recebimento de empréstimo. A base de renda 70/30 permaneceu intacta e o calendário teve seis parcelas de R$ 200. No CT-55, o saldo remanescente de R$ 1.600 teve quatro parcelas de R$ 400 com âncora de fim de mês. Os R$ 800 anteriores ficaram no histórico e nenhuma nova entrada foi criada. Teclado, axe e 360 px foram validados. Logs em `%TEMP%/smart-finance-us0901-build.log` e `%TEMP%/smart-finance-us0901-e2e.log`.
+- Revisão independente somente leitura **APPROVED** para o escopo da US-09-01. A parte do CT-32 sobre recebimento, caixa, orçamento e renda está comprovada. O CT-32 integral permanece dependente da US-09-05, que aplica a prevenção de crédito duplo na compra financiada.
+
 ## Sprint 08 — verificação integrada
 
 - `pnpm verify` exit 0 no candidato das migrações 032–037. Passaram 11 testes de bootstrap, 818 Vitest em 132 arquivos, 2.555 asserções pgTAP em 80 arquivos e 69 jornadas Chromium. A sequência incluiu ambiente local em mock, lint, formatação, tipos, build otimizada e proteção de artefatos. A verificação de segurança inspecionou 73 arquivos cliente sem detectar segredos, e as auditorias de dependências passaram. Log em `%TEMP%/smart-finance-sprint08-verify.log`.
 - Revisão independente integrada somente leitura **APPROVED** para as cinco histórias antes da PR. A revisão conferiu as transições entre conciliação, explicação, reversão e comprovantes.
+- Workflow manual em `bc5557aafaf5730c930355f40fa3b72cff692762` aprovado com a instalação das migrações desde o banco limpo. Squash em `0861547ed85f6fe7fb1d8dbc2ffee496863a5fa9`. A comparação entre a árvore validada e a integrada em `main` retornou diff vazio e hash `a966301416716a9bb604855bef7d785b89f8d490`. [PR #9](https://github.com/Haynan/smart-finance/pull/9) · [CI manual](https://github.com/Haynan/smart-finance/actions/runs/44403555015)
 - A validação usou dados sintéticos. A sondagem de 50 mil movimentos da US-08-01 foi exploratória. Os limites de desempenho da Sprint 11 e a prova externa em sandbox da Sprint 12 seguem nos gates do PRD.
 
 ## US-08-05 — reversão de conciliação e histórico

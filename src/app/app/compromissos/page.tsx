@@ -62,6 +62,14 @@ export default async function Purchases({
               <Link href={`/app/compromissos/recorrencias?${filters}`}>Recorrências</Link>
             </Button>
             <Button asChild variant="outline">
+              <Link
+                href={`/app/compromissos/terceiros?${filters}`}
+                aria-label="Empréstimos e cartões de terceiros"
+              >
+                Terceiros
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href={`/app/compromissos/calendario?${filters}`}>Calendário</Link>
             </Button>
             <Button asChild variant="outline">

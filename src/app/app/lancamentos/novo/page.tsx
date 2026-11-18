@@ -28,6 +28,7 @@ export default async function NewManualEntry({
           .select('snapshot,card_purchase_account_id')
           .eq('household_id', membership.household_id)
           .eq('id', id)
+          .neq('commitment_kind', 'CASH_LOAN')
           .maybeSingle()
       : null;
   if (row && !row.error && !row.data) notFound();

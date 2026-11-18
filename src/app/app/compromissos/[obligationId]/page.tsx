@@ -28,7 +28,7 @@ export default async function PurchaseDetail({
     client
       .from('obligations_history_read')
       .select(
-        'snapshot,cancelled,commitment_id,retired_by_occurrence_id,replacement_obligation_id,retired_by,retired_at,retirement_reason',
+        'snapshot,cancelled,commitment_id,commitment_kind,retired_by_occurrence_id,replacement_obligation_id,retired_by,retired_at,retirement_reason',
       )
       .eq('household_id', membership.household_id)
       .eq('id', obligationId)
@@ -51,16 +51,35 @@ export default async function PurchaseDetail({
       ) as [string, string])
     : null;
   const retired = record.data?.retired_by_occurrence_id;
+  const loan = record.data?.commitment_kind === 'CASH_LOAN';
+  const back =
+    loan && record.data?.commitment_id
+      ? {
+          href: `/app/compromissos/terceiros/${record.data.commitment_id}?${shell}`,
+          label: 'Voltar ao empréstimo',
+        }
+      : { href: `/app/compromissos?${shell}&pagina=${page}`, label: 'Voltar às compras' };
+  const card = approved.success && approved.data.contract;
+  const historyAction = loan
+    ? 'cash_loan.create'
+    : card
+      ? 'card_purchase.create'
+      : 'commitment.create';
+  const historyLabel = loan
+    ? 'Histórico de empréstimos'
+    : card
+      ? 'Histórico de parcelamentos'
+      : 'Histórico de compras';
   return (
     <section className="section-group stack">
       <PageHeader
-        title="Detalhe da compra"
+        title={loan ? 'Parcela de empréstimo' : 'Detalhe da compra'}
         actions={
           <Link
             className="action-link icon-action"
-            href={`/app/compromissos?${shell}&pagina=${page}`}
-            aria-label="Voltar às compras"
-            title="Voltar às compras"
+            href={back.href}
+            aria-label={back.label}
+            title={back.label}
           >
             <Icon name="arrow-left" />
           </Link>
@@ -101,16 +120,18 @@ export default async function PurchaseDetail({
               )}
             </div>
           )}
-          <PurchaseSummary approval={approved.data} names={names} />
-          <ul>
-            {approved.data.components.map((component, index) => (
-              <li key={index}>
-                Categoria de {component.description}:{' '}
-                {catalog.categories.find((category) => category.id === component.categoryId)
-                  ?.name ?? 'Sem categoria / revisar'}
-              </li>
-            ))}
-          </ul>
+          <PurchaseSummary approval={approved.data} names={names} loan={loan} />
+          {!loan && (
+            <ul>
+              {approved.data.components.map((component, index) => (
+                <li key={index}>
+                  Categoria de {component.description}:{' '}
+                  {catalog.categories.find((category) => category.id === component.categoryId)
+                    ?.name ?? 'Sem categoria / revisar'}
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
       {record.data && (
@@ -131,15 +152,10 @@ export default async function PurchaseDetail({
           Ver parcelamento
         </Link>
       )}
-      <Link
-        className="action-link"
-        href={`/app/configuracoes?tipo=${approved.success && approved.data.contract ? 'card_purchase.create' : 'commitment.create'}&${shell}`}
-      >
-        {approved.success && approved.data.contract
-          ? 'Histórico de parcelamentos'
-          : 'Histórico de compras'}
+      <Link className="action-link" href={`/app/configuracoes?tipo=${historyAction}&${shell}`}>
+        {historyLabel}
       </Link>
-      {approved.success && record.data?.cancelled === false && !retired && (
+      {!loan && approved.success && record.data?.cancelled === false && !retired && (
         <Link
           className="action-link icon-action"
           href={`/app/lancamentos/novo?${shell}&obrigacao=${obligationId}`}
@@ -149,7 +165,8 @@ export default async function PurchaseDetail({
           <Icon name="plus" />
         </Link>
       )}
-      {approved.success &&
+      {!loan &&
+        approved.success &&
         !approved.data.contract &&
         record.data?.cancelled === false &&
         !retired && (
