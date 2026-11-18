@@ -2,6 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import {
   createCardPurchasePlan,
   previewCardPurchasePlan,
+  previewReleaseCardPurchaseMatch,
+  releaseCardPurchaseMatch,
 } from '@/app/app/contas/parcelamentos/actions';
 import { previewCardPurchasePlan as calculate } from '@/domain/card-purchase-plans';
 import { resolveIncomeBasis } from '@/domain/money/income';
@@ -29,6 +31,35 @@ const terms = {
 const payload = { ...terms, adoptOccurrences: [] };
 const preview = calculate(terms, resolveIncomeBasis('2058-11-01', members, []), members);
 const request = { payload, preview, version: 0, key: id, reason: 'Conferir parcelas sintéticas' };
+const match = {
+  matchId: id,
+  occurrenceId: id,
+  occurrenceVersion: 2,
+  transactionId: id,
+  obligationId: id,
+  transaction: {
+    transactionId: id,
+    canonicalId: id,
+    accountId: id,
+    version: 2,
+    date: '2058-12-01',
+    description: terms.description,
+    cents: preview.occurrences[0].approval.total,
+    originalCents: preview.occurrences[0].approval.total,
+    originalCurrency: 'BRL',
+    direction: 'OUT',
+    economicType: 'EXPENSE',
+    categoryId: terms.categoryId,
+    operatorId: null,
+    reviewState: 'CONFIRMED',
+    responsibility: 'SHARED',
+    needsReview: false,
+    importUndoneAt: null,
+    obligations: [{ id, version: 1, cents: preview.occurrences[0].approval.total }],
+    provenance: [],
+  },
+  forecast: { id, version: 1, approval: preview.occurrences[0].approval },
+};
 const response = (data: unknown, version = 1) => ({
   error: null,
   data: { ok: true, data, version, correlationId: id },
@@ -89,4 +120,82 @@ test('aceite atual é obrigatório e uma resposta de criação inválida não vi
     ok: false,
     code: 'PROVIDER_UNAVAILABLE',
   });
+});
+
+test('libera somente a evidência conferida, com prévia e versão da ocorrência', async () => {
+  mocks.rpc
+    .mockResolvedValueOnce(response(match))
+    .mockResolvedValueOnce(response({ id, occurrenceId: id }, 3));
+  expect(await previewReleaseCardPurchaseMatch(id)).toMatchObject({ ok: true, data: match });
+  expect(
+    await releaseCardPurchaseMatch({
+      payload: id,
+      preview: match,
+      version: 2,
+      key: id,
+      reason: request.reason,
+    }),
+  ).toMatchObject({ ok: true, version: 3 });
+  expect(mocks.rpc.mock.calls).toEqual([
+    ['preview_release_card_purchase_match', { p_match_id: id }],
+    [
+      'release_card_purchase_match',
+      { p_match_id: id, p_preview: match, p_version: 2, p_key: id, p_reason: request.reason },
+    ],
+  ]);
+});
+
+test('preserva a obrigação classificada na prévia de adoção e rejeita outra origem', async () => {
+  const first = preview.occurrences[0].approval;
+  const adoption = {
+    number: 1,
+    transactionId: id,
+    transactionVersion: 2,
+    obligationId: id,
+    obligationVersion: 1,
+  };
+  const proposed = { ...payload, adoptOccurrences: [adoption] };
+  const reviewed = {
+    ...preview,
+    adoptOccurrences: [
+      {
+        ...adoption,
+        approval: first,
+        transaction: {
+          transactionId: id,
+          canonicalId: id,
+          accountId: id,
+          version: 2,
+          date: '2058-12-01',
+          description: terms.description,
+          cents: first.total,
+          originalCents: first.total,
+          originalCurrency: 'BRL',
+          direction: 'OUT',
+          economicType: 'EXPENSE',
+          categoryId: terms.categoryId,
+          operatorId: null,
+          reviewState: 'CONFIRMED',
+          responsibility: 'SHARED',
+          needsReview: false,
+          importUndoneAt: null,
+          obligations: [{ id, version: 1, cents: first.total }],
+          provenance: [],
+        },
+      },
+    ],
+  };
+  mocks.rpc.mockResolvedValueOnce(response(reviewed)).mockResolvedValueOnce(response({ id }));
+  expect(await previewCardPurchasePlan(proposed)).toMatchObject({ ok: true, data: reviewed });
+  expect(
+    await createCardPurchasePlan({ ...request, payload: proposed, preview: reviewed }),
+  ).toMatchObject({ ok: true, data: { id } });
+  const wrong = {
+    ...reviewed,
+    adoptOccurrences: [{ ...reviewed.adoptOccurrences[0], obligationId: terms.categoryId }],
+  };
+  expect(
+    await createCardPurchasePlan({ ...request, payload: proposed, preview: wrong }),
+  ).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' });
+  expect(mocks.rpc).toHaveBeenCalledTimes(2);
 });

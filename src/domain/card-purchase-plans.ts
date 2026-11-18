@@ -5,7 +5,13 @@ import { MAX_INSTALLMENTS } from './installments';
 import { allocate } from './money/allocate';
 import { installmentAmounts } from './money/calculations';
 import type { IncomeBasis } from './money/income';
-import { approvePurchase, policySchema, purchaseSchema } from './money/responsibility';
+import {
+  approvePurchase,
+  obligationApprovalSchema,
+  policySchema,
+  purchaseSchema,
+} from './money/responsibility';
+import { transactionBasisSchema } from './card-bills';
 
 export const cardPurchasePlanTermsSchema = z.strictObject({
   accountId: z.uuid(),
@@ -19,6 +25,30 @@ export const cardPurchasePlanTermsSchema = z.strictObject({
   responsibility: policySchema,
 });
 export type CardPurchasePlanTerms = z.infer<typeof cardPurchasePlanTermsSchema>;
+
+const adoptionInputSchema = z.strictObject({
+  number: z.number().int().min(1).max(MAX_INSTALLMENTS),
+  transactionId: z.uuid(),
+  transactionVersion: z.number().int().positive(),
+  obligationId: z.uuid(),
+  obligationVersion: z.number().int().positive(),
+});
+export const cardPurchasePlanPayloadSchema = cardPurchasePlanTermsSchema
+  .extend({
+    adoptOccurrences: z.array(adoptionInputSchema).max(MAX_INSTALLMENTS),
+  })
+  .refine(
+    ({ adoptOccurrences, installmentCount }) =>
+      adoptOccurrences.every((a) => a.number <= installmentCount) &&
+      new Set(adoptOccurrences.map((a) => a.number)).size === adoptOccurrences.length &&
+      new Set(adoptOccurrences.map((a) => a.transactionId)).size === adoptOccurrences.length &&
+      new Set(adoptOccurrences.map((a) => a.obligationId)).size === adoptOccurrences.length,
+  );
+export type CardPurchasePlanPayload = z.infer<typeof cardPurchasePlanPayloadSchema>;
+export const cardPurchaseAdoptionSchema = adoptionInputSchema.extend({
+  approval: obligationApprovalSchema,
+  transaction: transactionBasisSchema,
+});
 
 export function previewCardPurchasePlan(
   input: unknown,
@@ -90,4 +120,6 @@ export function previewCardPurchasePlan(
   return { ...terms, contractPeriod, approval, occurrences };
 }
 
-export type CardPurchasePlanPreview = ReturnType<typeof previewCardPurchasePlan>;
+export type CardPurchasePlanPreview = ReturnType<typeof previewCardPurchasePlan> & {
+  adoptOccurrences?: z.infer<typeof cardPurchaseAdoptionSchema>[];
+};

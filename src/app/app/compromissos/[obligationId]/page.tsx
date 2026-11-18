@@ -23,7 +23,9 @@ export default async function PurchaseDetail({
   const [record, catalog] = await Promise.all([
     client
       .from('obligations_history_read')
-      .select('snapshot,cancelled')
+      .select(
+        'snapshot,cancelled,commitment_id,retired_by_occurrence_id,replacement_obligation_id,retired_by,retired_at,retirement_reason',
+      )
       .eq('household_id', membership.household_id)
       .eq('id', obligationId)
       .maybeSingle(),
@@ -44,6 +46,7 @@ export default async function PurchaseDetail({
           catalog?.members.find((person) => person.id === id)?.name ?? 'Integrante não disponível',
       ) as [string, string])
     : null;
+  const retired = record.data?.retired_by_occurrence_id;
   return (
     <section className="section-group stack">
       <PageHeader
@@ -73,6 +76,27 @@ export default async function PurchaseDetail({
               consumo ativo; composição, rateio e histórico permanecem preservados.
             </p>
           )}
+          {retired && (
+            <div role="status" className="stack">
+              <p>Esta previsão foi substituída por uma compra já registrada.</p>
+              <p>
+                {record.data.retirement_reason} ·{' '}
+                {catalog.members.find((m) => m.id === record.data?.retired_by)?.name ??
+                  'Integrante'}
+                {record.data.retired_at
+                  ? ` · ${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Fortaleza' }).format(new Date(record.data.retired_at))}`
+                  : ''}
+              </p>
+              {record.data.replacement_obligation_id && (
+                <Link
+                  className="action-link"
+                  href={`/app/compromissos/${record.data.replacement_obligation_id}?${shell}`}
+                >
+                  Ver compra vinculada
+                </Link>
+              )}
+            </div>
+          )}
           <PurchaseSummary approval={approved.data} names={names} />
           <ul>
             {approved.data.components.map((component, index) => (
@@ -85,10 +109,23 @@ export default async function PurchaseDetail({
           </ul>
         </>
       )}
-      <Link className="action-link" href={`/app/configuracoes?tipo=commitment.create&${shell}`}>
-        Histórico de compras
+      {approved.success && approved.data.contract && record.data?.commitment_id && (
+        <Link
+          className="action-link"
+          href={`/app/contas/parcelamentos/${record.data.commitment_id}?${shell}`}
+        >
+          Ver parcelamento
+        </Link>
+      )}
+      <Link
+        className="action-link"
+        href={`/app/configuracoes?tipo=${approved.success && approved.data.contract ? 'card_purchase.create' : 'commitment.create'}&${shell}`}
+      >
+        {approved.success && approved.data.contract
+          ? 'Histórico de parcelamentos'
+          : 'Histórico de compras'}
       </Link>
-      {approved.success && record.data?.cancelled === false && (
+      {approved.success && record.data?.cancelled === false && !retired && (
         <Link
           className="action-link icon-action"
           href={`/app/lancamentos/novo?${shell}&obrigacao=${obligationId}`}

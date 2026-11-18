@@ -5,7 +5,11 @@ import type { ComponentProps } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CardPurchasePlanEditor } from '@/app/app/contas/parcelamentos/plan-editor';
 import { HiddenValues } from '@/components/privacy';
-import { previewCardPurchasePlan, type CardPurchasePlanTerms } from '@/domain/card-purchase-plans';
+import {
+  previewCardPurchasePlan,
+  type CardPurchasePlanPreview,
+  type CardPurchasePlanTerms,
+} from '@/domain/card-purchase-plans';
 import { resolveIncomeBasis } from '@/domain/money/income';
 import type { ManualCatalog } from '@/server/manual-catalog';
 
@@ -59,13 +63,68 @@ const success = { ok: true, data: { id: planId }, version: 1, correlationId } as
 const reviewLabel = 'Revisar parcelamento';
 const contractLabel = 'Data da compra';
 const descriptionLabel = 'Descrição da compra';
+const adoptionNumberLabel = 'Parcela desta compra';
+const adoption = {
+  accountId,
+  transactionId: '11111111-1111-4111-8111-111111111111',
+  transactionVersion: 3,
+  obligationId: '22222222-2222-4222-8222-222222222222',
+  obligationVersion: 2,
+  description: 'Lançamento já classificado sintético',
+  cents: '20000',
+  period: '2027-03-01',
+};
+const adoptionPointer = {
+  number: 4,
+  transactionId: adoption.transactionId,
+  transactionVersion: adoption.transactionVersion,
+  obligationId: adoption.obligationId,
+  obligationVersion: adoption.obligationVersion,
+};
+const adoptionSnapshot: NonNullable<CardPurchasePlanPreview['adoptOccurrences']>[number] = {
+  ...adoptionPointer,
+  approval: {
+    ...preview(initialTerms).occurrences[3].approval,
+    contract: undefined,
+    description: adoption.description,
+    dueDate: '2027-04-15',
+  },
+  transaction: {
+    transactionId: adoption.transactionId,
+    canonicalId: adoption.transactionId,
+    accountId,
+    version: adoption.transactionVersion,
+    date: '2027-03-04',
+    description: adoption.description,
+    cents: adoption.cents,
+    originalCents: adoption.cents,
+    originalCurrency: 'BRL',
+    direction: 'OUT',
+    economicType: 'EXPENSE',
+    categoryId,
+    operatorId: null,
+    reviewState: 'CONFIRMED',
+    responsibility: 'SHARED',
+    needsReview: false,
+    importUndoneAt: null,
+    obligations: [
+      { id: adoption.obligationId, version: adoption.obligationVersion, cents: adoption.cents },
+    ],
+    provenance: [],
+  },
+};
 
-function setup() {
-  const previewAction = vi.fn(
-    async ({ adoptOccurrences, ...terms }: CardPurchasePlanTerms & { adoptOccurrences: [] }) => {
-      expect(adoptOccurrences).toEqual([]);
-      return { ok: true as const, data: preview(terms), version: 1, correlationId };
-    },
+function setup(source?: typeof adoption) {
+  const previewAction = vi.fn<ComponentProps<typeof CardPurchasePlanEditor>['previewAction']>(
+    async ({ adoptOccurrences, ...terms }) => ({
+      ok: true as const,
+      data: {
+        ...preview(terms),
+        ...(adoptOccurrences.length > 0 && { adoptOccurrences: [adoptionSnapshot] }),
+      },
+      version: 1,
+      correlationId,
+    }),
   );
   const createAction = vi
     .fn<ComponentProps<typeof CardPurchasePlanEditor>['createAction']>()
@@ -74,6 +133,7 @@ function setup() {
     <HiddenValues.Provider value={hidden}>
       <CardPurchasePlanEditor
         catalog={{ ...catalog }}
+        adoption={source}
         query={query}
         previewAction={previewAction}
         createAction={createAction}
@@ -91,8 +151,8 @@ function setup() {
 function fill(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
-function fillDraft() {
-  fill('Cartão', accountId);
+function fillDraft(chooseAccount = true) {
+  if (chooseAccount) fill('Cartão', accountId);
   fill(descriptionLabel, 'Compra sintética');
   fill('Categoria', categoryId);
   fill('Primeira competência', '12/2026');
@@ -109,6 +169,49 @@ function confirm() {
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
 }
 afterEach(cleanup);
+
+it('US-06-02: cria plano adotando a obrigação existente após escolher a parcela de forma explícita', async () => {
+  const { previewAction, createAction, setContext } = setup(adoption);
+  expect(screen.getByLabelText('Cartão')).toBeDisabled();
+  expect(screen.getByLabelText('Cartão')).toHaveValue(accountId);
+  expect(screen.getByLabelText(contractLabel)).toHaveValue('');
+  expect(screen.getByLabelText(adoptionNumberLabel)).toHaveValue('');
+  expect(screen.getByText(adoption.description)).toBeVisible();
+  expect(screen.getByText(/Competência 03\/2027/)).toHaveTextContent('R$ 200,00');
+  fillDraft(false);
+  fill(contractLabel, '20/11/2026');
+  fireEvent.click(screen.getByRole('button', { name: reviewLabel }));
+  await waitFor(() => expect(screen.getByLabelText(adoptionNumberLabel)).toHaveFocus());
+  expect(previewAction).not.toHaveBeenCalled();
+  fill(adoptionNumberLabel, '7');
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: reviewLabel }));
+  });
+  await waitFor(() => expect(screen.getByLabelText(adoptionNumberLabel)).toBeInvalid());
+  expect(previewAction).not.toHaveBeenCalled();
+  fill(adoptionNumberLabel, '4');
+  setContext(true);
+  expect(document.body).not.toHaveTextContent(adoption.description);
+  setContext(false);
+  expect(screen.getByLabelText(adoptionNumberLabel)).toHaveValue('4');
+  const dialog = await review();
+  const payload = { ...initialTerms, adoptOccurrences: [adoptionPointer] };
+  expect(previewAction).toHaveBeenCalledExactlyOnceWith(payload);
+  expect(dialog).toHaveTextContent('Parcela 4 · Compra classificada');
+  expect(dialog).toHaveTextContent('A classificação e o rateio originais serão preservados');
+  expect(dialog).toHaveTextContent('15/04/2027');
+  expect(dialog).toHaveTextContent('30/04/2027');
+  expect(createAction).not.toHaveBeenCalled();
+  confirm();
+  await screen.findByRole('link', { name: 'Ver parcelamento registrado' });
+  expect(createAction).toHaveBeenCalledExactlyOnceWith({
+    payload,
+    preview: { ...preview(initialTerms), adoptOccurrences: [adoptionSnapshot] },
+    version: 0,
+    key: expect.any(String),
+    reason: 'Planejamento sintético',
+  });
+});
 
 it('US-06-02: exige a data da compra independentemente das datas iniciais e restringe o catálogo', async () => {
   const { previewAction } = setup();
@@ -259,6 +362,54 @@ it('US-06-02: oculta o rascunho e o recibo sem perder um envio pendente ou a cha
     'href',
     `/app/contas/parcelamentos/${planId}?periodo=2027-02`,
   );
+});
+
+it('US-06-02: preserva envio incerto durante bloqueios de sessão e destrava após conflito de versão', async () => {
+  const { previewAction, createAction } = setup();
+  const sessionErrors = [
+    ['AUTH_REQUIRED', 'Autentique-se novamente.'],
+    ['MFA_REQUIRED', 'Confirme a segurança da sessão.'],
+    ['FORBIDDEN', 'A sessão não pode concluir o comando.'],
+  ] as const;
+  createAction.mockResolvedValueOnce({
+    ok: false,
+    code: 'PROVIDER_UNAVAILABLE',
+    message: 'Resultado indisponível.',
+    correlationId,
+  });
+  for (const [code, message] of sessionErrors)
+    createAction.mockResolvedValueOnce({ ok: false, code, message, correlationId });
+  createAction.mockResolvedValueOnce({
+    ok: false,
+    code: 'VERSION_CONFLICT',
+    message: 'A contratação mudou. Revise a prévia.',
+    correlationId,
+  });
+  fillDraft();
+  fill(contractLabel, '20/11/2026');
+  await review();
+  confirm();
+  await screen.findByText(/Resultado não confirmado/);
+  for (const [, message] of sessionErrors) {
+    confirm();
+    await screen.findByText(message);
+    expect(screen.getByLabelText(descriptionLabel)).toBeDisabled();
+  }
+  confirm();
+  await screen.findByText('A contratação mudou. Revise a prévia.');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(screen.getByLabelText(descriptionLabel)).toBeEnabled();
+  expect(screen.getByLabelText(descriptionLabel)).toHaveValue('Compra sintética');
+  expect(screen.getByLabelText(contractLabel)).toHaveValue('20/11/2026');
+  const initialRequest = createAction.mock.calls[0][0];
+  expect(createAction.mock.calls.map(([request]) => request)).toEqual(
+    Array(sessionErrors.length + 2).fill(initialRequest),
+  );
+  await review();
+  confirm();
+  await screen.findByRole('link', { name: 'Ver parcelamento registrado' });
+  expect(previewAction).toHaveBeenCalledTimes(2);
+  expect(createAction.mock.calls.at(-1)?.[0].key).not.toBe(initialRequest.key);
 });
 
 it('US-06-02: limita a contagem e exibe todas as ocorrências longas sob demanda', async () => {

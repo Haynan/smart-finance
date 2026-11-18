@@ -64,10 +64,12 @@ export function PlanList({
 }
 
 export function OccurrenceList({
+  planId,
   rows,
   query,
   pagination,
 }: {
+  planId: string;
   rows: CardPurchaseOccurrence[];
   query: string;
   pagination: DataTablePagination;
@@ -80,6 +82,16 @@ export function OccurrenceList({
       title="Ver parcela"
     >
       <Icon name="eye" />
+    </Link>
+  );
+  const match = (p: CardPurchaseOccurrence) => (
+    <Link
+      className="action-link icon-action"
+      href={`/app/contas/parcelamentos/${planId}/${p.id}?${query}`}
+      aria-label={`Conferir referência da parcela ${p.sequence}`}
+      title="Conferir referência"
+    >
+      <Icon name="link" />
     </Link>
   );
   return (
@@ -100,13 +112,25 @@ export function OccurrenceList({
           header: 'Valor',
           cell: ({ row }) => <MoneyValue cents={row.original.total_cents} />,
         },
-        { id: 'open', header: 'Consultar', cell: ({ row }) => detail(row.original) },
+        {
+          id: 'open',
+          header: 'Consultar',
+          cell: ({ row }) => (
+            <div className="flex flex-wrap gap-2">
+              {detail(row.original)}
+              {match(row.original)}
+            </div>
+          ),
+        },
       ]}
       card={(p) => (
         <div className="stack">
           <div className="collection-toolbar">
             <h3>Parcela {p.sequence}</h3>
-            {detail(p)}
+            <div className="flex flex-wrap gap-2">
+              {detail(p)}
+              {match(p)}
+            </div>
           </div>
           <p>
             {formatPeriod(p.period.slice(0, 7))} · Vence {formatCivil(p.due_date)}

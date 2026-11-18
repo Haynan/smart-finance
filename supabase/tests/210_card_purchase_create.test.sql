@@ -81,6 +81,12 @@ select is((select count(*)::int from public.obligations_read o where o.commitmen
 reset role;
 select is((select count(*) from private.payments),payments_before,'Criar plano conserva pagamentos') from plan_case;
 select is((select count(*) from private.settlement_postings),postings_before,'Criar plano conserva lançamentos de acerto') from plan_case;
+select throws_ok(format('update private.obligations set snapshot=snapshot-''contract'' where commitment_id=%L and sequence=1; set constraints all immediate',
+  receipt#>>'{data,id}'),'23514',null,'Obrigação gerada conserva o marcador contratual autêntico') from plan_case;
+select throws_ok(format('update private.obligations set snapshot=jsonb_set(snapshot,''{incomeBasis,period}'',''"2026-12-01"'') where commitment_id=%L and sequence=1; set constraints all immediate',
+  receipt#>>'{data,id}'),'23514',null,'Base de renda da obrigação deve coincidir com a contratação') from plan_case;
+select throws_ok(format('update private.commitments set contract_date=contract_date+1 where id=%L; set constraints all immediate',receipt#>>'{data,id}'),
+  '23514',null,'Data da contratação confirmada é imutável') from plan_case;
 set constraints all immediate;
 select * from finish();
 rollback;

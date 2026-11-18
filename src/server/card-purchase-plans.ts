@@ -7,6 +7,7 @@ import { anchoredMonth } from '@/domain/dates/calendar';
 import { MAX_INSTALLMENTS } from '@/domain/installments';
 import { incomePeriod } from '@/domain/money/income';
 import { obligationApprovalSchema } from '@/domain/money/responsibility';
+import { transactionBasisSchema } from '@/domain/card-bills';
 
 const id = z.uuid();
 const version = z.number().int().positive();
@@ -66,6 +67,19 @@ const occurrenceSchema = z
 
 export type CardPurchasePlan = z.infer<typeof planSchema>;
 export type CardPurchaseOccurrence = z.infer<typeof occurrenceSchema>;
+
+const candidateSchema = z.object({
+  transaction_id: id,
+  household_id: id,
+  account_id: id,
+  version,
+  date: civilDate,
+  description: z.string().min(1).max(1000),
+  cents: transactionBasisSchema.shape.cents,
+  provenance: transactionBasisSchema.shape.provenance,
+  needs_review: z.boolean(),
+  active_occurrence_id: id.nullable(),
+});
 
 function readPage<T>(
   result: { data: unknown[] | null; count: number | null; error: unknown },
@@ -149,4 +163,111 @@ export async function readCardPurchaseOccurrences(
     page,
     (r) => r.household_id === household && r.commitment_id === planId,
   );
+}
+
+export async function readCardPurchaseOccurrence(
+  client: SupabaseClient<Database>,
+  household: string,
+  planId: string,
+  occurrenceId: string,
+) {
+  if (![household, planId, occurrenceId].every((value) => id.safeParse(value).success)) return null;
+  const result = await client
+    .from('card_purchase_occurrences_read')
+    .select('*')
+    .eq('household_id', household)
+    .eq('commitment_id', planId)
+    .eq('id', occurrenceId)
+    .maybeSingle();
+  const row = occurrenceSchema.safeParse(result.data);
+  return !result.error &&
+    row.success &&
+    row.data.household_id === household &&
+    row.data.commitment_id === planId &&
+    row.data.id === occurrenceId
+    ? row.data
+    : null;
+}
+
+export async function readCardPurchaseCandidates(
+  client: SupabaseClient<Database>,
+  household: string,
+  input: { accountId: string; occurrenceId: string; page: number },
+) {
+  const { accountId, occurrenceId, page } = input;
+  if (
+    ![household, accountId, occurrenceId].every((value) => id.safeParse(value).success) ||
+    !pageNumber.safeParse(page).success
+  )
+    return null;
+  const result = await client
+    .from('card_purchase_candidates_read')
+    .select(
+      'transaction_id,household_id,account_id,version,date,description,cents,provenance,needs_review,active_occurrence_id',
+      { count: 'exact' },
+    )
+    .eq('household_id', household)
+    .eq('account_id', accountId)
+    .or(`active_occurrence_id.is.null,active_occurrence_id.eq.${occurrenceId}`)
+    .order('date', { ascending: false })
+    .order('transaction_id')
+    .range((page - 1) * pageSize, page * pageSize - 1);
+  const pageRows = readPage(
+    result,
+    candidateSchema,
+    page,
+    (row) =>
+      row.household_id === household &&
+      row.account_id === accountId &&
+      (row.active_occurrence_id === null || row.active_occurrence_id === occurrenceId),
+  );
+  if (!pageRows) return null;
+  return {
+    total: pageRows.total,
+    rows: pageRows.rows.map((row) => {
+      const numbers = [
+        ...new Set(
+          row.provenance.flatMap((origin) => origin.cardMetadata?.installmentNumber ?? []),
+        ),
+      ];
+      return {
+        id: row.transaction_id,
+        version: row.version,
+        description: row.description,
+        date: row.date,
+        cents: row.cents,
+        needsReview: row.needs_review,
+        installmentNumber: numbers.length === 1 ? numbers[0] : null,
+      };
+    }),
+  };
+}
+
+export async function readActivePurchaseMatch(
+  client: SupabaseClient<Database>,
+  family: string,
+  occurrenceId: string,
+) {
+  if (!id.safeParse(family).success || !id.safeParse(occurrenceId).success) return null;
+  const result = await client
+    .from('card_purchase_matches_read')
+    .select('id,transaction_id,occurrence_id,household_id,state')
+    .eq('household_id', family)
+    .eq('occurrence_id', occurrenceId)
+    .eq('state', 'ACTIVE')
+    .maybeSingle();
+  if (result.error) return null;
+  if (!result.data) return { match: null };
+  const row = z
+    .object({
+      id,
+      transaction_id: id,
+      occurrence_id: id,
+      household_id: id,
+      state: z.literal('ACTIVE'),
+    })
+    .safeParse(result.data);
+  return row.success && row.data.occurrence_id === occurrenceId && row.data.household_id === family
+    ? { match: { id: row.data.id, transactionId: row.data.transaction_id } }
+    : null;
 }

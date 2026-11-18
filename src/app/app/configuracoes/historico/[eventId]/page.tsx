@@ -29,6 +29,7 @@ import { ReviewAudit } from '@/app/app/lancamentos/review-summary';
 import { RuleAudit } from '@/app/app/configuracoes/regras/rule-summary';
 import { TransferAudit } from '@/app/app/lancamentos/transfer-summary';
 import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
+import { cardPurchasePlanTermsSchema } from '@/domain/card-purchase-plans';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -62,6 +63,7 @@ export default async function AuditDetail({
     .object({ cents: incomeSchema.shape.cents.nullable() })
     .safeParse(changes.before);
   const purchase = approvalSchema.safeParse(changes.after);
+  const plan = cardPurchasePlanTermsSchema.strip().safeParse(changes.after);
   const account = accountSchema.safeParse(changes.after);
   const category = categorySchema
     .partial({ kind: true })
@@ -377,6 +379,36 @@ export default async function AuditDetail({
           </dl>
         ) : (
           <p role="alert">Não foi possível ler os valores desta alteração.</p>
+        )
+      ) : data.action === 'card_purchase.create' ? (
+        plan.success && z.uuid().safeParse(data.entity_id).success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              <div>
+                <dt>Compra</dt>
+                <dd>{plan.data.description}</dd>
+              </div>
+              <div>
+                <dt>Data da compra</dt>
+                <dd>{formatCivil(plan.data.contractDate)}</dd>
+              </div>
+              <div>
+                <dt>Total informativo</dt>
+                <dd>
+                  <MoneyValue cents={plan.data.totalCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Parcelas</dt>
+                <dd>{plan.data.installmentCount}</dd>
+              </div>
+            </dl>
+            <Link className="action-link" href={`/app/contas/parcelamentos/${data.entity_id}`}>
+              Ver parcelamento
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler os dados do parcelamento.</p>
         )
       ) : data.action === 'commitment.create' ? (
         purchase.success ? (

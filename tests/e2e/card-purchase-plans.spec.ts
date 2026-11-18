@@ -13,6 +13,7 @@ test('US-06-02 / CT-07: confirma R$ 1.200 em seis competências sem criar outro 
   try {
     const suffix = crypto.randomUUID().slice(0, 8);
     const description = `Compra parcelada ${suffix}`;
+    const reason = `Conferência do plano sintético ${suffix}`;
     const member = await client.from('my_membership').select('member_id').single();
     expect(member.data?.member_id).toBeTruthy();
     const [accountResponse, categoryResponse] = await Promise.all([
@@ -60,9 +61,7 @@ test('US-06-02 / CT-07: confirma R$ 1.200 em seis competências sem criar outro 
     await page
       .getByRole('combobox', { name: 'Responsabilidade', exact: true })
       .selectOption('HALF');
-    await page
-      .getByRole('textbox', { name: 'Motivo do registro', exact: true })
-      .fill('Conferência do plano sintético');
+    await page.getByRole('textbox', { name: 'Motivo do registro', exact: true }).fill(reason);
     const trigger = page.getByRole('button', { name: 'Revisar parcelamento', exact: true });
     await trigger.focus();
     await page.keyboard.press('Enter');
@@ -103,6 +102,106 @@ test('US-06-02 / CT-07: confirma R$ 1.200 em seis competências sem criar outro 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    await page.getByRole('link', { name: 'Ver parcela 1', exact: true }).click();
+    await page.getByRole('link', { name: 'Histórico de parcelamentos', exact: true }).click();
+    await expect(page).toHaveURL(/tipo=card_purchase\.create/);
+    const event = page
+      .getByRole('list', { name: 'Alterações registradas' })
+      .getByRole('listitem')
+      .filter({ hasText: reason });
+    await expect(event).toContainText('Parcelamento registrado');
+    await event.getByRole('link', { name: /Ver alteração de/ }).click();
+    await expect(page.getByRole('main')).toContainText(description);
+    await page.getByRole('link', { name: 'Ver parcelamento', exact: true }).click();
+    await expect(page.getByRole('heading', { name: description, exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Mostrar valores', exact: true }).click();
+    const purchaseName = `Parcela importada ${suffix}`;
+    await page.goto('/app/importacoes/nova?periodo=2058-12');
+    const form = page.getByRole('form', { name: 'Preparar importação de extrato' });
+    await form.getByLabel('Conta do extrato').selectOption(account.data.id);
+    await form.getByLabel('Formato do arquivo').selectOption('CSV');
+    await form.getByLabel('Arquivo sintético').setInputFiles({
+      name: 'cartao-sintetico.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`Data;Descrição;Valor\n15/12/2058;${purchaseName};-200,00\n`),
+    });
+    await form.getByRole('button', { name: 'Gerar prévia', exact: true }).click();
+    await page.getByLabel('Motivo da importação').fill('Ingerir a primeira parcela sintética');
+    await page.getByRole('button', { name: 'Revisar importação', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Resumo da importação', exact: true }),
+    ).toBeVisible();
+    const movement = await client
+      .from('review_transactions_read')
+      .select('id,obligation_id')
+      .eq('account_id', account.data.id)
+      .eq('description', purchaseName)
+      .single();
+    expect(movement.error).toBeNull();
+    expect(movement.data?.obligation_id).toBeNull();
+
+    const planPath = `/app/contas/parcelamentos/${planId}`;
+    await page.goto(`${planPath}?periodo=2058-12`);
+    const matchLink = page.getByRole('link', {
+      name: 'Conferir referência da parcela 1',
+      exact: true,
+    });
+    const matchPath = await matchLink.getAttribute('href');
+    expect(matchPath).toBeTruthy();
+    await matchLink.click();
+    const candidates = page.getByRole('list', { name: 'Lançamentos candidatos' });
+    await expect(candidates).toContainText('Número da parcela não confirmado');
+    await candidates
+      .getByRole('button', { name: `Selecionar ${purchaseName}`, exact: true })
+      .click();
+    await page.getByLabel('Motivo do registro').fill('A origem corresponde à primeira parcela');
+    await page.getByRole('button', { name: 'Revisar vínculo', exact: true }).click();
+    await expect(
+      dialog.getByRole('heading', { name: 'Confirmar vínculo da parcela', exact: true }),
+    ).toBeFocused();
+    await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Vínculo registrado.', { exact: true })).toBeFocused();
+    const linked = await client
+      .from('transaction_obligation_links_read')
+      .select('obligation_id,cents')
+      .eq('transaction_id', movement.data!.id)
+      .single();
+    expect(linked.error).toBeNull();
+    expect(linked.data?.cents).toBe('20000');
+    const linkedPart = await client
+      .from('card_purchase_occurrences_read')
+      .select('effective_obligation_id')
+      .eq('commitment_id', planId)
+      .eq('sequence', 1)
+      .single();
+    expect(linkedPart.error).toBeNull();
+    expect(linked.data?.obligation_id).toBe(linkedPart.data?.effective_obligation_id);
+    const obligations = await client
+      .from('obligations_read')
+      .select('period,total')
+      .eq('commitment_id', planId)
+      .order('period');
+    expect(obligations.error).toBeNull();
+    expect(obligations.data).toEqual(actual.data);
+    await page.goto(matchPath!);
+    await expect(
+      page.getByRole('link', { name: 'Ver lançamento vinculado', exact: true }),
+    ).toBeVisible();
+    await page.getByLabel('Motivo do registro').fill('Liberar apenas a referência sintética');
+    await page.getByRole('button', { name: 'Revisar liberação', exact: true }).click();
+    await expect(
+      dialog.getByRole('heading', { name: 'Remover referência', exact: true }),
+    ).toBeFocused();
+    await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Referência liberada.', { exact: true })).toBeFocused();
+    const preserved = await client
+      .from('transaction_obligation_links_read')
+      .select('obligation_id,cents')
+      .eq('transaction_id', movement.data!.id)
+      .single();
+    expect(preserved.error).toBeNull();
+    expect(preserved.data).toEqual(linked.data);
   } finally {
     await clearFixtureMfa();
   }

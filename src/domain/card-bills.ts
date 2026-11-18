@@ -72,7 +72,7 @@ const provenanceSchema = z
       .refine((p) => p.billId === (p.cardMetadata?.billId ?? null)),
   )
   .refine((rows) => new Set(rows.map((row) => row.refId)).size === rows.length);
-const transactionBasisSchema = z.strictObject({
+export const transactionBasisSchema = z.strictObject({
   transactionId: id,
   canonicalId: id,
   accountId: id,

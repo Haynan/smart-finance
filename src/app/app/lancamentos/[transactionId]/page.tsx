@@ -382,6 +382,22 @@ export default async function TransactionDetail({
           <div className="detail-layout">
             <section className="surface stack">
               <h3>Componentes, rateios e vínculos</h3>
+              {!readOnly &&
+                record.data.accountType === 'CREDIT_CARD' &&
+                record.data.direction === 'OUT' &&
+                record.data.reviewState === 'CONFIRMED' &&
+                !record.data.importUndoneAt &&
+                (record.data.economicType === 'EXPENSE' || record.data.economicType === 'FEE') &&
+                record.data.cents &&
+                record.data.cents !== '0' &&
+                record.data.obligationId && (
+                  <Link
+                    className="action-link"
+                    href={`/app/contas/parcelamentos/nova?${shell}&origem=${transactionId}`}
+                  >
+                    Organizar parcelamento
+                  </Link>
+                )}
               {!links.count && (
                 <p>
                   Sem compra vinculada. Classifique com uma composição nova ou escolha uma compra

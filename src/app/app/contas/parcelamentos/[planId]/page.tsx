@@ -79,6 +79,7 @@ export default async function CardPurchasePlanDetail({
           <CollectionState state="error" />
         ) : (
           <OccurrenceList
+            planId={planId}
             rows={parts.rows}
             query={shell}
             pagination={planPagination(

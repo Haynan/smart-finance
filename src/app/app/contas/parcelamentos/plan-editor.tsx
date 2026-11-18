@@ -9,11 +9,11 @@ import { CivilDateField, MoneyField, MoneyValue, PeriodField } from '@/component
 import { ContentPanel } from '@/components/page-layout';
 import { PrivateLink } from '@/components/private-link';
 import { HiddenValues } from '@/components/privacy';
-import { responsibilityLabels } from '@/components/purchase-summary';
+import { PurchaseSummary, responsibilityLabels } from '@/components/purchase-summary';
 import {
   cardPurchasePlanTermsSchema,
+  type CardPurchasePlanPayload,
   type CardPurchasePlanPreview,
-  type CardPurchasePlanTerms,
 } from '@/domain/card-purchase-plans';
 import { formatCivil, formatPeriod, parsePeriod } from '@/domain/dates/civil';
 import { MAX_INSTALLMENTS } from '@/domain/installments';
@@ -21,9 +21,8 @@ import { purchaseFields } from '@/domain/purchase-fields';
 import type { CommandResult } from '@/server/commands/result';
 import type { ManualCatalog } from '@/server/manual-catalog';
 
-type ManualPlan = CardPurchasePlanTerms & { adoptOccurrences: [] };
 type CreatePlan = {
-  payload: ManualPlan;
+  payload: CardPurchasePlanPayload;
   preview: CardPurchasePlanPreview;
   version: 0;
   key: string;
@@ -36,10 +35,17 @@ type Review = {
   names: [string, string];
 };
 type Receipt = { id: string; version: number; correlationId: string };
+export type CardPurchasePlanAdoption = Omit<
+  CardPurchasePlanPayload['adoptOccurrences'][number],
+  'number'
+> & { accountId: string; description: string; cents: string; period: string };
 type Props = {
   catalog: ManualCatalog;
   query: string;
-  previewAction: (payload: ManualPlan) => Promise<CommandResult<CardPurchasePlanPreview>>;
+  adoption?: CardPurchasePlanAdoption;
+  previewAction: (
+    payload: CardPurchasePlanPayload,
+  ) => Promise<CommandResult<CardPurchasePlanPreview>>;
   createAction: (request: CreatePlan) => Promise<CommandResult<{ id: string }>>;
 };
 
@@ -68,6 +74,7 @@ const fields = z
         `Informe um número inteiro de parcelas entre 1 e ${MAX_INSTALLMENTS}.`,
       )
       .transform(Number),
+    adoptionNumber: z.string(),
     responsibility: purchaseFields.shape.components.element.shape.policy,
     reason: purchaseFields.shape.reason,
   })
@@ -131,21 +138,30 @@ function PlanPreview({ review }: { review: Review }) {
     names,
   } = review;
   const count = preview.occurrences.length;
-  const occurrence = ({ sequence, approval }: CardPurchasePlanPreview['occurrences'][number]) => (
-    <li key={sequence} className="grid gap-1 border-t py-3">
-      <p className="font-semibold">
-        Parcela {sequence} de {count}
-      </p>
-      <p>
-        Competência {formatPeriod(approval.period.slice(0, 7))} ·{' '}
-        {sequence === count ? 'Vencimento final' : 'Vencimento'} {formatCivil(approval.dueDate)}
-      </p>
-      <p className="break-words">
-        <MoneyValue cents={approval.total} /> · {names[0]} <MoneyValue cents={approval.shares[0]} />{' '}
-        · {names[1]} <MoneyValue cents={approval.shares[1]} />
-      </p>
-    </li>
-  );
+  const adoptions = preview.adoptOccurrences ?? [];
+  const adopted = new Map(adoptions.map(({ number, approval }) => [number, approval]));
+  const occurrence = ({
+    sequence,
+    approval: planned,
+  }: CardPurchasePlanPreview['occurrences'][number]) => {
+    const approval = adopted.get(sequence) ?? planned;
+    return (
+      <li key={sequence} className="grid gap-1 border-t py-3">
+        <p className="font-semibold">
+          Parcela {sequence} de {count}
+        </p>
+        <p>
+          Competência {formatPeriod(approval.period.slice(0, 7))} ·{' '}
+          {sequence === count ? 'Vencimento final' : 'Vencimento'} {formatCivil(approval.dueDate)}
+        </p>
+        <p className="break-words">
+          <MoneyValue cents={approval.total} /> · {names[0]}{' '}
+          <MoneyValue cents={approval.shares[0]} /> · {names[1]}{' '}
+          <MoneyValue cents={approval.shares[1]} />
+        </p>
+      </li>
+    );
+  };
   return (
     <section className="stack">
       <h3 className="break-words">{preview.description}</h3>
@@ -176,9 +192,31 @@ function PlanPreview({ review }: { review: Review }) {
         </p>
       )}
       <p>
-        O plano registra {count === 1 ? 'uma parcela prevista' : `${count} parcelas previstas`} como
-        compromissos. Nenhum pagamento será registrado.
+        O plano reúne {count === 1 ? 'uma parcela' : `${count} parcelas`}. Nenhum pagamento será
+        registrado.
       </p>
+      {adoptions.map(({ number, transaction, approval }) => {
+        const plannedDueDate = preview.occurrences[number - 1].approval.dueDate;
+        return (
+          <section key={number} className="stack">
+            <h3>Parcela {number} · Compra classificada</h3>
+            <p className="break-words">
+              {transaction.description} · {formatCivil(transaction.date)}
+            </p>
+            <p>A classificação e o rateio originais serão preservados com a obrigação existente.</p>
+            {approval.dueDate !== plannedDueDate && (
+              <p>
+                Vencimento no calendário do plano {formatCivil(plannedDueDate)} · Vencimento
+                preservado {formatCivil(approval.dueDate)}
+              </p>
+            )}
+            <details className="disclosure">
+              <summary>Conferir composição e rateio originais</summary>
+              <PurchaseSummary approval={approval} names={names} />
+            </details>
+          </section>
+        );
+      })}
       <ol>{preview.occurrences.slice(0, 1).map(occurrence)}</ol>
       {count > 2 && (
         <details className="disclosure" onToggle={(event) => setExpanded(event.currentTarget.open)}>
@@ -192,9 +230,17 @@ function PlanPreview({ review }: { review: Review }) {
   );
 }
 
-export function CardPurchasePlanEditor({ catalog, query, previewAction, createAction }: Props) {
+export function CardPurchasePlanEditor({
+  catalog,
+  query,
+  adoption,
+  previewAction,
+  createAction,
+}: Props) {
   const hidden = useContext(HiddenValues);
-  const accounts = catalog.accounts.filter((account) => account.type === 'CREDIT_CARD');
+  const accounts = catalog.accounts.filter(
+    (account) => account.type === 'CREDIT_CARD' && (!adoption || account.id === adoption.accountId),
+  );
   const categories = catalog.categories.filter(
     (category) => category.kind === 'CONSUMPTION' && !category.archived,
   );
@@ -209,7 +255,7 @@ export function CardPurchasePlanEditor({ catalog, query, previewAction, createAc
   const form = useForm({
     resolver: zodResolver(fields),
     defaultValues: {
-      accountId: '',
+      accountId: adoption?.accountId ?? '',
       categoryId: '',
       description: '',
       contractDate: '',
@@ -217,6 +263,7 @@ export function CardPurchasePlanEditor({ catalog, query, previewAction, createAc
       firstDueDate: '',
       totalCents: '',
       installmentCount: '',
+      adoptionNumber: '',
       responsibility: { mode: 'HALF' },
       reason: '',
     },
@@ -237,14 +284,42 @@ export function CardPurchasePlanEditor({ catalog, query, previewAction, createAc
     sending.current = true;
     try {
       if (!(await form.trigger(undefined, { shouldFocus: true }))) return false;
-      const { reason, ...values } = fields.parse(form.getValues());
+      const { reason, adoptionNumber, ...values } = fields.parse(form.getValues());
+      const number = Number(adoptionNumber);
+      if (
+        adoption &&
+        (!/^\d{1,4}$/.test(adoptionNumber) || number < 1 || number > values.installmentCount)
+      ) {
+        form.setError(
+          'adoptionNumber',
+          {
+            type: 'validate',
+            message: `Indique a parcela desta compra, de 1 a ${values.installmentCount}.`,
+          },
+          { shouldFocus: true },
+        );
+        return false;
+      }
       const account = accounts.find((item) => item.id === values.accountId);
       const category = categories.find((item) => item.id === values.categoryId);
       if (!account || !category) {
         setError('Selecione um cartão e uma categoria disponíveis.');
         return false;
       }
-      const payload: ManualPlan = { ...values, adoptOccurrences: [] };
+      const payload: CardPurchasePlanPayload = {
+        ...values,
+        adoptOccurrences: adoption
+          ? [
+              {
+                number,
+                transactionId: adoption.transactionId,
+                transactionVersion: adoption.transactionVersion,
+                obligationId: adoption.obligationId,
+                obligationVersion: adoption.obligationVersion,
+              },
+            ]
+          : [],
+      };
       setBusy(true);
       const result = await previewAction(payload);
       if (!result.ok) {
@@ -287,7 +362,11 @@ export function CardPurchasePlanEditor({ catalog, query, previewAction, createAc
       else if (result.code === 'PROVIDER_UNAVAILABLE') {
         setUncertain(true);
         return unknownResult;
-      } else if (!uncertain) setReview(null);
+      } else if (result.code === 'VERSION_CONFLICT' || !uncertain) {
+        // O comando consulta o replay antes de declarar conflito de versão.
+        setUncertain(false);
+        setReview(null);
+      }
       return result;
     } catch {
       setUncertain(true);
@@ -345,6 +424,7 @@ export function CardPurchasePlanEditor({ catalog, query, previewAction, createAc
   const firstDueDate = field('firstDueDate');
   const total = field('totalCents');
   const count = field('installmentCount');
+  const adoptionNumber = field('adoptionNumber');
   const responsibility = field('responsibility.mode');
   const reason = field('reason');
   return (
@@ -359,9 +439,23 @@ export function CardPurchasePlanEditor({ catalog, query, previewAction, createAc
       {uncertain && (
         <p role="status">Repita a confirmação para recuperar o resultado deste envio.</p>
       )}
+      {adoption && (
+        <section className="stack" aria-label="Compra classificada para adoção">
+          <PrivateLink
+            className="action-link break-words"
+            href={`/app/lancamentos/${adoption.transactionId}?${query}`}
+          >
+            {adoption.description}
+          </PrivateLink>
+          <p>
+            Competência {formatPeriod(adoption.period.slice(0, 7))} ·{' '}
+            <MoneyValue cents={adoption.cents} />
+          </p>
+        </section>
+      )}
       <fieldset className="form-fields" disabled={busy || uncertain}>
         <Field id={account.id} label="Cartão" error={account.error}>
-          <select {...account.input} required>
+          <select {...account.input} required disabled={!!adoption}>
             <option value="">Selecione</option>
             {accounts.map((item) => (
               <option key={item.id} value={item.id}>
@@ -405,6 +499,11 @@ export function CardPurchasePlanEditor({ catalog, query, previewAction, createAc
         <Field id={count.id} label="Número de parcelas" error={count.error}>
           <input {...count.input} required inputMode="numeric" maxLength={4} />
         </Field>
+        {adoption && (
+          <Field id={adoptionNumber.id} label="Parcela desta compra" error={adoptionNumber.error}>
+            <input {...adoptionNumber.input} required inputMode="numeric" maxLength={4} />
+          </Field>
+        )}
         <Field id={responsibility.id} label="Responsabilidade" error={responsibility.error}>
           <select {...responsibility.input}>
             {Object.entries(responsibilityLabels).map(([value, label]) => (
