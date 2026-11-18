@@ -2,16 +2,20 @@
 
 **Objetivo vigente:** concluir **somente a Sprint 06**, por pedido do proprietário, com TDD/Ponytail full, revisão independente `APPROVED`, PR, CI, merge e CI pós-merge. Sprints 07–12 ficam para outro pedido. Sprint 05 integrada no squash `2e135aa` com CI pós-merge aprovado. Trabalho atual no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`, branch `codex/sprint-06-cartoes-faturas`. Preservar o visual escuro e azul do finance-ai, Mulish, interface enxuta e PWA de smartphone. [PR #6](https://github.com/Haynan/smart-finance/pull/6) · [CI](https://github.com/Haynan/smart-finance/actions/runs/43916059609)
 
-| Sprint                             | Estado vigente                                                           | Próximo gate                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| 06 — cartões/faturas/parcelamentos | US-06-01 em validação integrada. Domínio da US-06-02 com testes focados. | Gates e QA de faturas, depois integração de parcelamentos, quitação e ajustes. |
-| 07–12                              | Adiadas por pedido do proprietário.                                      | Novo pedido.                                                                   |
+| Sprint                             | Estado vigente                                                              | Próximo gate                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 06 — cartões/faturas/parcelamentos | US-06-01 e 02 validadas no alcance local. Quitação e ajustes em integração. | Validar ajustes e executar gates, revisão da sprint e entrega. |
+| 07–12                              | Adiadas por pedido do proprietário.                                         | Novo pedido.                                                   |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
 
 **US-06-01 — validada no alcance local:** SQL `0e17614`, domínio/servidor `8fa075e` e interface `95e0f32` receberam `SPEC_PASS / QUALITY_APPROVED`. As 54 jornadas Chromium passaram após a correção de leitura `465ccf3`, incluindo as nove que falharam anteriormente. QA em 18 combinações com 15 conjuntos financeiros inalterados. O gate de segurança passou depois de isolar o aviso de desenvolvimento nas duas versões conhecidas. Pareceres, falhas e provas em `VALIDACAO.md`. A revisão independente de toda a sprint e a integração remota continuam pendentes.
 
-**US-06-02 — em implementação:** cálculo e snapshots contratuais em `947efdf`. Criação SQL 023 tem RED e 17 pgTAP aprovados. Ações, leitores e editor de criação passaram testes focados. Associação, adoção, recomposição e liberação ainda em implementação. Pendentes jornada real e validação integrada desta história.
+**US-06-02 — revisão independente aprovada:** `APPROVED` em `9dfe107`, com criação, adoção, vínculo, recomposição e liberação sem duplicar despesa. Passaram 109 pgTAP específicos e a jornada Chromium em 360 px. Parecer, REDs e limitações em `VALIDACAO.md`.
+
+**US-06-03 — integração em validação:** a jornada Chromium da fatura mista passou com duas faces, R$ 50 pendentes e revisão na versão 3 do mesmo pagamento. O probe SQL isolado confirmou uma única escrita na disputa pelo último centavo. Gates da sprint ainda pendentes.
+
+**US-06-04 — integração em andamento:** matemática cumulativa e editor passaram testes focados. A validação de estorno em período fechado, encargo e dívida carregada depende da integração da migration 025.
 
 **Entrega local e revisão independente concluídas — 16/11/2026:** US-05-01–05 validadas; parecer **APPROVED** para `a427f377`, tree `ed870fc9`, sem achados remanescentes. Gate completo `36952`: 492 Vitest, 1.431 pgTAP e 51 Chromium; QA `24210`: 69 telas/larguras e 13 hashes inalterados. Matriz, RED/GREEN e limites em `docs/VALIDACAO.md`. A integração e os links dos CIs pré/pós-merge são registrados na [PR da Sprint 05](https://github.com/Haynan/smart-finance/pulls?q=is%3Apr%20head%3Acodex%2Fsprint-05-revisao-lancamentos), que é a fonte do encerramento operacional. Sprint 06 exige novo pedido; sem autorização de produção, contas pessoais ou provas externas fictícias. Os registros seguintes são históricos.
 
