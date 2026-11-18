@@ -58,7 +58,7 @@ export default async function TransactionDetail({
     row,
     links,
     catalog,
-    payment,
+    directPayment,
     history,
     applications,
     transfers,
@@ -102,6 +102,18 @@ export default async function TransactionDetail({
     readDuplicateCandidates(client, membership.household_id, { transactionId, page: 1 }),
     readDuplicateMerges(client, membership.household_id, { transactionId, page: 1 }),
   ]);
+  const receivedCardPayment = transfers?.find(
+    (entry) => entry.kind === 'CARD_PAYMENT' && entry.incoming?.id === transactionId,
+  );
+  const payment =
+    !directPayment.error && !directPayment.data && receivedCardPayment
+      ? await client
+          .from('payments_read')
+          .select('id,status,version,posting_date')
+          .eq('household_id', membership.household_id)
+          .eq('transfer_link_id', receivedCardPayment.id)
+          .maybeSingle()
+      : directPayment;
   if (!row.error && !row.data) notFound();
   const record = row.data ? reviewTransaction(row.data) : null;
   const readOnly =

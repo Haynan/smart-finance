@@ -49,6 +49,8 @@ vi.mock('@/server/card-bills', () => ({
   readCardBillCandidates: async () => props.candidates,
   readCardBillSource: async () => null,
 }));
+vi.mock('@/server/card-bill-payments', () => ({ readCardBillPaymentInputs: async () => null }));
+vi.mock('@/server/card-bill-adjustments', () => ({ readCardBillAdjustments: async () => null }));
 vi.mock('@/app/app/contas/faturas/actions', () => ({
   previewCardBill: mocks.preview,
   saveCardBill: mocks.save,

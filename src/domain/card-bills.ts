@@ -457,7 +457,8 @@ export const cardBillItemSchema = z
         approvedBasis: i.approvedBasis,
         needsReview: 'needsReview' in i.approvedBasis ? i.approvedBasis.needsReview : false,
       }).success &&
-      i.needsReview === pendingBasis(i.approvedBasis, i.currentBasis),
+      (i.needsReview === pendingBasis(i.approvedBasis, i.currentBasis) ||
+        (i.kind === 'ADJUSTMENT' && i.needsReview)),
   );
 export type CardBillItem = z.infer<typeof cardBillItemSchema>;
 export const cardBillSourceSchema = z

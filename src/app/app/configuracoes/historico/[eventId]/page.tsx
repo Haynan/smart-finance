@@ -64,6 +64,7 @@ export default async function AuditDetail({
     .safeParse(changes.before);
   const purchase = approvalSchema.safeParse(changes.after);
   const plan = cardPurchasePlanTermsSchema.strip().safeParse(changes.after);
+  const adjustmentBill = z.uuid().safeParse(changes.billId);
   const account = accountSchema.safeParse(changes.after);
   const category = categorySchema
     .partial({ kind: true })
@@ -498,6 +499,18 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler o saldo inicial desta alteração.</p>
         )
+      ) : data.action === 'card_bill_payment.record' ||
+        data.action === 'card_bill_payment.review_pending' ? (
+        <Link className="action-link" href={`/app/acerto/pagamentos/${data.entity_id}`}>
+          Ver pagamento da fatura
+        </Link>
+      ) : data.action.startsWith('card_bill_adjustment.') && adjustmentBill.success ? (
+        <Link
+          className="action-link"
+          href={`/app/contas/faturas/${adjustmentBill.data}#ajuste-${data.entity_id}`}
+        >
+          Ver ajuste da fatura
+        </Link>
       ) : data.action === 'payment.record' ? (
         payment && paymentState.success ? (
           <PaymentSummary

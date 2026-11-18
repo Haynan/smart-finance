@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
+import { readCardBillPaymentDetail } from '@/server/card-bill-payments';
 import {
   buildPaymentBreakdown,
   paymentStatusSchema,
@@ -44,30 +45,44 @@ export default async function PaymentDetail({
   const payment = record.data;
   const status = paymentStatusSchema.safeParse(payment.status);
   const generation = payment.status === 'REVERSED' ? payment.version - 1 : payment.version;
-  const [catalog, source, contributions, allocations, identityDetail] = await Promise.all([
+  const cardPayment = payment.card_bill_id !== null;
+  const [catalog, source, contributions, allocations, identityDetail, card] = await Promise.all([
     readManualCatalog(client, membership.household_id),
-    client
-      .from('review_transactions_history_read')
-      .select('account_id')
-      .eq('household_id', membership.household_id)
-      .eq('id', payment.transaction_id)
-      .maybeSingle(),
-    client
-      .from('payment_contributions_read')
-      .select('member_id,cents')
-      .eq('household_id', membership.household_id)
-      .eq('payment_id', paymentId)
-      .eq('payment_version', generation),
-    client
-      .from('payment_allocations_read')
-      .select('obligation_id,cents,financed_a,financed_b')
-      .eq('household_id', membership.household_id)
-      .eq('payment_id', paymentId)
-      .eq('payment_version', generation)
-      .order('obligation_id'),
+    cardPayment
+      ? null
+      : client
+          .from('review_transactions_history_read')
+          .select('account_id')
+          .eq('household_id', membership.household_id)
+          .eq('id', payment.transaction_id)
+          .maybeSingle(),
+    cardPayment
+      ? null
+      : client
+          .from('payment_contributions_read')
+          .select('member_id,cents')
+          .eq('household_id', membership.household_id)
+          .eq('payment_id', paymentId)
+          .eq('payment_version', generation),
+    cardPayment
+      ? null
+      : client
+          .from('payment_allocations_read')
+          .select('obligation_id,cents,financed_a,financed_b')
+          .eq('household_id', membership.household_id)
+          .eq('payment_id', paymentId)
+          .eq('payment_version', generation)
+          .order('obligation_id'),
     readTransactionIdentity(client, membership.household_id, payment.transaction_id),
+    cardPayment && status.success && payment.amount !== null
+      ? readCardBillPaymentDetail(client, membership.household_id, {
+          ...payment,
+          amount: payment.amount,
+          status: status.data,
+        })
+      : null,
   ]);
-  const labels = allocations.data?.length
+  const labels = allocations?.data?.length
     ? await client
         .from('obligations_history_read')
         .select('id,description,cancelled')
@@ -77,29 +92,39 @@ export default async function PaymentDetail({
           allocations.data.map((a) => a.obligation_id),
         )
     : null;
-  let breakdown: PaymentBreakdown | null = null;
-  try {
-    if (!catalog || source.error || contributions.error || allocations.error || labels?.error)
-      throw new Error('PAYMENT_UNAVAILABLE');
-    breakdown = buildPaymentBreakdown({
-      amount: payment.amount,
-      date: payment.posting_date,
-      paidOn: payment.paid_on,
-      accountType: catalog.accounts.find((a) => a.id === source.data?.account_id)?.type,
-      members: [payment.member_a, payment.member_b],
-      contributions: [payment.member_a, payment.member_b].map(
-        (id) => contributions.data?.find((c) => c.member_id === id)?.cents,
-      ),
-      allocations: allocations.data?.map((a) => ({
-        obligationId: a.obligation_id,
-        description: labels?.data?.find((o) => o.id === a.obligation_id)?.description,
-        cents: a.cents,
-        financed: [a.financed_a, a.financed_b],
-      })),
-    });
-  } catch {
-    breakdown = null;
-  }
+  let breakdown: PaymentBreakdown | null = card?.breakdown ?? null;
+  if (!cardPayment)
+    try {
+      if (
+        !catalog ||
+        !source ||
+        !contributions ||
+        !allocations ||
+        source.error ||
+        contributions.error ||
+        allocations.error ||
+        labels?.error
+      )
+        throw new Error('PAYMENT_UNAVAILABLE');
+      breakdown = buildPaymentBreakdown({
+        amount: payment.amount,
+        date: payment.posting_date,
+        paidOn: payment.paid_on,
+        accountType: catalog.accounts.find((a) => a.id === source.data?.account_id)?.type,
+        members: [payment.member_a, payment.member_b],
+        contributions: [payment.member_a, payment.member_b].map(
+          (id) => contributions.data?.find((c) => c.member_id === id)?.cents,
+        ),
+        allocations: allocations.data?.map((a) => ({
+          obligationId: a.obligation_id,
+          description: labels?.data?.find((o) => o.id === a.obligation_id)?.description,
+          cents: a.cents,
+          financed: [a.financed_a, a.financed_b],
+        })),
+      });
+    } catch {
+      breakdown = null;
+    }
   const search = await searchParams;
   const shell = shellQuery(search);
   const page =
@@ -129,7 +154,43 @@ export default async function PaymentDetail({
         <CollectionState state="error" />
       ) : (
         <>
-          <PaymentSummary value={breakdown} status={status.data} names={names} />
+          <PaymentSummary
+            value={breakdown}
+            status={status.data}
+            names={names}
+            cardPending={card?.pendingContributions}
+          />
+          {card && (
+            <>
+              <Link
+                className="action-link"
+                href={`/app/contas/faturas/${card.snapshot.billId}?${shell}`}
+              >
+                Ver fatura
+              </Link>
+              {card.events.length > 1 && (
+                <details className="disclosure">
+                  <summary>Histórico de aplicações</summary>
+                  <ul className="purchase-list">
+                    {card.events.map((event) => (
+                      <li key={event.payment_version}>
+                        <span>
+                          {event.kind === 'REVERSE' ? 'Reversão' : 'Aplicação'} · Versão{' '}
+                          {event.payment_version}
+                        </span>{' '}
+                        <Link
+                          className="action-link"
+                          href={`/app/contas/faturas/${event.card_bill_id}?${shell}`}
+                        >
+                          Ver fatura desta aplicação
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </>
+          )}
           {labels?.data?.some((obligation) => obligation.cancelled) && (
             <p role="status">
               Este pagamento revertido conserva a memória de uma compra que ficou inativa após
@@ -161,7 +222,10 @@ export default async function PaymentDetail({
       >
         <Icon name="eye" />
       </Link>
-      <Link className="action-link" href={`/app/configuracoes?tipo=payment.record&${shell}`}>
+      <Link
+        className="action-link"
+        href={`/app/configuracoes?tipo=${cardPayment ? 'card_bill_payment.record' : 'payment.record'}&${shell}`}
+      >
         Histórico de pagamentos
       </Link>
     </section>

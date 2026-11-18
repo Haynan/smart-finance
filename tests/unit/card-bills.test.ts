@@ -45,6 +45,30 @@ const basis = {
   obligations: [],
   provenance: candidate.provenance,
 };
+
+test('uma linha de ajuste pode pedir revisão financeira com a origem do demonstrativo preservada', () => {
+  const manualBasis = { cents: '-3000', currency: 'BRL' };
+  const row = {
+    ...itemRecord,
+    kind: 'ADJUSTMENT',
+    description: 'Estorno integralmente financiado antes da devolução',
+    transactionId: null,
+    canonicalId: null,
+    cents: '-3000',
+    originalCents: '-3000',
+    originalCurrency: 'BRL',
+    importedChargeId: null,
+    approvedBasis: manualBasis,
+    currentBasis: manualBasis,
+    obligationId: null,
+    obligationVersion: null,
+    needsReview: true,
+  };
+  expect(cardBillItemSchema.parse(row)).toEqual(row);
+  expect(
+    cardBillItemSchema.safeParse({ ...row, currentBasis: null, needsReview: false }).success,
+  ).toBe(false);
+});
 const txPayload = {
   ...payload,
   addItems: [{ kind: 'TRANSACTION', transactionId: transaction, transactionVersion: 3 }],
