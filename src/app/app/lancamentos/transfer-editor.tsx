@@ -1,7 +1,7 @@
 'use client';
 import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 import type { ManualCatalog } from '@/server/manual-catalog';
@@ -31,6 +31,8 @@ import {
   reverseTransfer,
 } from './transfer-actions';
 
+const subscribeHydration = () => () => {};
+
 type Fields = {
   kind: string;
   fromMemberId: string;
@@ -54,6 +56,11 @@ export function TransferEditor({
     sending = useRef(false),
     keys = useRef(new Map<string, string>()),
     undoField = useRef<HTMLInputElement>(null);
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    () => true,
+    () => false,
+  );
   const [source, setSource] = useState(initialSource),
     [record, setRecord] = useState(initialRecord),
     [selected, setSelected] = useState<TransferLeg | null>(null);
@@ -99,7 +106,7 @@ export function TransferEditor({
     source.needsReview ||
     !!(source.activeTransferId && source.activeTransferId !== active?.id);
   const linked = active?.state === 'LINKED';
-  const disabled = busy || saved || blocked || conflict;
+  const disabled = !hydrated || busy || saved || blocked || conflict;
   const fieldError = (name: FieldPath<Fields>) =>
     form.getFieldState(name, form.formState).error?.message;
   const register = (name: FieldPath<Fields>) => ({
@@ -649,7 +656,7 @@ export function TransferEditor({
           noValidate
           onSubmit={(event) => event.preventDefault()}
         >
-          <fieldset className="form-fields" disabled={busy || saved || conflict}>
+          <fieldset className="form-fields" disabled={!hydrated || busy || saved || conflict}>
             <h4>Desfazer vínculo entre movimentos</h4>
             <p>Desfazer preserva os movimentos, a classificação e a operação no histórico.</p>
             <label>

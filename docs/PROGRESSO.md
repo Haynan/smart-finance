@@ -9,7 +9,7 @@
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
 
-**Sprint 06 validada localmente.** `pnpm verify` passou em `5f7300`, com 11 bootstrap, 672 Vitest, 1.901 pgTAP e 57 jornadas Chromium. O teste mobile reproduziu e confirmou a correção da perda de ocultação ao trocar de perspectiva. As evidências de revisão independente e CI antes e depois do merge ficam no [PR #7](https://github.com/Haynan/smart-finance/pull/7).
+**Sprint 06 validada localmente.** `pnpm verify` passou em `27fc68`, com 11 bootstrap, 672 Vitest, 1.901 pgTAP e 57 jornadas Chromium. A suíte cobre as correções de privacidade na troca de perspectiva e de habilitação do formulário de vínculo. As evidências de revisão independente e CI antes e depois do merge ficam no [PR #7](https://github.com/Haynan/smart-finance/pull/7).
 
 **US-06-01 — composição de faturas.** Totais desconhecidos, diferença de cobertura e proveniência aparecem separadamente. Fatura de 51 itens conserva paginação e rascunho.
 
