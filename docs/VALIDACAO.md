@@ -1,6 +1,12 @@
 # Evidências de validação
 
-## Sprint 06 — baseline e execução em andamento
+## Sprint 06 — validação integrada local
+
+`pnpm verify` **2f6a31 exit 0** sobre a árvore de código `bd9f1489ed0185035750ee5aedebcecb57463593`. Passaram lint, Prettier, TypeScript, **11 bootstrap, 672 Vitest em 112 arquivos**, cobertura de 98,16% das linhas e 93,63% dos branches, **1.901 asserções pgTAP em 64 arquivos**, build otimizado, três verificações de artefatos e **57 jornadas Chromium**. A fatura de 51 itens passou em 2,1 s no gate completo, com a configuração original. Dados sintéticos e Pluggy em mock.
+
+A revisão independente somente leitura emitiu **APPROVED** para o candidato `6cb800752ef76ece964bd87acb6dbf344961da21`, sem achado acionável remanescente no código. O log está em `%TEMP%/smart-finance-sprint06-final-verify.log` e o parecer em `%TEMP%/smart-finance-sprint06-final-review.md`. O CI do PR prova a instalação em base nova. O resultado do merge e o CI da `main` ficam registrados no [PR da Sprint 06](https://github.com/Haynan/smart-finance/pulls?q=is%3Apr%20head%3Acodex%2Fsprint-06-cartoes-faturas).
+
+Os 61 arquivos cliente passaram a inspeção de segredos. A auditoria de dependências de runtime passou. A exceção temporária da cadeia de desenvolvimento do ESLint segue restrita ao aviso conhecido e às versões já verificadas. [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
 
 **US-06-02 com parecer `APPROVED`** para `9dfe107b0054bd4bee2eaf9e45b3ad57d821e83b`, árvore `1a67d4aae9132d5dd09b4240a84c1d50d3ca5cd5`. Em `3a65914`, o revisor encontrou dois P2. Após resposta perdida, `PERIOD_CLOSED` ou `VALIDATION_ERROR` deixava a edição bloqueada. RED `442abb` com oito falhas e GREEN `d01fc9` com 30 testes dos editores de compra, vínculo e quitação. Bloqueios de sessão anteriores ao replay conservam a tentativa. Um movimento de banco ou de outro cartão podia ocupar a obrigação prevista. RED `f6117f` com 19 falhas, incluindo o vínculo posterior do lançamento certo. GREEN `40a483` com 109 pgTAP em quatro arquivos, incluindo RLS e a conta do plano no seletor. Revisão somente leitura em `%TEMP%/smart-finance-us0602-re-review.md`.
 

@@ -1723,43 +1723,43 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-06-02 — Planos de compras parceladas
 
-- [ ] **Entregar a história:** Como casal, queremos prever parcelas sem lançar o total novamente.
+- [x] **Entregar a história:** Como casal, queremos prever parcelas sem lançar o total novamente.
 
 **Depende de:** US-06-01, US-03-03. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar parcelas com residual, número ausente e importação futura de parcela prevista.
-- [ ] Criar planos/ocorrências de aquisição, regra congelada e total comprometido separado.
-- [ ] Vincular parcela importada à prevista com referência forte; resolver ambiguidades na UI.
-- [ ] Mostrar fim previsto e parcelas remanescentes, sem criar parcela após o total definido.
-- [ ] **GREEN/REFACTOR:** executar CT-05, CT-07, CT-08, CT-25; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar parcelas com residual, número ausente e importação futura de parcela prevista.
+- [x] Criar planos/ocorrências de aquisição, regra congelada e total comprometido separado.
+- [x] Vincular parcela importada à prevista com referência forte; resolver ambiguidades na UI.
+- [x] Mostrar fim previsto e parcelas remanescentes, sem criar parcela após o total definido.
+- [x] **GREEN/REFACTOR:** executar CT-05, CT-07, CT-08, CT-25; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Compra de 1.200 em seis vezes registra 200 por competência; total informativo não é somado novamente.
 
 #### US-06-03 — Quitação integral e parcial da fatura
 
-- [ ] **Entregar a história:** Como casal, queremos registrar quem realmente pagou o cartão.
+- [x] **Entregar a história:** Como casal, queremos registrar quem realmente pagou o cartão.
 
 **Depende de:** US-06-02, US-03-05, US-05-03. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar fatura mista, pagamento parcial, dois pagadores e dupla face banco/cartão.
-- [ ] Implementar pagamento e alocação proporcional cumulativa com prévia e ajuste explícito.
-- [ ] Distinguir compra assumida de contribuição efetiva; valor sem classificação fica pendente de acerto.
-- [ ] Gerar postings apenas uma vez por pagamento confirmado e descontar contribuições diretas.
-- [ ] **GREEN/REFACTOR:** executar CT-25, CT-26, CT-27, CT-28, CT-53; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar fatura mista, pagamento parcial, dois pagadores e dupla face banco/cartão.
+- [x] Implementar pagamento e alocação proporcional cumulativa com prévia e ajuste explícito.
+- [x] Distinguir compra assumida de contribuição efetiva; valor sem classificação fica pendente de acerto.
+- [x] Gerar postings apenas uma vez por pagamento confirmado e descontar contribuições diretas.
+- [x] **GREEN/REFACTOR:** executar CT-25, CT-26, CT-27, CT-28, CT-53; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Fatura paga por ambos gera acerto líquido correto; pagamento não cria outra despesa.
 
 #### US-06-04 — Estornos, encargos e saldo carregado
 
-- [ ] **Entregar a história:** Como integrante, quero refletir correções do cartão sem recontar compras.
+- [x] **Entregar a história:** Como integrante, quero refletir correções do cartão sem recontar compras.
 
 **Depende de:** US-06-03. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Testar estorno parcial, estorno sem original e dívida carregada entre faturas.
-- [ ] Implementar vínculo de devolução e reversão proporcional do rateio original.
-- [ ] Registrar juros/tarifas informados separadamente; não calcular rotativo.
-- [ ] Carregar referência de dívida não paga sem duplicar o consumo em outra fatura.
-- [ ] **GREEN/REFACTOR:** executar CT-36, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar estorno parcial, estorno sem original e dívida carregada entre faturas.
+- [x] Implementar vínculo de devolução e reversão proporcional do rateio original.
+- [x] Registrar juros/tarifas informados separadamente; não calcular rotativo.
+- [x] Carregar referência de dívida não paga sem duplicar o consumo em outra fatura.
+- [x] **GREEN/REFACTOR:** executar CT-36, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Estorno não usa renda atual; saldo anterior não vira compra nova; dado sem origem permanece em revisão.
 
