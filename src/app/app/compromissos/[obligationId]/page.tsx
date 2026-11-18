@@ -1,4 +1,5 @@
 import { Icon } from '@/components/ui/icon';
+import { MoneyValue } from '@/components/financial-fields';
 import { PageHeader } from '@/components/page-layout';
 import {
   financialEvidencePage,
@@ -60,12 +61,13 @@ export default async function PurchaseDetail({
   const balance = financing
     ? await client
         .from(loan ? 'cash_loan_installments_read' : 'third_party_card_installments_read')
-        .select('open_cents')
+        .select('total_cents,adjusted_cents,paid_cents,open_cents')
         .eq('household_id', membership.household_id)
         .eq('obligation_id', obligationId)
         .maybeSingle()
     : null;
-  const openCents = balance?.data?.open_cents;
+  const openCents = balance?.data?.open_cents ?? null;
+  const adjustedCents = balance?.data?.adjusted_cents;
   const agreement = acquisition
     ? (
         await client
@@ -126,6 +128,30 @@ export default async function PurchaseDetail({
         <CollectionState state="error" />
       ) : (
         <>
+          {balance?.data && (
+            <dl className="summary-grid surface">
+              {adjustedCents != null && adjustedCents !== balance.data.total_cents && (
+                <div>
+                  <dt>Devido após ajustes</dt>
+                  <dd>
+                    <MoneyValue cents={adjustedCents} />
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Valor pago</dt>
+                <dd>
+                  <MoneyValue cents={balance.data.paid_cents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Saldo em aberto</dt>
+                <dd>
+                  <MoneyValue cents={openCents} />
+                </dd>
+              </div>
+            </dl>
+          )}
           {record.data.cancelled && (
             <p role="status">
               Compra inativa: a classificação que a gerou foi desfeita. Não é contabilizada no

@@ -1969,15 +1969,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-09-04 — Renegociação e histórico de acordo
 
-- [ ] **Entregar a história:** Como integrante, quero ajustar o saldo restante sem alterar o que já foi pago.
+- [x] **Entregar a história:** Como integrante, quero ajustar o saldo restante sem alterar o que já foi pago.
 
 **Depende de:** US-09-03. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar renegociação após duas parcelas e repetição da confirmação.
-- [ ] Criar versão do acordo, prévia do saldo substituído e novo calendário.
-- [ ] Preservar parcelas pagas, evidências e responsabilidades encerradas.
-- [ ] Registrar acréscimo/desconto manual com motivo; encerrar por perdão somente com ação explícita.
-- [ ] **GREEN/REFACTOR:** executar CT-33, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar renegociação após duas parcelas e repetição da confirmação.
+- [x] Criar versão do acordo, prévia do saldo substituído e novo calendário.
+- [x] Preservar parcelas pagas, evidências e responsabilidades encerradas.
+- [x] Registrar acréscimo/desconto manual com motivo; encerrar por perdão somente com ação explícita.
+- [x] **GREEN/REFACTOR:** executar CT-33, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Nenhuma renegociação recria principal pago; histórico explica saldo anterior e novo.
 

@@ -1,5 +1,12 @@
 # Evidências de validação
 
+## US-09-04 — renegociação e histórico do acordo
+
+- RED de 26 falhas esperadas em 35 contratos SQL. A leitura anterior repetia o valor transferido após estorno e mantinha no caixa projetado vencimentos substituídos. Os REDs de TypeScript cobriram os estados, a auditoria e o rótulo do subtotal em implantação com histórico anterior.
+- GREEN de **41 asserções pgTAP** em 262/263 e **426 asserções em 14 arquivos** na regressão. CT-33 preservou duas parcelas pagas, as cotas por integrante, a aquisição e o histórico. A substituição descontou só o saldo aberto. Em uma parcela de R$ 400 com R$ 250 pagos, transferir R$ 150 e estornar R$ 100 reabriu R$ 100 na parcela original. CT-54 conferiu replay e conflito de chave. Perdão e cancelamento exigiram confirmação explícita. Competências fechadas foram protegidas. A migração 041 foi aplicada transacionalmente ao banco sintético.
+- **69 Vitest em dez arquivos** e build otimizada exit 0. O leitor rotula o subtotal como pagamentos registrados no app, inclusive quando a implantação traz outros pagamentos no histórico. A revisão independente somente leitura retornou **APPROVED** após essa correção.
+- **14 jornadas Chromium** passaram. CT-33 transformou R$ 1.600 em R$ 1.650,03 por ajuste explícito de R$ 80,03 e desconto de R$ 30. A prévia passou com teclado, axe, ocultação e tela de 360 px. O perdão preservou a baixa anterior e foi distinguido da quitação. A primeira rodada expôs seletores frágeis do histórico de perdão e da lista paginada de conciliação. A rodada final passou com os seletores corrigidos. Logs em `%TEMP%/smart-finance-us0904-build-e2e.log` e `%TEMP%/smart-finance-us0904-e2e-final.log`.
+
 ## US-09-03 — devolução, antecipação e quitação
 
 - RED inicial de comportamento com 29 falhas esperadas nas suites 260/261. O domínio também reproduziu reentrada integral visível no banco, porém recusada pelo leitor da interface. O RED de revisão encontrou cinco falhas SQL sem o filtro de destinos elegíveis. A interface reproduziu busca incompatível e ausência de foco após consultar.

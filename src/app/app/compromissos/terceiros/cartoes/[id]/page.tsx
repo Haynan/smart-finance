@@ -22,6 +22,8 @@ const cardRow = z.object({
   next_due_date: civilDate.nullable(),
   open_cents: cents,
   remaining_installments: z.number().int().nonnegative(),
+  agreement_status: z.enum(['OPEN', 'SETTLED', 'FORGIVEN', 'CANCELLED']),
+  agreement_version: z.number().int().positive(),
   preview: thirdPartyCardPreviewSchema,
 });
 const installments = z.array(
@@ -33,6 +35,8 @@ const installments = z.array(
     total_cents: cents,
     paid_cents: cents.nullable(),
     open_cents: cents.nullable(),
+    adjusted_cents: cents.nullable(),
+    agreement_version: z.number().int().positive().nullable(),
   }),
 );
 
@@ -64,19 +68,25 @@ export default async function ThirdPartyCardDetail({
   function readSchedule(kind: 'ACQUISITION' | 'REPAYMENT', page: number) {
     return client
       .from('third_party_card_installments_read')
-      .select('obligation_id,sequence,period,due_date,total_cents,paid_cents,open_cents', {
-        count: 'exact',
-      })
+      .select(
+        'obligation_id,sequence,period,due_date,total_cents,adjusted_cents,paid_cents,open_cents,agreement_version',
+        {
+          count: 'exact',
+        },
+      )
       .eq('household_id', membership.household_id)
       .eq('card_id', id)
       .eq('plan_kind', kind)
+      .order('agreement_version')
       .order('sequence')
       .range((page - 1) * loanPageSize, page * loanPageSize - 1);
   }
   const [terms, purchase, repayment, people] = await Promise.all([
     client
       .from('third_party_cards_read')
-      .select('id,creditor_name,next_due_date,open_cents,remaining_installments,preview')
+      .select(
+        'id,creditor_name,next_due_date,open_cents,remaining_installments,agreement_status,agreement_version,preview',
+      )
       .eq('household_id', membership.household_id)
       .eq('id', id)
       .maybeSingle(),
@@ -94,8 +104,17 @@ export default async function ThirdPartyCardDetail({
     timeZone: TIME_ZONE,
   }).format(new Date());
   const due = card.data?.next_due_date;
+  const agreement = card.data?.agreement_status;
   const status =
-    card.data?.open_cents === '0' ? 'Quitada' : due && due < today ? 'Atrasada' : 'Em aberto';
+    agreement === 'FORGIVEN'
+      ? 'Perdoada'
+      : agreement === 'CANCELLED'
+        ? 'Cancelada'
+        : agreement === 'SETTLED'
+          ? 'Quitada'
+          : due && due < today
+            ? 'Atrasada'
+            : 'Em aberto';
   const preview = card.data?.preview;
   const category = preview
     ? await client
@@ -123,7 +142,7 @@ export default async function ThirdPartyCardDetail({
     redirect(href(Math.min(purchasePage, purchaseLast), Math.min(repaymentPage, repaymentLast)));
 
   function renderSchedule(kind: 'acquisition' | 'repayment') {
-    if (!preview) return null;
+    if (!preview || !card.success) return null;
     const acquisition = kind === 'acquisition';
     const response = acquisition ? purchase : repayment;
     const page = acquisition ? purchasePage : repaymentPage;
@@ -135,14 +154,22 @@ export default async function ThirdPartyCardDetail({
           <CollectionState state="error" />
         ) : (
           <>
+            {!acquisition && card.data.agreement_version > 1 && (
+              <p>
+                O total e os vencimentos acima registram o acordo original. A lista inclui as
+                parcelas revisadas.
+              </p>
+            )}
             <ol className="grid gap-3" aria-label={schedules[kind].installments}>
               {rows.data.map((row) => (
-                <li className="stack min-w-0 border-b pb-3 last:border-0" key={row.sequence}>
+                <li className="stack min-w-0 border-b pb-3 last:border-0" key={row.obligation_id}>
                   <PrivateLink
                     className="action-link"
                     href={`/app/compromissos/${row.obligation_id}${shell ? '?' + shell : ''}`}
                   >
-                    Parcela {row.sequence} de {preview[kind].installments.length}
+                    {row.agreement_version && row.agreement_version > 1
+                      ? `Parcela ${row.sequence} · Acordo ${row.agreement_version}`
+                      : `Parcela ${row.sequence} de ${preview[kind].installments.length}`}
                   </PrivateLink>
                   <p>
                     Competência {formatPeriod(row.period.slice(0, 7))} · Vencimento{' '}
@@ -163,6 +190,14 @@ export default async function ThirdPartyCardDetail({
                             <MoneyValue cents={row.paid_cents} />
                           </dd>
                         </div>
+                        {row.adjusted_cents !== null && row.adjusted_cents !== row.total_cents && (
+                          <div>
+                            <dt>Devido após ajustes</dt>
+                            <dd>
+                              <MoneyValue cents={row.adjusted_cents} />
+                            </dd>
+                          </div>
+                        )}
                         <div>
                           <dt>Saldo a reembolsar</dt>
                           <dd>
@@ -202,17 +237,26 @@ export default async function ThirdPartyCardDetail({
       <PageHeader
         title="Compra no cartão de terceiro"
         actions={
-          <Button
-            asChild
-            size="icon"
-            variant="outline"
-            aria-label="Voltar aos cartões de terceiros"
-            title="Voltar aos cartões de terceiros"
-          >
-            <PrivateLink href={listHref}>
-              <Icon name="arrow-left" />
-            </PrivateLink>
-          </Button>
+          <>
+            <Button
+              asChild
+              size="icon"
+              variant="outline"
+              aria-label="Voltar aos cartões de terceiros"
+              title="Voltar aos cartões de terceiros"
+            >
+              <PrivateLink href={listHref}>
+                <Icon name="arrow-left" />
+              </PrivateLink>
+            </Button>
+            <Button asChild variant="outline">
+              <PrivateLink
+                href={`/app/compromissos/terceiros/acordos/${id}${shell ? '?' + shell : ''}`}
+              >
+                Acordos e histórico
+              </PrivateLink>
+            </Button>
+          </>
         }
       />
       {terms.error || !card.success || !preview ? (
@@ -230,6 +274,10 @@ export default async function ThirdPartyCardDetail({
                 <div>
                   <dt>Situação da dívida</dt>
                   <dd>{status}</dd>
+                </div>
+                <div>
+                  <dt>Versão do acordo</dt>
+                  <dd>{card.data.agreement_version}</dd>
                 </div>
                 <div>
                   <dt>Saldo a reembolsar</dt>

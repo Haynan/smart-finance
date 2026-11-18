@@ -23,6 +23,8 @@ const loanRow = z.object({
   next_due_date: civilDate.nullable(),
   open_cents: cents,
   remaining_installments: z.number().int().nonnegative(),
+  agreement_status: z.enum(['OPEN', 'SETTLED', 'FORGIVEN', 'CANCELLED']),
+  agreement_version: z.number().int().positive(),
   preview: cashLoanPreviewSchema,
 });
 const installmentRows = z.array(
@@ -34,6 +36,8 @@ const installmentRows = z.array(
     total_cents: cents,
     paid_cents: cents,
     open_cents: cents,
+    adjusted_cents: cents,
+    agreement_version: z.number().int().positive(),
   }),
 );
 
@@ -64,18 +68,22 @@ export default async function CashLoanDetail({
     client
       .from('cash_loans_read')
       .select(
-        'id,description,creditor_name,next_due_date,open_cents,remaining_installments,preview',
+        'id,description,creditor_name,next_due_date,open_cents,remaining_installments,agreement_status,agreement_version,preview',
       )
       .eq('household_id', membership.household_id)
       .eq('id', id)
       .maybeSingle(),
     client
       .from('cash_loan_installments_read')
-      .select('obligation_id,sequence,period,due_date,total_cents,paid_cents,open_cents', {
-        count: 'exact',
-      })
+      .select(
+        'obligation_id,sequence,period,due_date,total_cents,adjusted_cents,paid_cents,open_cents,agreement_version',
+        {
+          count: 'exact',
+        },
+      )
       .eq('household_id', membership.household_id)
       .eq('loan_id', id)
+      .order('agreement_version')
       .order('sequence')
       .range((page - 1) * loanPageSize, page * loanPageSize - 1),
     client
@@ -98,24 +106,40 @@ export default async function CashLoanDetail({
     timeZone: TIME_ZONE,
   }).format(new Date());
   const due = loan.data?.next_due_date;
+  const agreement = loan.data?.agreement_status;
   const status =
-    loan.data?.open_cents === '0' ? 'Quitada' : due && due < today ? 'Atrasada' : 'Em aberto';
+    agreement === 'FORGIVEN'
+      ? 'Perdoada'
+      : agreement === 'CANCELLED'
+        ? 'Cancelada'
+        : agreement === 'SETTLED'
+          ? 'Quitada'
+          : due && due < today
+            ? 'Atrasada'
+            : 'Em aberto';
   return (
     <section className="stack">
       <PageHeader
         title="Empréstimo em dinheiro"
         actions={
-          <Button
-            asChild
-            size="icon"
-            variant="outline"
-            aria-label="Voltar aos compromissos com terceiros"
-            title="Voltar aos compromissos com terceiros"
-          >
-            <PrivateLink href={listHref}>
-              <Icon name="arrow-left" />
-            </PrivateLink>
-          </Button>
+          <>
+            <Button
+              asChild
+              size="icon"
+              variant="outline"
+              aria-label="Voltar aos compromissos com terceiros"
+              title="Voltar aos compromissos com terceiros"
+            >
+              <PrivateLink href={listHref}>
+                <Icon name="arrow-left" />
+              </PrivateLink>
+            </Button>
+            <Button asChild variant="outline">
+              <PrivateLink href={`${cashLoanRoute}/acordos/${id}${suffix}`}>
+                Acordos e histórico
+              </PrivateLink>
+            </Button>
+          </>
         }
       />
       {terms.error || !loan.success || !preview ? (
@@ -127,6 +151,10 @@ export default async function CashLoanDetail({
               <div>
                 <dt>Situação da dívida</dt>
                 <dd>{status}</dd>
+              </div>
+              <div>
+                <dt>Versão do acordo</dt>
+                <dd>{loan.data.agreement_version}</dd>
               </div>
               <div>
                 <dt>Saldo em aberto</dt>
@@ -146,7 +174,13 @@ export default async function CashLoanDetail({
               )}
             </dl>
           </ContentPanel>
-          <ContentPanel title="Termos do empréstimo">
+          <ContentPanel
+            title={
+              loan.data.agreement_version > 1
+                ? 'Termos iniciais do empréstimo'
+                : 'Termos do empréstimo'
+            }
+          >
             <div className="stack">
               <CashLoanTerms
                 preview={preview}
@@ -179,7 +213,9 @@ export default async function CashLoanDetail({
                         className="action-link"
                         href={`/app/compromissos/${item.obligation_id}${suffix}`}
                       >
-                        Parcela {item.sequence} de {preview.installments.length}
+                        {item.agreement_version === 1
+                          ? `Parcela ${item.sequence} de ${preview.installments.length}`
+                          : `Parcela ${item.sequence} · Acordo ${item.agreement_version}`}
                       </PrivateLink>
                       <p>
                         Competência {formatPeriod(item.period.slice(0, 7))} · Vencimento{' '}
@@ -198,6 +234,14 @@ export default async function CashLoanDetail({
                             <MoneyValue cents={item.paid_cents} />
                           </dd>
                         </div>
+                        {item.adjusted_cents !== item.total_cents && (
+                          <div>
+                            <dt>Devido após ajustes</dt>
+                            <dd>
+                              <MoneyValue cents={item.adjusted_cents} />
+                            </dd>
+                          </div>
+                        )}
                         <div>
                           <dt>Saldo em aberto</dt>
                           <dd>

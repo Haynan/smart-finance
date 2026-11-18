@@ -240,3 +240,18 @@ it('US-09-03: histórico distingue confirmação e reversão em espécie', async
     'Conciliação em espécie revertida',
   );
 });
+
+it('US-09-04: distingue as decisões do acordo e só volta ao histórico autorizado', async () => {
+  const { auditLabel, auditQuery, auditReturn } = await import('@/domain/audit');
+  for (const [action, label] of [
+    ['debt.renegotiate', 'Acordo renegociado'],
+    ['debt.forgive', 'Dívida perdoada'],
+    ['debt.cancel', 'Dívida cancelada'],
+  ])
+    expect(auditLabel(auditQuery({ tipo: action }).action)).toBe(label);
+  const path = '/app/compromissos/terceiros/acordos/11111111-1111-4111-8111-111111111111';
+  expect(auditReturn(path + '?periodo=2055-05&ocultar=1&pagina=3&destino=outro')).toBe(
+    path + '?periodo=2055-05&ocultar=1&pagina=3',
+  );
+  expect(auditReturn(path + '/../../nova?periodo=2055-05')).toBe('/app/configuracoes');
+});

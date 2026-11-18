@@ -346,7 +346,7 @@ isOneToOne: false
                   ]
                 },"cash_loan_installments_read": {
                   Row: {
-                    "due_date": string,"household_id": string,"loan_id": string,"obligation_id": string,"open_cents": string | null,"paid_cents": string | null,"period": string,"sequence": number,"total_cents": string | null
+                    "adjusted_cents": string | null,"agreement_version": number | null,"due_date": string,"household_id": string,"loan_id": string,"obligation_id": string,"open_cents": string | null,"paid_cents": string | null,"period": string,"sequence": number,"total_cents": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -354,7 +354,7 @@ isOneToOne: false
                   ]
                 },"cash_loans_read": {
                   Row: {
-                    "creditor_name": string,"description": string,"first_due_date": string | null,"household_id": string,"id": string,"last_due_date": string | null,"next_due_date": string | null,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null
+                    "agreement_status": string | null,"agreement_version": number,"creditor_name": string,"description": string,"first_due_date": string | null,"household_id": string,"id": string,"last_due_date": string | null,"next_due_date": string | null,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -748,7 +748,7 @@ isOneToOne: false
                   ]
                 },"third_party_card_installments_read": {
                   Row: {
-                    "card_id": string,"due_date": string,"household_id": string,"obligation_id": string,"open_cents": string | null,"paid_cents": string | null,"period": string,"plan_kind": string | null,"sequence": number,"total_cents": string | null
+                    "adjusted_cents": string | null,"agreement_version": number | null,"card_id": string,"due_date": string,"household_id": string,"obligation_id": string,"open_cents": string | null,"paid_cents": string | null,"period": string,"plan_kind": string | null,"sequence": number,"total_cents": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -756,7 +756,7 @@ isOneToOne: false
                   ]
                 },"third_party_cards_read": {
                   Row: {
-                    "acquisition_last_due_date": string | null,"creditor_name": string,"description": string,"household_id": string,"id": string,"next_due_date": string | null,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null,"repayment_last_due_date": string | null
+                    "acquisition_last_due_date": string | null,"agreement_status": string | null,"agreement_version": number,"creditor_name": string,"description": string,"household_id": string,"id": string,"next_due_date": string | null,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null,"repayment_last_due_date": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1002,6 +1002,9 @@ isOneToOne: false
 "preview_commitment":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"preview_debt_agreement":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_duplicate_merge":
 { Args: { "p_payload": Json }; Returns: Json
                            },
@@ -1056,6 +1059,9 @@ isOneToOne: false
 "read_cached_connection_refresh":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_resume": boolean,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"read_debt_agreement":
+{ Args: { "p_debt_id": string }; Returns: Json
+                           },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
                            },
@@ -1084,6 +1090,9 @@ isOneToOne: false
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "record_card_bill_payment":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"record_debt_agreement":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "record_manual_entry":

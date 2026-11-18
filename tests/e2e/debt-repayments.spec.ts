@@ -539,3 +539,331 @@ test('US-09-03 / E05: um débito CSV antecipado quita três reembolsos e preserv
     await clearFixtureMfa();
   }
 });
+
+async function paidCardFixture(
+  client: Client,
+  acquiredOn: string,
+  firstDueDate: string,
+  paidCount: 1 | 2,
+) {
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const account = await accountFixture(client, 'CASH', suffix);
+  const card = await cardFixture(client, suffix, acquiredOn, firstDueDate, 6);
+  const schedule = await card.installments();
+  const repayments = schedule.filter((row) => row.plan_kind === 'REPAYMENT');
+  const payments = [];
+  for (const row of repayments.slice(0, paidCount)) {
+    const movement = await manualCashDebit(
+      client,
+      account,
+      row.due_date,
+      'Devolução anterior ' + suffix + ' ' + row.sequence,
+    );
+    const payment = await pay(
+      client,
+      await paymentPayload(client, movement, [row], ['40000', '0']),
+    );
+    payments.push({ ...payment, movement, obligationId: row.obligation_id });
+  }
+  expect(payments).toHaveLength(paidCount);
+  return {
+    card,
+    account,
+    payments,
+    acquisitions: schedule.filter((row) => row.plan_kind === 'ACQUISITION'),
+  };
+}
+
+async function agreementSummary(client: Client, debtId: string) {
+  const result = await client
+    .from('third_party_cards_read')
+    .select('open_cents,next_due_date,remaining_installments,agreement_status,agreement_version')
+    .eq('id', debtId)
+    .single();
+  expect(result.error).toBeNull();
+  return result.data;
+}
+
+async function adjustedRepayments(client: Client, debtId: string) {
+  const result = await client
+    .from('third_party_card_installments_read')
+    .select('obligation_id,sequence,due_date,total_cents,paid_cents,open_cents,adjusted_cents')
+    .eq('card_id', debtId)
+    .eq('plan_kind', 'REPAYMENT')
+    .order('sequence');
+  expect(result.error).toBeNull();
+  return z
+    .array(scheduleRow.omit({ plan_kind: true }).extend({ adjusted_cents: z.string() }))
+    .parse(result.data);
+}
+
+async function paidEvidence(client: Client, paymentIds: string[]) {
+  const [payments, allocations, credits] = await Promise.all([
+    client
+      .from('payments_read')
+      .select('id,transaction_id,amount,paid_on,posting_date,status,version')
+      .in('id', paymentIds)
+      .order('id'),
+    client
+      .from('payment_allocations_read')
+      .select('id,payment_id,payment_version,obligation_id,cents,financed_a,financed_b')
+      .in('payment_id', paymentIds)
+      .order('id'),
+    client
+      .from('settlement_postings_read')
+      .select('id,payment_id,payment_version,member_id,cents')
+      .in('payment_id', paymentIds)
+      .order('id'),
+  ]);
+  expect(payments.error).toBeNull();
+  expect(allocations.error).toBeNull();
+  expect(credits.error).toBeNull();
+  return { payments: payments.data, allocations: allocations.data, credits: credits.data };
+}
+
+async function openAgreement(page: Page, debtId: string, month: string) {
+  await page.goto(cards + '/' + debtId + '?periodo=' + month);
+  await page.getByRole('link', { name: 'Acordos e histórico', exact: true }).click();
+  return page.getByRole('region', { name: 'Alterar acordo', exact: true });
+}
+
+async function previewAgreement(page: Page) {
+  const trigger = page.getByRole('button', { name: 'Prévia do acordo', exact: true });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Confirmar alteração do acordo', exact: true });
+  await expect(
+    dialog.getByRole('heading', { name: 'Confirmar alteração do acordo', exact: true }),
+  ).toBeFocused();
+  return { trigger, dialog };
+}
+
+async function confirmAgreement(page: Page) {
+  await page
+    .getByRole('dialog', { name: 'Confirmar alteração do acordo', exact: true })
+    .getByRole('button', { name: 'Confirmar', exact: true })
+    .click();
+  await expect(page.getByText('Acordo registrado.', exact)).toBeFocused();
+}
+
+test('US-09-04 / CT-33 @a11y: renegocia só R$ 1.600, mantém pagamentos e registra encargos e desconto', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  try {
+    const { card, payments, account, acquisitions } = await paidCardFixture(
+      client,
+      '2022-11-20',
+      '2022-12-10',
+      2,
+    );
+    const paymentIds = payments.map(({ id }) => id);
+    const evidence = await paidEvidence(client, paymentIds);
+    expect(evidence.payments).toHaveLength(2);
+    expect(evidence.allocations).toHaveLength(2);
+    expect(evidence.allocations).toEqual([
+      expect.objectContaining({ cents: '40000', financed_a: '28000', financed_b: '12000' }),
+      expect.objectContaining({ cents: '40000', financed_a: '28000', financed_b: '12000' }),
+    ]);
+    expect(await creditFor(client, account.ownerId, paymentIds)).toBe(24_000n);
+    expect(await agreementSummary(client, card.id)).toMatchObject({
+      open_cents: '160000',
+      agreement_status: 'OPEN',
+      agreement_version: 1,
+      remaining_installments: 4,
+    });
+    const report = async (period: string) =>
+      approved(
+        await client.rpc('read_monthly_plan', { p_period: period, p_page: 1 }),
+        monthlyPlanSchema,
+      );
+    const [oldDueBefore, lastPurchaseBefore, newDueBefore] = await Promise.all([
+      report('2023-04-01'),
+      report('2023-05-01'),
+      report('2023-08-01'),
+    ]);
+    const spent = (plan: Awaited<ReturnType<typeof report>>) =>
+      plan.categories.rows.find((row) => row.id === card.categoryId)?.knownCents ?? '0';
+    expect(spent(lastPurchaseBefore)).toBe('40000');
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    const editor = await openAgreement(page, card.id, '2023-01');
+    await editor.getByLabel('Ação do acordo', exact).selectOption('RENEGOTIATE');
+    await editor.getByLabel('Data do ajuste', exact).fill('20/01/2023');
+    await editor.getByLabel('Primeiro vencimento do novo acordo', exact).fill('30/06/2023');
+    await editor.getByLabel('Número de parcelas', exact).fill('4');
+    const charges = editor.getByLabel('Acréscimo do acordo', exact);
+    await charges.fill('80,03');
+    await editor.getByLabel('Desconto do acordo', exact).fill('30,00');
+    const reason = 'Acordo sintético redistribui o saldo pendente ' + card.id.slice(0, 8);
+    await editor.getByLabel('Justificativa', exact).fill(reason);
+    await page.getByRole('button', { name: 'Ocultar valores', exact: true }).click();
+    await expect(charges).toHaveCount(0);
+    await expect(page.getByText(/R\$\s*1\.600,00/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Mostrar valores', exact: true }).click();
+    await expect(charges).toHaveValue('80,03');
+    await expect(editor.getByLabel('Desconto do acordo', exact)).toHaveValue('30,00');
+
+    const { dialog } = await previewAgreement(page);
+    await expect(dialog).toContainText('Pagamentos registrados no app');
+    await expect(dialog).toContainText(/R\$\s*800,00/);
+    await expect(dialog).toContainText(/R\$\s*1\.600,00/);
+    await expect(dialog).toContainText(/R\$\s*1\.650,03/);
+    const replaced = dialog
+      .getByRole('list', { name: 'Parcelas substituídas', exact: true })
+      .getByRole('listitem');
+    await expect(replaced).toHaveCount(4);
+    const calendar = dialog
+      .getByRole('list', { name: 'Novo calendário', exact: true })
+      .getByRole('listitem');
+    await expect(calendar).toHaveCount(4);
+    await expect(calendar.first()).toContainText('30/06/2023');
+    await expect(calendar.first()).toContainText(/R\$\s*412,50/);
+    await expect(calendar.last()).toContainText('30/09/2023');
+    await expect(calendar.last()).toContainText(/R\$\s*412,51/);
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+        .violations,
+    ).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+    await confirmAgreement(page);
+    const history = page.getByRole('region', { name: 'Histórico de acordos', exact: true });
+    await expect(history).toContainText(/renegocia/i);
+    const revision = await client.from('audit_events').select('id').eq('reason', reason).single();
+    expect(revision.error).toBeNull();
+    const auditId = z.uuid().parse(revision.data?.id);
+    await expect(history.getByRole('link', { name: /Ver alteração/ })).toHaveAttribute(
+      'href',
+      new RegExp('/historico/' + auditId),
+    );
+    expect(await agreementSummary(client, card.id)).toMatchObject({
+      open_cents: '165003',
+      agreement_status: 'OPEN',
+      agreement_version: 2,
+      remaining_installments: 4,
+      next_due_date: '2023-06-30',
+    });
+    expect(await paidEvidence(client, paymentIds)).toEqual(evidence);
+    const maintained = await adjustedRepayments(client, card.id);
+    expect(maintained).toHaveLength(10);
+    expect(maintained.slice(0, 2)).toEqual(
+      payments.map(({ obligationId }, index) =>
+        expect.objectContaining({
+          obligation_id: obligationId,
+          sequence: index + 1,
+          total_cents: '40000',
+          adjusted_cents: '40000',
+          paid_cents: '40000',
+          open_cents: '0',
+        }),
+      ),
+    );
+    expect(
+      maintained
+        .slice(2, 6)
+        .map((row) => [row.total_cents, row.adjusted_cents, row.paid_cents, row.open_cents]),
+    ).toEqual(Array.from({ length: 4 }, () => ['40000', '0', '0', '0']));
+    expect(maintained.slice(6).map((row) => [row.due_date, row.open_cents])).toEqual([
+      ['2023-06-30', '41250'],
+      ['2023-07-30', '41251'],
+      ['2023-08-30', '41251'],
+      ['2023-09-30', '41251'],
+    ]);
+
+    const [oldDueAfter, lastPurchaseAfter, newDueAfter] = await Promise.all([
+      report('2023-04-01'),
+      report('2023-05-01'),
+      report('2023-08-01'),
+    ]);
+    expect(spent(lastPurchaseAfter)).toBe(spent(lastPurchaseBefore));
+    expect(spent(newDueAfter)).toBe(spent(newDueBefore));
+    expect(BigInt(oldDueBefore.cash.knownDueCents) - BigInt(oldDueAfter.cash.knownDueCents)).toBe(
+      40_000n,
+    );
+    expect(BigInt(newDueAfter.cash.knownDueCents) - BigInt(newDueBefore.cash.knownDueCents)).toBe(
+      41_251n,
+    );
+    expect((await card.installments()).filter((row) => row.plan_kind === 'ACQUISITION')).toEqual(
+      acquisitions,
+    );
+
+    const first = payments[0];
+    await reverse(client, first.id, first.obligationId, '2023-01-20');
+    expect(await agreementSummary(client, card.id)).toMatchObject({
+      open_cents: '205003',
+      agreement_status: 'OPEN',
+      agreement_version: 2,
+      remaining_installments: 5,
+      next_due_date: '2022-12-10',
+    });
+    expect(
+      (await adjustedRepayments(client, card.id)).find(
+        (row) => row.obligation_id === first.obligationId,
+      ),
+    ).toMatchObject({ paid_cents: '0', open_cents: '40000' });
+    expect(await creditFor(client, account.ownerId, paymentIds)).toBe(12_000n);
+  } finally {
+    await clearFixtureMfa();
+  }
+});
+
+test('US-09-04: perdão explícito encerra saldo sem registrar quitação bancária ou apagar pagamento anterior', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  try {
+    const { card, payments } = await paidCardFixture(client, '2024-11-20', '2024-12-10', 1);
+    const paymentIds = payments.map(({ id }) => id);
+    const evidence = await paidEvidence(client, paymentIds);
+    expect(await agreementSummary(client, card.id)).toMatchObject({
+      open_cents: '200000',
+      agreement_status: 'OPEN',
+    });
+    const editor = await openAgreement(page, card.id, '2025-01');
+    const action = editor.getByLabel('Ação do acordo', exact);
+    await expect(action).toHaveValue('');
+    await action.selectOption('FORGIVE');
+    await editor.getByLabel('Data do ajuste', exact).fill('15/01/2025');
+    const reason = 'Titular dispensou expressamente o saldo sintético restante';
+    await editor.getByLabel('Justificativa', exact).fill(reason);
+    await expect(editor.getByLabel('Primeiro vencimento do novo acordo', exact)).toHaveCount(0);
+    const { dialog, trigger } = await previewAgreement(page);
+    await expect(dialog).toContainText(/perdão|perdoar/i);
+    await expect(dialog).toContainText(/R\$\s*2\.000,00/);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(dialog).toHaveCount(0);
+    expect(await agreementSummary(client, card.id)).toMatchObject({
+      open_cents: '200000',
+      agreement_status: 'OPEN',
+    });
+
+    await previewAgreement(page);
+    await confirmAgreement(page);
+    await expect(
+      page.getByRole('region', { name: 'Histórico de acordos', exact: true }),
+    ).toContainText('Dívida perdoada');
+    expect(await agreementSummary(client, card.id)).toMatchObject({
+      open_cents: '0',
+      agreement_status: 'FORGIVEN',
+      agreement_version: 2,
+      remaining_installments: 0,
+      next_due_date: null,
+    });
+    expect(await paidEvidence(client, paymentIds)).toEqual(evidence);
+    const after = await adjustedRepayments(client, card.id);
+    expect(after).toHaveLength(6);
+    expect(after.map((row) => row.paid_cents)).toEqual(['40000', '0', '0', '0', '0', '0']);
+    expect(after.every((row) => row.open_cents === '0')).toBe(true);
+    await page.getByRole('link', { name: 'Ver dívida', exact: true }).click();
+    await expect(
+      page.locator('dl > div').filter({ has: page.getByText('Situação da dívida', exact) }),
+    ).toContainText('Perdoada');
+  } finally {
+    await clearFixtureMfa();
+  }
+});

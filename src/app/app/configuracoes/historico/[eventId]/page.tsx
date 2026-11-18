@@ -42,6 +42,7 @@ import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
 import { cardPurchasePlanTermsSchema } from '@/domain/card-purchase-plans';
 import { cashLoanPreviewSchema } from '@/domain/cash-loans';
 import { thirdPartyCardPreviewSchema } from '@/domain/third-party-card';
+import { debtAgreementPreviewSchema } from '@/domain/debt-agreement';
 import { recurrenceCents, recurrenceRevisionPreview, recurrenceSchema } from '@/domain/recurrences';
 import { RevisionPreview } from '@/app/app/compromissos/recorrencias/[id]/revision-preview';
 
@@ -119,6 +120,9 @@ export default async function AuditDetail({
     data.action === 'third_party_card.create'
       ? thirdPartyCardPreviewSchema.safeParse(changes.after)
       : null;
+  const debtChange = ['debt.renegotiate', 'debt.forgive', 'debt.cancel'].includes(data.action)
+    ? debtAgreementPreviewSchema.safeParse(changes.after)
+    : null;
   const recurrence = recurrenceSchema.strip().safeParse(changes.after);
   const revision = recurrenceRevisionPreview.safeParse(changes.after);
   const reportShape = z.object({ paidOn: civilDate, cents: recurrenceCents });
@@ -505,6 +509,61 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler os dados do empréstimo.</p>
+        )
+      ) : debtChange ? (
+        debtChange.success ? (
+          <div className="stack">
+            <h2>{auditLabel(data.action)}</h2>
+            <p>{debtChange.data.description}</p>
+            <dl className="summary-grid">
+              <div>
+                <dt>Data do ajuste</dt>
+                <dd>{formatCivil(debtChange.data.payload.adjustmentDate)}</dd>
+              </div>
+              <div>
+                <dt>Saldo anterior</dt>
+                <dd>
+                  <MoneyValue cents={debtChange.data.previousOpenCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Pagamentos registrados no app</dt>
+                <dd>
+                  <MoneyValue cents={debtChange.data.paidCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Novo saldo</dt>
+                <dd>
+                  <MoneyValue cents={debtChange.data.nextOpenCents} />
+                </dd>
+              </div>
+              {debtChange.data.payload.action === 'RENEGOTIATE' && (
+                <>
+                  <div>
+                    <dt>Acréscimo</dt>
+                    <dd>
+                      <MoneyValue cents={debtChange.data.payload.chargesCents} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Desconto</dt>
+                    <dd>
+                      <MoneyValue cents={debtChange.data.payload.discountCents} />
+                    </dd>
+                  </div>
+                </>
+              )}
+            </dl>
+            <Link
+              className="action-link"
+              href={`/app/compromissos/terceiros/acordos/${debtChange.data.payload.debtId}?${shellQuery(search)}`}
+            >
+              Ver acordos
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a alteração do acordo.</p>
         )
       ) : data.action === 'third_party_card.create' ? (
         thirdPartyCard?.success && z.uuid().safeParse(data.entity_id).success ? (

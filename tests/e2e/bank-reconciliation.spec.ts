@@ -222,7 +222,18 @@ test('US-08-02 @a11y: agrupa duas obrigações, associa o informe escolhido e co
     const allocation = page.getByRole('region', { name: 'Alocar pagamento' });
     await allocation.getByLabel('Valor aplicado em ' + first.description).fill('400,00');
     await allocation.getByRole('button', { name: 'Buscar obrigações', exact: true }).click();
-    await allocation.getByLabel('Obrigações da competência').selectOption(second.obligationId);
+    const choices = allocation.getByLabel('Obrigações da competência', { exact: true });
+    await expect(choices).toBeEnabled();
+    const option = choices.locator('option[value="' + second.obligationId + '"]');
+    const pagination = allocation.getByRole('navigation', {
+      name: 'Paginação · Obrigações da competência',
+    });
+    while ((await option.count()) === 0) {
+      const currentPage = await pagination.locator('span').textContent();
+      await pagination.getByRole('button', { name: 'Próxima página' }).click();
+      await expect(pagination.locator('span')).not.toHaveText(currentPage ?? '');
+    }
+    await choices.selectOption(second.obligationId);
     await allocation.getByRole('button', { name: 'Adicionar obrigação', exact: true }).click();
     await allocation.getByLabel('Valor aplicado em ' + second.description).fill('400,00');
     const report = allocation.getByLabel('Associar informe a ' + first.description);
