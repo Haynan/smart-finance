@@ -834,10 +834,16 @@ isOneToOne: false
 "approve_payment_match_evidence":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string }; Returns: Json
                            },
+"authorize_financial_evidence":
+{ Args: { "p_id": string,"p_purpose"?: string }; Returns: Json
+                           },
 "calendar_month_day_counts":
 { Args: { "p_household": string,"p_month": string,"p_status"?: string }; Returns: {
               "due_date": string,"total": number
             }[]
+                           },
+"claim_financial_evidence_cleanup":
+{ Args: { "p_limit"?: number }; Returns: Json
                            },
 "claim_sync_job":
 { Args: { "p_job_id"?: string,"p_mode": string }; Returns: Json
@@ -850,6 +856,9 @@ isOneToOne: false
                            },
 "commit_sync_batch":
 { Args: { "p_done": boolean,"p_job_id": string,"p_key": string,"p_lease_token": string,"p_next_cursor": Json,"p_payload": Json,"p_task_id": string,"p_version": number }; Returns: Json
+                           },
+"consume_financial_evidence_download":
+{ Args: { "p_id": string,"p_token": string }; Returns: Json
                            },
 "create_card_purchase_plan":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
@@ -872,14 +881,26 @@ isOneToOne: false
 "enqueue_daily_sync":
 { Args: { "p_mode": string }; Returns: Json
                            },
+"finalize_financial_evidence":
+{ Args: { "p_actor_user_id": string,"p_id": string,"p_key": string,"p_session_aal": string,"p_sha256": string,"p_version": number }; Returns: Json
+                           },
 "fingerprint_transaction_counterparties":
 { Args: { "p_connection_id": string,"p_documents": Json }; Returns: Json
+                           },
+"finish_delete_financial_evidence":
+{ Args: { "p_id": string,"p_version": number }; Returns: Json
                            },
 "import_connection_batch":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"issue_financial_evidence_download":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "link_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
+"list_financial_evidence":
+{ Args: { "p_page"?: number,"p_target_id": string,"p_target_kind": string }; Returns: Json
                            },
 "list_reconciliation_targets":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
@@ -1021,6 +1042,12 @@ isOneToOne: false
                            },
 "request_connection_sync":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_from"?: string,"p_key": string,"p_session_aal": string,"p_to"?: string,"p_version": number }; Returns: Json
+                           },
+"request_delete_financial_evidence":
+{ Args: { "p_confirmed": boolean,"p_id": string,"p_key": string,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"reserve_financial_evidence":
+{ Args: { "p_key": string,"p_payload": Json }; Returns: Json
                            },
 "reserve_pluggy_call":
 { Args: { "p_daily_limit": number,"p_job_id"?: string,"p_lease_token"?: string,"p_mode": string,"p_slot": string,"p_version"?: number }; Returns: Json

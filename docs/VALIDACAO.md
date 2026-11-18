@@ -1,5 +1,13 @@
 # Evidências de validação
 
+## US-08-04 — comprovantes privados
+
+- RED de rotas e funções ausentes, upload fora da família, MIME incompatível com o conteúdo, tamanho inválido e ticket expirado. Os REDs seguintes cobriram a justificativa versionada, a preservação do arquivo de obrigação inativa, a paginação além de 100 e a troca de sessão pelo mesmo usuário.
+- GREEN de **148 asserções pgTAP em quatro arquivos**, com 71 em `253_financial_evidence.test.sql`. A migração 036 foi aplicada transacionalmente à stack local sintética. O banco exige sessão AAL2 e acesso ao destino, separa a reserva da ativação e da remoção, e conserva os metadados e a auditoria mesmo após a exclusão física.
+- **63 Vitest em seis arquivos** e `pnpm build` exit 0. Os testes de rota, validador e cron cobrem limites, assinatura do arquivo, tratamento de falhas, repetição e recolhimento. A interface mantém justificativa, paginação, ocultação, confirmação e retorno de foco.
+- **Sete jornadas Chromium** passaram. O teste de comprovantes validou teclado, largura de 360 px e axe. Um PDF sintético de 5 MiB saiu com o mesmo SHA-256, acesso direto ao objeto foi negado e o ticket perdeu acesso após a remoção confirmada. O download usa `attachment`, `nosniff` e `private, no-store`. Um PDF com assinatura incorreta foi recusado. A sondagem local simulou o fim da autorização de upload somente nessa fixture, removeu o objeto real do bucket e confirmou a exclusão física e o catálogo na versão 4.
+- Revisão independente somente leitura **APPROVED**. Log da build e das jornadas em `%TEMP%/smart-finance-us0804-e2e-final.log`. O transporte foi validado localmente com Supabase e Pluggy em mock.
+
 ## US-08-03 — diferenças, descontos e reajustes
 
 - RED de visão, prévia, gravação e campos SQL ausentes, e dos contratos TypeScript antes da implementação. Os REDs seguintes reproduziram a quebra do detalhe com o rateio igual ao regular, a confirmação de uma diferença ainda sem destino e a divergência de saldo líquido de estorno. O codec conserva como desconhecida a previsão inicial ausente e aceita o devido líquido zero.

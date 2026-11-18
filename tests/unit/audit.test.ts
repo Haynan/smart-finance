@@ -201,3 +201,11 @@ it('US-08-03: histórico localiza revisão da diferença separadamente da baixa'
   expect(auditLabel(query.action)).toBe('Explicação de conciliação registrada');
   expect(query.shell).toBe('ocultar=1');
 });
+
+it('US-08-04: histórico diferencia o anexo confirmado da solicitação de remoção', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'evidence.confirm' }).action)).toBe('Comprovante anexado');
+  expect(auditLabel(auditQuery({ tipo: 'evidence.delete' }).action)).toBe(
+    'Remoção de comprovante solicitada',
+  );
+});

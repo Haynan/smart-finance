@@ -1,10 +1,15 @@
 import { Icon } from '@/components/ui/icon';
 import { PageHeader } from '@/components/page-layout';
+import {
+  financialEvidencePage,
+  FinancialEvidenceSection,
+} from '@/components/financial-evidence/financial-evidence-section';
 import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';
+import { shellQuery } from '@/domain/navigation';
 import { bankReconciliationPreviewSchema } from '@/domain/bank-reconciliation';
 import { bankDifferencePreviewSchema } from '@/domain/bank-difference';
 import { evidenceKindSchema, evidenceLabels } from '@/domain/payment-match';
@@ -46,10 +51,14 @@ export default async function AuditDetail({
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ voltar?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { client, membership } = await privatePage();
   const { eventId } = await params;
+  const search = await searchParams;
+  const historyReturn = auditReturn(search.voltar);
+  const evidenceQuery = new URLSearchParams(shellQuery(search));
+  if (typeof search.voltar === 'string') evidenceQuery.set('voltar', historyReturn);
   if (!z.uuid().safeParse(eventId).success) notFound();
   const { data, error } = await client
     .from('audit_events')
@@ -78,6 +87,14 @@ export default async function AuditDetail({
     data.action === 'reconciliation.explain'
       ? bankDifferencePreviewSchema.safeParse(changes.after)
       : null;
+  const evidenceChange = z
+    .object({
+      targetKind: z.enum(['OBLIGATION', 'PAYMENT', 'JUSTIFICATION']),
+      targetId: z.uuid(),
+      version: z.number().int().positive(),
+      state: z.enum(['ACTIVE', 'DELETE_PENDING', 'DELETED']),
+    })
+    .safeParse(changes.after);
   const incomeAfter = incomeDataSchema.safeParse(changes.after);
   const incomeBefore = z
     .object({ cents: incomeSchema.shape.cents.nullable() })
@@ -509,6 +526,27 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler o registro de planejamento.</p>
         )
+      ) : data.action === 'evidence.confirm' || data.action === 'evidence.delete' ? (
+        evidenceChange.success ? (
+          <dl className="summary-grid">
+            <div>
+              <dt>Vínculo</dt>
+              <dd>
+                {evidenceChange.data.targetKind === 'OBLIGATION'
+                  ? 'Obrigação'
+                  : evidenceChange.data.targetKind === 'PAYMENT'
+                    ? 'Pagamento'
+                    : 'Justificativa de conciliação'}
+              </dd>
+            </div>
+            <div>
+              <dt>Versão</dt>
+              <dd>{evidenceChange.data.version}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler a alteração do comprovante.</p>
+        )
       ) : data.action === 'reconciliation.explain' ? (
         difference?.success ? (
           <div className="stack">
@@ -550,6 +588,13 @@ export default async function AuditDetail({
             <Link href={'/app/acerto/pagamentos/' + difference.data.after.paymentId}>
               Ver pagamento no acerto
             </Link>
+            <FinancialEvidenceSection
+              client={client}
+              target={{ kind: 'JUSTIFICATION', id: eventId }}
+              pathname={'/app/configuracoes/historico/' + eventId}
+              query={evidenceQuery.toString()}
+              page={financialEvidencePage(search.comprovantesPagina)}
+            />
           </div>
         ) : (
           <p role="alert">Não foi possível ler a explicação registrada.</p>
@@ -857,7 +902,7 @@ export default async function AuditDetail({
       )}
       <Link
         className="action-link icon-action"
-        href={auditReturn((await searchParams).voltar)}
+        href={historyReturn}
         aria-label="Voltar ao histórico"
         title="Voltar ao histórico"
       >

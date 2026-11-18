@@ -1885,15 +1885,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-08-04 — Comprovantes privados
 
-- [ ] **Entregar a história:** Como integrante, quero justificar o pagamento com um documento protegido.
+- [x] **Entregar a história:** Como integrante, quero justificar o pagamento com um documento protegido.
 
 **Depende de:** US-08-02, US-01-04. **Skills:** B0 + K03, K06, K02.
 
-- [ ] **RED:** Testar upload de outra família, MIME falso, tamanho e URL expirada.
-- [ ] Criar bucket privado, anexos, upload autorizado e validação do arquivo.
-- [ ] Associar documento à obrigação/pagamento/justificativa e controlar download.
-- [ ] Excluir arquivo somente com confirmação e auditoria; preservar metadados necessários; sem OCR.
-- [ ] **GREEN/REFACTOR:** executar CT-38, CT-41; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar upload de outra família, MIME falso, tamanho e URL expirada.
+- [x] Criar bucket privado, anexos, upload autorizado e validação do arquivo.
+- [x] Associar documento à obrigação/pagamento/justificativa e controlar download.
+- [x] Excluir arquivo somente com confirmação e auditoria; preservar metadados necessários; sem OCR.
+- [x] **GREEN/REFACTOR:** executar CT-38, CT-41; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Terceiro não acessa anexo por URL pública; arquivo malicioso não é executado.
 

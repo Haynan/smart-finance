@@ -8,12 +8,14 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   after: vi.fn(),
   worker: vi.fn(),
+  removeEvidence: vi.fn(),
   access: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('next/server', () => ({ after: mocks.after }));
 vi.mock('@/server/db/service', () => ({ createServiceClient: () => ({ rpc: mocks.rpc }) }));
 vi.mock('@/server/pluggy/worker', () => ({ runSyncSlice: mocks.worker }));
+vi.mock('@/server/evidence', () => ({ finishReadyFinancialEvidenceRemoval: mocks.removeEvidence }));
 vi.mock('@/server/auth/access', () => ({ requireAccess: mocks.access }));
 vi.mock('@/lib/env/server', () => ({
   env: {
@@ -166,7 +168,13 @@ test('US-04-04: cron valida Bearer e nunca aceita token na URL', async () => {
   expect(mocks.rpc).not.toHaveBeenCalled();
   mocks.rpc.mockImplementation((name: string) => ({
     abortSignal: async () =>
-      envelope(name === 'enqueue_daily_sync' ? { scheduled: 2 } : { generated: 3, hasMore: false }),
+      envelope(
+        name === 'enqueue_daily_sync'
+          ? { scheduled: 2 }
+          : name === 'claim_financial_evidence_cleanup'
+            ? { rows: [] }
+            : { generated: 3, hasMore: false },
+      ),
   }));
   expect(
     (
@@ -185,6 +193,7 @@ test('US-07-02: cron único drena lotes restantes mesmo sem novas linhas no prim
   mocks.rpc.mockImplementation((name: string) => ({
     abortSignal: async () => {
       if (name === 'enqueue_daily_sync') return envelope({ scheduled: 2 });
+      if (name === 'claim_financial_evidence_cleanup') return envelope({ rows: [] });
       calendar();
       return envelope({ generated: 0, hasMore: remaining.shift() });
     },
@@ -205,7 +214,13 @@ test('US-07-02: cron avança os vencimentos e preserva a sincronização já age
     });
   mocks.rpc.mockImplementation((name: string) => ({
     abortSignal: async () =>
-      envelope(name === 'enqueue_daily_sync' ? { scheduled: 2 } : { generated: 3, hasMore: false }),
+      envelope(
+        name === 'enqueue_daily_sync'
+          ? { scheduled: 2 }
+          : name === 'claim_financial_evidence_cleanup'
+            ? { rows: [] }
+            : { generated: 3, hasMore: false },
+      ),
   }));
   expect((await daily(request())).status).toBe(202);
   expect(mocks.rpc).toHaveBeenCalledWith('advance_recurrence_horizons');
@@ -288,4 +303,44 @@ test('US-04-04: retomada interrompida é falha transitória; dados inválidos s�
   });
   expect(invalid.status).toBe(400);
   expect(await invalid.json()).toEqual({ code: 'VALIDATION_ERROR' });
+});
+
+test('US-08-04: cron finaliza anexos reclamados e mantém sincronização se a remoção falhar', async () => {
+  const request = () =>
+    new Request('http://127.0.0.1:3000/api/cron/daily', {
+      headers: { Authorization: 'Bearer synthetic-private-cron-123456789' },
+    });
+  const queued = {
+    id,
+    path: '22222222-2222-4222-8222-222222222222/' + id,
+    version: 3,
+  };
+  mocks.rpc.mockImplementation((name: string) => ({
+    abortSignal: async () => {
+      if (name === 'enqueue_daily_sync') return envelope({ scheduled: 2 });
+      if (name === 'advance_recurrence_horizons') return envelope({ generated: 0, hasMore: false });
+      return envelope({ rows: [queued] });
+    },
+  }));
+  mocks.removeEvidence.mockResolvedValueOnce({
+    ok: true,
+    data: { id },
+    version: 4,
+    correlationId: id,
+  });
+  expect((await daily(request())).status).toBe(202);
+  expect(mocks.rpc).toHaveBeenCalledWith('claim_financial_evidence_cleanup', { p_limit: 20 });
+  expect(mocks.removeEvidence).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ rpc: mocks.rpc }),
+    queued,
+    expect.any(AbortSignal),
+  );
+  mocks.removeEvidence.mockResolvedValueOnce({
+    ok: false,
+    code: 'PROVIDER_UNAVAILABLE',
+    message: 'Não foi possível remover.',
+    correlationId: id,
+  });
+  expect((await daily(request())).status).toBe(503);
+  expect(mocks.after).toHaveBeenCalledTimes(2);
 });

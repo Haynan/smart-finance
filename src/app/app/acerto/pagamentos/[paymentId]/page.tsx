@@ -1,5 +1,9 @@
 import { Icon } from '@/components/ui/icon';
 import { PageHeader } from '@/components/page-layout';
+import {
+  financialEvidencePage,
+  FinancialEvidenceSection,
+} from '@/components/financial-evidence/financial-evidence-section';
 import { PrivateLink as Link } from '@/components/private-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -235,6 +239,13 @@ export default async function PaymentDetail({
             )}
         </>
       )}
+      <FinancialEvidenceSection
+        client={client}
+        target={{ kind: 'PAYMENT', id: paymentId }}
+        pathname={'/app/acerto/pagamentos/' + paymentId}
+        query={`${shell}&pagina=${page}`}
+        page={financialEvidencePage(search.comprovantesPagina)}
+      />
       <Link
         className="action-link icon-action"
         href={`/app/lancamentos/${payment.transaction_id}?${shell}`}
