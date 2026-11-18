@@ -1,7 +1,7 @@
 'use client';
 import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
-import { useContext, useRef, useState, useSyncExternalStore } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 import type { ManualCatalog } from '@/server/manual-catalog';
@@ -16,6 +16,7 @@ import {
   type TransferSearch,
 } from '@/domain/transfers';
 import { HiddenValues } from '@/components/privacy';
+import { useHydrated } from '@/components/use-hydrated';
 import { MoneyValue } from '@/components/financial-fields';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { visibilityHref } from '@/domain/navigation';
@@ -30,8 +31,6 @@ import {
   previewTransferReversal,
   reverseTransfer,
 } from './transfer-actions';
-
-const subscribeHydration = () => () => {};
 
 type Fields = {
   kind: string;
@@ -56,11 +55,7 @@ export function TransferEditor({
     sending = useRef(false),
     keys = useRef(new Map<string, string>()),
     undoField = useRef<HTMLInputElement>(null);
-  const hydrated = useSyncExternalStore(
-    subscribeHydration,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const [source, setSource] = useState(initialSource),
     [record, setRecord] = useState(initialRecord),
     [selected, setSelected] = useState<TransferLeg | null>(null);

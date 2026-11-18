@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
+import { renderToString } from 'react-dom/server';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { RuleEditor } from '@/app/app/configuracoes/regras/rule-editor';
@@ -22,6 +23,13 @@ beforeEach(() => {
   mocks.save.mockResolvedValue({ ok: true, data: { id: transactionId }, version: 1 });
 });
 afterEach(cleanup);
+
+test('US-05-02: o HTML inicial bloqueia a digitação até a hidratação do editor', () => {
+  const page = document.createElement('div');
+  page.innerHTML = renderToString(<RuleEditor catalog={catalog} shell="" />);
+  expect(page.querySelector('input[name="name"]')).toBeDisabled();
+});
+
 function fill() {
   fireEvent.change(screen.getByLabelText('Nome da regra'), {
     target: { value: 'Mercado sintético' },

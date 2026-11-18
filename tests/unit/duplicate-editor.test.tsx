@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
+import { renderToString } from 'react-dom/server';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { DuplicateEditor } from '@/app/app/lancamentos/duplicate-editor';
@@ -71,6 +72,12 @@ function decision(value: string) {
     target: { value },
   });
 }
+
+test('US-05-04: o HTML inicial bloqueia a decisão até a hidratação do editor', () => {
+  const page = document.createElement('div');
+  page.innerHTML = renderToString(<DuplicateEditor {...props} />);
+  expect(page.querySelector('select[name="decision"]')).toBeDisabled();
+});
 
 test('US-05-04: decisão e canônico iniciam vazios; nome, valor ou origem não escolhem automaticamente', async () => {
   render(<DuplicateEditor {...props} />);

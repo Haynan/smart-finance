@@ -462,9 +462,11 @@ test('US-05-04: evidência física A já associada a C oferece os canônicos efe
     await page
       .getByRole('combobox', { name: 'Decisão sobre os registros', exact: true })
       .selectOption('MERGE');
-    const options = await page
-      .getByRole('radio')
-      .evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value));
+    const radios = page.getByRole('radio');
+    await expect(radios).toHaveCount(2);
+    const options = await radios.evaluateAll((nodes) =>
+      nodes.map((node) => (node as HTMLInputElement).value),
+    );
     expect(options.sort()).toEqual([canonicalC, physicalB].sort());
     expect(options).not.toContain(physicalA);
     await chooseCanonical(page, canonicalC);
