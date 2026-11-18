@@ -604,9 +604,17 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"recurrence_occurrences_read": {
+                  Row: {
+                    "account_id": string | null,"amount_effective_period": string | null,"amount_revision": number | null,"approval": Json | null,"category_id": string,"charge_cents": string | null,"created_at": string,"description": string,"due_date": string,"estimated_cents": string | null,"expected_cents": string | null,"expense_owner_id": string | null,"household_id": string,"id": string,"kind": string,"obligation_id": string | null,"operational_payer_id": string,"original_amount_cents": string | null,"original_due_date": string,"overdue": boolean | null,"paid_cents": string | null,"payment_status": string | null,"period": string,"recurrence_id": string,"regular_cents": string | null,"responsibility": NonNullable<Json>,"responsibility_status": string | null,"sequence": number,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"recurrences_read": {
                   Row: {
-                    "account_id": string | null,"adjustment_evidence": string | null,"adjustment_index": string | null,"adjustment_interval_months": number | null,"beneficiary": string | null,"category_id": string,"description": string,"end_period": string | null,"estimated_cents": string | null,"expense_owner_id": string | null,"first_due_date": string,"first_period": string,"household_id": string,"id": string,"interval_months": number,"kind": string,"occurrence_count": number | null,"operational_payer_id": string,"regular_cents": string | null,"reminder_days": number | null,"responsibility": NonNullable<Json>,"review_date": string | null,"review_month": number | null,"version": number
+                    "account_id": string | null,"adjustment_evidence": string | null,"adjustment_index": string | null,"adjustment_interval_months": number | null,"beneficiary": string | null,"category_id": string,"description": string,"end_period": string | null,"estimated_cents": string | null,"expense_owner_id": string | null,"final_due_date": string | null,"final_period": string | null,"first_due_date": string,"first_period": string,"household_id": string,"id": string,"interval_months": number,"kind": string,"occurrence_count": number | null,"operational_payer_id": string,"regular_cents": string | null,"reminder_days": number | null,"responsibility": Json | null,"review_date": string | null,"review_month": number | null,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -773,6 +781,9 @@ isOneToOne: false
 "accept_shared_policy":
 { Args: { "p_version": number }; Returns: undefined
                            },
+"advance_recurrence_horizons":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "apply_classification_rule":
 { Args: { "p_key": string,"p_preview": Json,"p_reason": string,"p_records": Json,"p_rule_id": string,"p_version": number }; Returns: Json
                            },
@@ -866,6 +877,9 @@ isOneToOne: false
 "preview_payment_reversal":
 { Args: { "p_date": string,"p_id": string,"p_version": number }; Returns: Json
                            },
+"preview_recurrence_revision":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_release_card_purchase_match":
 { Args: { "p_match_id": string }; Returns: Json
                            },
@@ -955,6 +969,9 @@ isOneToOne: false
                            },
 "save_onboarding":
 { Args: { "p_cutoff"?: string,"p_income"?: string,"p_key"?: string,"p_name": string,"p_period"?: string,"p_step"?: string,"p_version"?: number }; Returns: Json
+                           },
+"save_recurrence_revision":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "save_transfer_link":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json

@@ -160,3 +160,8 @@ it('US-07-01: histórico identifica cadastro e cobrança pontual', async () => {
   expect(auditQuery({ tipo: 'recurrence.charge' }).action).toBe('recurrence.charge');
   expect(auditLabel('recurrence.charge')).toBe('Cobrança recorrente registrada');
 });
+
+it('US-07-02: histórico permite filtrar revisões de vencimento, rateio e valor', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'recurrence.revise' }).action)).toBe('Recorrência revisada');
+});

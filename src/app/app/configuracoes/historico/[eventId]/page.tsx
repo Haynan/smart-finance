@@ -30,7 +30,8 @@ import { RuleAudit } from '@/app/app/configuracoes/regras/rule-summary';
 import { TransferAudit } from '@/app/app/lancamentos/transfer-summary';
 import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
 import { cardPurchasePlanTermsSchema } from '@/domain/card-purchase-plans';
-import { recurrenceCents, recurrenceSchema } from '@/domain/recurrences';
+import { recurrenceCents, recurrenceRevisionPreview, recurrenceSchema } from '@/domain/recurrences';
+import { RevisionPreview } from '@/app/app/compromissos/recorrencias/[id]/revision-preview';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -66,6 +67,7 @@ export default async function AuditDetail({
   const purchase = approvalSchema.safeParse(changes.after);
   const plan = cardPurchasePlanTermsSchema.strip().safeParse(changes.after);
   const recurrence = recurrenceSchema.strip().safeParse(changes.after);
+  const revision = recurrenceRevisionPreview.safeParse(changes.after);
   const charge = z
     .object({ period: incomeSchema.shape.period, cents: recurrenceCents })
     .safeParse(changes.after);
@@ -148,6 +150,7 @@ export default async function AuditDetail({
       : null;
   const people =
     data.action === 'income.confirm' ||
+    data.action === 'recurrence.revise' ||
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
     data.action.startsWith('payment.') ||
@@ -156,6 +159,7 @@ export default async function AuditDetail({
       ? await client
           .from('household_members')
           .select('id,profiles!household_members_user_id_fkey(display_name)')
+          .order('member_order')
           .eq('household_id', membership.household_id)
       : null;
   const person = incomeAfter.success
@@ -416,6 +420,23 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler os dados do parcelamento.</p>
+        )
+      ) : data.action === 'recurrence.revise' ? (
+        revision.success && data.entity_id === revision.data.payload.id ? (
+          <div className="stack">
+            <RevisionPreview
+              preview={revision.data}
+              names={[
+                people?.data?.[0]?.profiles.display_name ?? 'Integrante A',
+                people?.data?.[1]?.profiles.display_name ?? 'Integrante B',
+              ]}
+            />
+            <Link className="action-link" href={'/app/compromissos/recorrencias/' + data.entity_id}>
+              Ver recorrência
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a revisão da recorrência.</p>
         )
       ) : data.action === 'recurrence.create' || data.action === 'recurrence.charge' ? (
         <div className="stack">

@@ -164,7 +164,10 @@ test('US-04-04: cron valida Bearer e nunca aceita token na URL', async () => {
     ).status,
   ).toBe(401);
   expect(mocks.rpc).not.toHaveBeenCalled();
-  mocks.rpc.mockReturnValue({ abortSignal: async () => envelope({ scheduled: 2 }) });
+  mocks.rpc.mockImplementation((name: string) => ({
+    abortSignal: async () =>
+      envelope(name === 'enqueue_daily_sync' ? { scheduled: 2 } : { generated: 3, hasMore: false }),
+  }));
   expect(
     (
       await daily(
@@ -175,6 +178,47 @@ test('US-04-04: cron valida Bearer e nunca aceita token na URL', async () => {
     ).status,
   ).toBe(202);
   expect(mocks.rpc).toHaveBeenCalledWith('enqueue_daily_sync', { p_mode: 'mock' });
+});
+test('US-07-02: cron único drena lotes restantes mesmo sem novas linhas no primeiro lote', async () => {
+  const remaining = [true, true, false];
+  const calendar = vi.fn();
+  mocks.rpc.mockImplementation((name: string) => ({
+    abortSignal: async () => {
+      if (name === 'enqueue_daily_sync') return envelope({ scheduled: 2 });
+      calendar();
+      return envelope({ generated: 0, hasMore: remaining.shift() });
+    },
+  }));
+  const result = await daily(
+    new Request('http://127.0.0.1:3000/api/cron/daily', {
+      headers: { Authorization: 'Bearer synthetic-private-cron-123456789' },
+    }),
+  );
+  expect(result.status).toBe(202);
+  expect(calendar).toHaveBeenCalledTimes(3);
+  expect(mocks.after).toHaveBeenCalledTimes(1);
+});
+test('US-07-02: cron avança os vencimentos e preserva a sincronização já agendada em caso de erro', async () => {
+  const request = () =>
+    new Request('http://127.0.0.1:3000/api/cron/daily', {
+      headers: { Authorization: 'Bearer synthetic-private-cron-123456789' },
+    });
+  mocks.rpc.mockImplementation((name: string) => ({
+    abortSignal: async () =>
+      envelope(name === 'enqueue_daily_sync' ? { scheduled: 2 } : { generated: 3, hasMore: false }),
+  }));
+  expect((await daily(request())).status).toBe(202);
+  expect(mocks.rpc).toHaveBeenCalledWith('advance_recurrence_horizons');
+  expect(mocks.after).toHaveBeenCalledTimes(1);
+
+  mocks.rpc.mockImplementation((name: string) => ({
+    abortSignal: async () =>
+      name === 'enqueue_daily_sync'
+        ? envelope({ scheduled: 2 })
+        : { error: { code: 'TIMEOUT' }, data: null },
+  }));
+  expect((await daily(request())).status).toBe(503);
+  expect(mocks.after).toHaveBeenCalledTimes(2);
 });
 test('US-04-04: retomada rejeita Origin divergente antes de usar sessão; AAL2 e aceite são obrigatórios', async () => {
   const request = (origin: string) =>

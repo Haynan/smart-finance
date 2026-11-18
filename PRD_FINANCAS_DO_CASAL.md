@@ -1777,29 +1777,29 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-07-01 — Cadastro de recorrências e valores
 
-- [ ] **Entregar a história:** Como integrante, quero cadastrar contas fixas, variáveis e reajustáveis.
+- [x] **Entregar a história:** Como integrante, quero cadastrar contas fixas, variáveis e reajustáveis.
 
 **Depende de:** US-03-03, US-02-02. **Skills:** B0 + K06, K03.
 
-- [ ] **RED:** Testar os três tipos, valor ausente e vigência posterior.
+- [x] **RED:** Testar os três tipos, valor ausente e vigência posterior.
 - [x] Criar wizard com campos mínimos, pagador operacional, responsabilidade e mês de revisão.
 - [x] Criar amount_versions e informar índice a confirmar sem bloquear o cadastro.
 - [x] Permitir cobrança variável de uma única competência, mantendo orçamento estimado separado.
-- [ ] **GREEN/REFACTOR:** executar FIN-26–31; CT-48; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar FIN-26–31; CT-48; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Valor pontual não altera meses seguintes; dado contratual ausente não é inventado.
 
 #### US-07-02 — Geração idempotente e fim de compromisso
 
-- [ ] **Entregar a história:** Como integrante, quero vencimentos corretos sem parcelas duplicadas.
+- [x] **Entregar a história:** Como integrante, quero vencimentos corretos sem parcelas duplicadas.
 
 **Depende de:** US-07-01, US-03-01. **Skills:** B0 + K03, K04.
 
-- [ ] **RED:** Testar execução repetida, mês curto, anual e quantidade finita.
-- [ ] Gerar horizonte de 12 meses com chave única e dia-âncora preservado.
-- [ ] Revisar somente ocorrências futuras elegíveis após prévia; manter snapshot original.
-- [ ] Diferenciar término da geração e quitação; estado vencido é derivado.
-- [ ] **GREEN/REFACTOR:** executar CT-06, CT-07, CT-08, CT-34; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar execução repetida, mês curto, anual e quantidade finita.
+- [x] Gerar horizonte de 12 meses com chave única e dia-âncora preservado.
+- [x] Revisar somente ocorrências futuras elegíveis após prévia; manter snapshot original.
+- [x] Diferenciar término da geração e quitação; estado vencido é derivado.
+- [x] **GREEN/REFACTOR:** executar CT-06, CT-07, CT-08, CT-34; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Duas execuções geram a mesma lista; fim previsto não quita valores em aberto.
 

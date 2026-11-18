@@ -2,14 +2,14 @@
 
 **Objetivo vigente em 18/11/2026.** Concluir as Sprints 07–12 do PRD. A Sprint 06 está integrada à `main` em `dc9f3ce`. O trabalho começa na branch `codex/sprint-07-recorrencias`, no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`. Dados sintéticos, Pluggy em mock e CI de Qualidade manual nesta etapa. Sandbox externo, dados pessoais, migração remota e publicação seguem os gates e autorizações próprias. [PR #7](https://github.com/Haynan/smart-finance/pull/7)
 
-| Sprint                                    | Estado                                     | Próximo gate                                                    |
-| ----------------------------------------- | ------------------------------------------ | --------------------------------------------------------------- |
-| 07 — recorrências, calendário e orçamento | Cadastro e cobrança da US-07-01 validados. | US-07-02, incluindo a revisão de valor com vigência futura.     |
-| 08 — conciliação, diferenças e evidências | Pendente.                                  | Sprint 07 validada.                                             |
-| 09 — empréstimos e cartões de terceiros   | Pendente.                                  | Sprint 08 validada.                                             |
-| 10 — acertos, fechamento e relatórios     | Pendente.                                  | Bases financeiras das Sprints 07–09 validadas.                  |
-| 11 — operação, backup e endurecimento     | Pendente.                                  | Esquema financeiro e relatórios validados.                      |
-| 12 — homologação e publicação             | Pendente.                                  | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
+| Sprint                                    | Estado                                    | Próximo gate                                                    |
+| ----------------------------------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| 07 — recorrências, calendário e orçamento | US-07-01 e US-07-02 validadas localmente. | US-07-03: calendário, avisos e pagamento informado.             |
+| 08 — conciliação, diferenças e evidências | Pendente.                                 | Sprint 07 validada.                                             |
+| 09 — empréstimos e cartões de terceiros   | Pendente.                                 | Sprint 08 validada.                                             |
+| 10 — acertos, fechamento e relatórios     | Pendente.                                 | Bases financeiras das Sprints 07–09 validadas.                  |
+| 11 — operação, backup e endurecimento     | Pendente.                                 | Esquema financeiro e relatórios validados.                      |
+| 12 — homologação e publicação             | Pendente.                                 | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
 

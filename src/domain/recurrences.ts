@@ -86,3 +86,117 @@ export const recurrenceSchema = z
   );
 
 export type RecurrenceInput = z.infer<typeof recurrenceSchema>;
+
+const revisionTarget = { id: z.uuid(), period: incomePeriod };
+const sharesSchema = z.tuple([incomeSchema.shape.cents, incomeSchema.shape.cents]);
+function sumShares(shares: [string, string]) {
+  return BigInt(shares[0]) + BigInt(shares[1]);
+}
+export const recurrenceRevisionInput = z.discriminatedUnion('kind', [
+  z
+    .strictObject({
+      ...revisionTarget,
+      kind: z.literal('AMOUNT'),
+      cents: recurrenceCents,
+      customAmounts: sharesSchema.nullable(),
+    })
+    .refine(
+      ({ cents, customAmounts }) => !customAmounts || sumShares(customAmounts) === BigInt(cents),
+      {
+        path: ['customAmounts'],
+        message: 'O rateio deve somar o novo valor regular.',
+        when: ({ value }) =>
+          z
+            .object({ cents: recurrenceCents, customAmounts: sharesSchema.nullable() })
+            .safeParse(value).success,
+      },
+    ),
+  z.strictObject({ ...revisionTarget, kind: z.literal('DUE_DATE'), dueDate: civilDate }),
+  z.strictObject({ ...revisionTarget, kind: z.literal('REFRESH_SHARES') }),
+]);
+export type RecurrenceRevisionInput = z.infer<typeof recurrenceRevisionInput>;
+export const responsibilityStatus = z.enum([
+  'AWAITING_CHARGE',
+  'UNAVAILABLE',
+  'PROJECTED',
+  'APPROVED',
+]);
+
+const occurrenceState = z
+  .strictObject({
+    dueDate: civilDate,
+    cents: recurrenceCents.nullable(),
+    shares: sharesSchema.nullable(),
+    basisFingerprint: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .nullish(),
+    responsibilityStatus,
+  })
+  .refine(
+    ({ cents, shares, responsibilityStatus: status }) => {
+      if (status === 'APPROVED' || status === 'PROJECTED')
+        return cents !== null && shares !== null && sumShares(shares) === BigInt(cents);
+      return shares === null;
+    },
+    {
+      when: ({ value }) =>
+        z
+          .object({
+            cents: recurrenceCents.nullable(),
+            shares: sharesSchema.nullable(),
+            basisFingerprint: z
+              .string()
+              .regex(/^[0-9a-f]{64}$/)
+              .nullish(),
+            responsibilityStatus,
+          })
+          .safeParse(value).success,
+    },
+  );
+
+const rowVersion = z.number().int().min(1).max(2147483646);
+const revisionOccurrence = z
+  .strictObject({
+    id: z.uuid(),
+    sequence: z.number().int().positive(),
+    period: incomePeriod,
+    originalCents: recurrenceCents.nullable(),
+    originalDueDate: civilDate,
+    current: occurrenceState,
+    next: occurrenceState.nullable(),
+    obligationVersion: rowVersion.nullable(),
+    occurrenceVersion: rowVersion,
+    blockedBy: z.enum(['PERIOD_CLOSED', 'PAST', 'LINKED', 'INCOME_REQUIRED']).nullable(),
+  })
+  .refine(({ blockedBy, next }) => (blockedBy === null) === (next !== null));
+
+export const recurrenceRevisionPreview = z
+  .strictObject({
+    payload: recurrenceRevisionInput,
+    version: rowVersion,
+    currentRegularCents: recurrenceCents.nullable(),
+    until: incomePeriod.nullable(),
+    occurrences: z.array(revisionOccurrence).max(12),
+  })
+  .refine(
+    ({ payload, until, occurrences }) =>
+      occurrences.every(
+        (row, index) =>
+          row.period >= payload.period &&
+          (until === null || row.period < until) &&
+          (index === 0 ||
+            (row.sequence > occurrences[index - 1].sequence &&
+              row.period > occurrences[index - 1].period)),
+      ) &&
+      (payload.kind === 'AMOUNT' ||
+        (occurrences.length === 1 && occurrences[0].period === payload.period)),
+  );
+export type RecurrenceRevisionPreview = z.infer<typeof recurrenceRevisionPreview>;
+
+export function matchesRecurrenceRevision(
+  payload: RecurrenceRevisionInput,
+  preview: RecurrenceRevisionPreview,
+) {
+  return JSON.stringify(payload) === JSON.stringify(preview.payload);
+}

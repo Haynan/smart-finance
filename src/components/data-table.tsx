@@ -145,7 +145,7 @@ export function DataTable<T extends { id: string }>({
         </>
       )}
       {pagination && (
-        <nav className="pagination" aria-label="Paginação dos registros">
+        <nav className="pagination" aria-label={'Paginação · ' + caption}>
           {pagination.previousHref ? (
             <Button
               asChild

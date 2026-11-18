@@ -1,5 +1,13 @@
 # Evidências de validação
 
+## US-07-02 — geração e revisão da agenda
+
+- Os REDs de SQL detectaram os contratos ausentes. Os testes focados registraram a perda de previsão em cobrança antecipada, a omissão de parcelas históricas finitas, a ausência de continuação no cron, a divergência de vencimento entre ocorrência e obrigação, o destino fechado e a aprovação de uma base de renda desatualizada apesar dos centavos iguais.
+- GREEN final de **87 asserções pgTAP em 241/242**. Inclui âncora de dia 31, ano bissexto, intervalo anual, fim por quantidade ou competência, geração repetida, recuperação histórica em lotes, vencida em aberto, pagamento confirmado e revertido, vigência posterior, rateio exato e comparação de snapshots. As restrições diferidas passaram após a revisão do vencimento.
+- O cron percorre lotes pendentes com orçamento limitado e mantém a sincronização que já foi agendada. Os dez testes de integração das rotas passaram após o RED da chamada única. Os testes de ações, histórico, privacidade, estado e retorno de foco passaram. O axe identificou dois landmarks com nome idêntico na regressão de 07-01. A paginação passou a usar o nome da coleção, com RED e GREEN na suíte de componentes.
+- Build otimizado e **duas jornadas Chromium em 360 px** passaram com axe, teclado, foco, ocultação de valores e leitura contra o banco. Parecer independente **APPROVED** após correções. O gate integrado da Sprint 07 será repetido depois das próximas histórias.
+- Para CT-48, o último peso confirmado aparece como projeção identificada, e a ocorrência projetada fica sem obrigação pagável até revisão. O checklist de fechamento completo previsto no CT-48 pertence à US-10-03.
+
 ## US-07-01 — cadastro e cobrança pontual
 
 - RED do contrato TS constatou o módulo e as ações ausentes. A extensão de vigência final, campos contratuais, valores absolutos e titularidade foi testada antes de implementar. GREEN de 20 testes de schema e ações e 16 testes do histórico. O banco teve RED de cinco contratos ausentes, nove provas dos campos adicionais e seis provas de titularidade. GREEN de 66 provas pgTAP específicas.

@@ -22,7 +22,7 @@ create temp table recurrence_case as select
   gen_random_uuid() as fixed_key, gen_random_uuid() as variable_key, gen_random_uuid() as charge_key,
   null::jsonb as payload,null::jsonb as fixed_receipt,null::jsonb as variable_receipt,
   null::jsonb as adjustable_receipt,null::jsonb as charge_receipt,null::jsonb as end_receipt,
-  (select count(*) from private.obligations) as obligations_before,
+  (select count(*) from private.obligations o join private.commitments c on c.id=o.commitment_id where c.kind<>'RECURRENCE') as obligations_before,
   (select count(*) from private.payments) as payments_before
   from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 update public.household_members m set shared_policy_accepted_at=now(),accepted_policy_version=h.shared_policy_version
@@ -200,7 +200,8 @@ select is((select count(*) from private.amount_versions where recurrence_id=(c.v
 select throws_ok($$update private.amount_versions set cents=5
     where recurrence_id=(select (fixed_receipt#>>'{data,id}')::uuid from recurrence_case)$$,
   '42501',null,'Valor de uma vigência registrada é imutável');
-select is((select count(*) from private.obligations),obligations_before,'Cadastro não grava ocorrências automaticamente') from recurrence_case;
+select is((select count(*) from private.obligations o join private.commitments c on c.id=o.commitment_id where c.kind<>'RECURRENCE'),
+  obligations_before,'Cadastro e cobrança preservam as obrigações de outros compromissos') from recurrence_case;
 select is((select count(*) from private.payments),payments_before,'Cadastro e cobrança não gravam pagamentos') from recurrence_case;
 \endif
 
