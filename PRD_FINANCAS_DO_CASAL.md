@@ -44,7 +44,7 @@ Este PRD é a fonte de requisitos do produto. Não depende de conversas anterior
 
 **Revisão independente final — pedido adicional de 10/11/2026:** após implementar e validar a reformulação visual, congelar o candidato e executar um subagente somente leitura para conferir todos os itens da Sprint 05 contra este PRD, a documentação, o diff completo, os testes e as evidências. A revisão complementa a do principal; corrigir os achados e repetir a revisão até parecer explícito `APPROVED`, antes da PR/CI/merge. Registrar por item conformidade, prova e limitações reais; gates externos pendentes não recebem aprovação por inferência.
 
-**Retomada em 18/11/2026.** O proprietário solicitou concluir as Sprints 07–12 segundo este PRD. A Sprint 06 está integrada em `dc9f3ce`. A fase atual segue com dados sintéticos e Pluggy em mock. Os gates GS, G1 e G2 mantêm as condições documentadas. As provas de lançamento pessoal permanecem na fase posterior por autorização específica.
+**Retomada em 18/11/2026.** O proprietário solicitou concluir as Sprints 07–12 segundo este PRD, com PR e merge na main a cada sprint concluída e validada. A Sprint 06 está integrada em `dc9f3ce`. A fase atual segue com dados sintéticos e Pluggy em mock. Os gates GS, G1 e G2 mantêm as condições documentadas. As provas de lançamento pessoal permanecem na fase posterior por autorização específica.
 
 **Fase inicial definida:** desenvolver e homologar com dados sintéticos, testes determinísticos e integração ao sandbox oficial da Pluggy. Não conectar contas pessoais, usar CPF/senha bancária real, importar extratos reais nem solicitar consentimentos bancários nesta fase. A migração para dados pessoais é uma etapa posterior, sujeita a G1; concluir o desenvolvimento em sandbox não autoriza essa migração.
 
@@ -1805,15 +1805,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-07-03 — Calendário e avisos internos
 
-- [ ] **Entregar a história:** Como casal, queremos visualizar os próximos pagamentos e revisões.
+- [x] **Entregar a história:** Como casal, queremos visualizar os próximos pagamentos e revisões.
 
 **Depende de:** US-07-02, US-02-03. **Skills:** B0 + K06, K04, K07.
 
-- [ ] **RED:** Testar que lista e calendário exibem os mesmos valores e que aviso não duplica.
-- [ ] Criar lista/calendário com filtros e detalhamento acessível; default mobile em lista.
-- [ ] Gerar avisos de vencimento, reajuste a revisar, consentimento e pagamento não localizado.
-- [ ] Mostrar última sincronização e permitir informado-pago aguardando conciliação.
-- [ ] **GREEN/REFACTOR:** executar CT-20, CT-35, CT-42; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar que lista e calendário exibem os mesmos valores e que aviso não duplica.
+- [x] Criar lista/calendário com filtros e detalhamento acessível; default mobile em lista.
+- [x] Gerar avisos de vencimento, reajuste a revisar, consentimento e pagamento não localizado.
+- [x] Mostrar última sincronização e permitir informado-pago aguardando conciliação.
+- [x] **GREEN/REFACTOR:** executar CT-20, CT-35, CT-42; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Vencida sem movimento não é rotulada como inadimplência comprovada; aviso não promete push/e-mail.
 

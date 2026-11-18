@@ -62,6 +62,9 @@ export default async function Recurrences({
                 <Icon name="arrow-left" />
               </PrivateLink>
             </Button>
+            <Button asChild variant="outline">
+              <PrivateLink href={`/app/compromissos/calendario?${shell}`}>Calendário</PrivateLink>
+            </Button>
             <Button asChild size="icon" aria-label="Nova recorrência" title="Nova recorrência">
               <PrivateLink href={`${recurrenceRoute}/nova?${shell}`}>
                 <Icon name="plus" />

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { incomePeriod } from '@/domain/money/income';
+import { civilDate } from '@/domain/dates/civil';
 import {
   matchesRecurrenceRevision,
   recurrenceCents,
@@ -144,6 +145,24 @@ export async function saveRecurrenceRevision(input: unknown) {
       p_payload: payload,
       p_preview: preview,
       p_version: preview.version,
+      p_key: key,
+      p_reason: reason,
+    }),
+  );
+}
+
+const paymentReport = charge.omit({ period: true }).extend({ paidOn: civilDate });
+
+export async function reportOccurrencePayment(input: unknown) {
+  const parsed = paymentReport.safeParse(input);
+  if (!parsed.success) return invalid();
+  const { id, paidOn, cents, version, key, reason } = parsed.data;
+  return save('recurrence.payment_report', version + 1, id, (client) =>
+    client.rpc('report_occurrence_payment', {
+      p_id: id,
+      p_paid_on: paidOn,
+      p_cents: cents,
+      p_version: version,
       p_key: key,
       p_reason: reason,
     }),

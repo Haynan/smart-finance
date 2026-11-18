@@ -1,5 +1,11 @@
 # Evidências de validação
 
+## US-07-03 — calendário, avisos e informe de pagamento
+
+- RED do contrato SQL e dos fluxos de interface, seguido dos REDs de competência original fechada, estado provisório, ciclo de revisão e contagem mensal de dias. GREEN de **69 asserções pgTAP** em 243 e **20 testes** das ações e do histórico. As contagens da grade incluem dias além da primeira página e repetem o filtro de situação da lista.
+- Pagamento informado altera apenas a evidência versionada. A prova verificou zero mudança em pagamentos, alocações e acerto, versão conflitante, replay, competência fechada e isolamento por família. Um saldo parcial permanece visível e o relato separado até associação explícita na Sprint 08. Quitação confirmada retira a pendência da agenda e conserva o histórico.
+- Build otimizado e uma jornada Chromium em **360 px** passaram com axe e teclado. Lista e calendário apresentaram o mesmo vencimento e valor. O fluxo de informe manteve a ocorrência em aberto, mostrou a situação de sincronização e ocultou os valores conforme a preferência de privacidade. Parecer independente **APPROVED** após a correção da contagem mensal.
+
 ## US-07-02 — geração e revisão da agenda
 
 - Os REDs de SQL detectaram os contratos ausentes. Os testes focados registraram a perda de previsão em cobrança antecipada, a omissão de parcelas históricas finitas, a ausência de continuação no cron, a divergência de vencimento entre ocorrência e obrigação, o destino fechado e a aprovação de uma base de renda desatualizada apesar dos centavos iguais.

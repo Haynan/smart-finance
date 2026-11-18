@@ -198,6 +198,22 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"calendar_notices_read": {
+                  Row: {
+                    "entity_id": string | null,"event_on": string | null,"household_id": string | null,"id": string | null,"kind": string | null,"label": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"calendar_occurrences_read": {
+                  Row: {
+                    "account_id": string | null,"amount_effective_period": string | null,"amount_revision": number | null,"approval": Json | null,"calendar_payment_status": string | null,"category_id": string,"charge_cents": string | null,"created_at": string,"description": string,"due_date": string,"estimated_cents": string | null,"expected_cents": string | null,"expense_owner_id": string | null,"household_id": string,"id": string,"kind": string,"obligation_id": string | null,"operational_payer_id": string,"original_amount_cents": string | null,"original_due_date": string,"overdue": boolean | null,"paid_cents": string | null,"payment_status": string | null,"period": string,"recurrence_id": string,"regular_cents": string | null,"reported_cents": string | null,"reported_paid_on": string | null,"reported_version": number | null,"responsibility": NonNullable<Json>,"responsibility_status": string | null,"sequence": number,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"card_bill_adjustment_candidates_read": {
                   Row: {
                     "account_id": string | null,"bill_date": string | null,"bill_id": string | null,"cents": string | null,"description": string | null,"household_id": string | null,"item_id": string | null,"kind": string | null,"needs_review": boolean | null,"obligation_id": string | null,"origin_item_id": string | null
@@ -787,6 +803,11 @@ isOneToOne: false
 "apply_classification_rule":
 { Args: { "p_key": string,"p_preview": Json,"p_reason": string,"p_records": Json,"p_rule_id": string,"p_version": number }; Returns: Json
                            },
+"calendar_month_day_counts":
+{ Args: { "p_household": string,"p_month": string,"p_status"?: string }; Returns: {
+              "due_date": string,"total": number
+            }[]
+                           },
 "claim_sync_job":
 { Args: { "p_job_id"?: string,"p_mode": string }; Returns: Json
                            },
@@ -936,6 +957,9 @@ isOneToOne: false
                            },
 "release_sync_job":
 { Args: { "p_error_code"?: string,"p_job_id": string,"p_lease_token": string,"p_retry_after_seconds"?: number,"p_version": number }; Returns: Json
+                           },
+"report_occurrence_payment":
+{ Args: { "p_cents": string,"p_id": string,"p_key": string,"p_paid_on": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "request_connection_sync":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_from"?: string,"p_key": string,"p_session_aal": string,"p_to"?: string,"p_version": number }; Returns: Json

@@ -68,6 +68,9 @@ export default async function AuditDetail({
   const plan = cardPurchasePlanTermsSchema.strip().safeParse(changes.after);
   const recurrence = recurrenceSchema.strip().safeParse(changes.after);
   const revision = recurrenceRevisionPreview.safeParse(changes.after);
+  const reportShape = z.object({ paidOn: civilDate, cents: recurrenceCents });
+  const report = reportShape.safeParse(changes.after);
+  const previousReport = reportShape.safeParse(changes.before);
   const charge = z
     .object({ period: incomeSchema.shape.period, cents: recurrenceCents })
     .safeParse(changes.after);
@@ -420,6 +423,32 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler os dados do parcelamento.</p>
+        )
+      ) : data.action === 'recurrence.payment_report' ? (
+        report.success && z.uuid().safeParse(data.entity_id).success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              {previousReport.success && (
+                <div>
+                  <dt>Informação anterior · {formatCivil(previousReport.data.paidOn)}</dt>
+                  <dd>
+                    <MoneyValue cents={previousReport.data.cents} />
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Pagamento informado em {formatCivil(report.data.paidOn)}</dt>
+                <dd>
+                  <MoneyValue cents={report.data.cents} />
+                </dd>
+              </div>
+            </dl>
+            <Link className="action-link" href={'/app/compromissos/calendario/' + data.entity_id}>
+              Ver ocorrência
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler o pagamento informado.</p>
         )
       ) : data.action === 'recurrence.revise' ? (
         revision.success && data.entity_id === revision.data.payload.id ? (

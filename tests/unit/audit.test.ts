@@ -165,3 +165,9 @@ it('US-07-02: histórico permite filtrar revisões de vencimento, rateio e valor
   const { auditLabel, auditQuery } = await import('@/domain/audit');
   expect(auditLabel(auditQuery({ tipo: 'recurrence.revise' }).action)).toBe('Recorrência revisada');
 });
+
+it('US-07-03: histórico identifica pagamento informado antes da conciliação', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'recurrence.payment_report' });
+  expect(auditLabel(query.action)).toBe('Pagamento informado para conciliação');
+});
