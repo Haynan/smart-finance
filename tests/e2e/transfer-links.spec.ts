@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { z } from 'zod';
 import { parseResult } from '../../src/server/commands/result';
@@ -363,7 +363,27 @@ test('US-05-03: fatura e acerto têm propósitos explícitos sem criar pagamento
       card = await account(client, `Cartão B ${suffix}`, 'CREDIT_CARD', b);
     const outCard = await movement(client, bankA, `Débito fatura ${suffix}`, 'OUT', b),
       inCard = await movement(client, card, `Crédito fatura ${suffix}`, 'IN', null);
-    await page.goto(`/app/lancamentos/${outCard}/vinculo?periodo=2049-11`);
+    const scripts = '**/_next/static/**/*.js';
+    let releaseScripts!: () => void;
+    const scriptsReady = new Promise<void>((resolve) => {
+      releaseScripts = resolve;
+    });
+    const holdScript = async (route: Route) => {
+      await scriptsReady;
+      await route.continue();
+    };
+    await page.route(scripts, holdScript);
+    try {
+      await page.goto(`/app/lancamentos/${outCard}/vinculo?periodo=2049-11`, {
+        waitUntil: 'commit',
+      });
+      await expect(page.getByRole('combobox', { name: 'Finalidade da operação' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Buscar contraparte' })).toBeDisabled();
+    } finally {
+      releaseScripts();
+      await page.waitForLoadState('load');
+      await page.unroute(scripts, holdScript);
+    }
     await page
       .getByRole('combobox', { name: 'Finalidade da operação', exact: true })
       .selectOption('CARD_PAYMENT');

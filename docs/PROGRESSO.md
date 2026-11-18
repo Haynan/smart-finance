@@ -1,5 +1,24 @@
 # Progresso
 
+**Objetivo vigente:** concluir **somente a Sprint 06**, por pedido do proprietário, com TDD/Ponytail full, `pnpm verify` local, revisão independente `APPROVED`, PR, merge e conferência da árvore integrada. O CI automático foi adiado para a etapa final. Sprints 07–12 ficam para outro pedido. Sprint 05 integrada no squash `2e135aa` com CI pós-merge aprovado. Trabalho atual no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`, branch `codex/sprint-06-cartoes-faturas`. Preservar o visual escuro e azul do finance-ai, Mulish, interface enxuta e PWA de smartphone. [PR #6](https://github.com/Haynan/smart-finance/pull/6) · [CI](https://github.com/Haynan/smart-finance/actions/runs/43916059609)
+
+| Sprint                             | Estado vigente                      | Próximo gate                                                            |
+| ---------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- |
+| 06 — cartões/faturas/parcelamentos | US-06-01–04 validadas localmente.   | Conferir gate local e parecer do candidato final para integrar pelo PR. |
+| 07–12                              | Adiadas por pedido do proprietário. | Novo pedido.                                                            |
+
+O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
+
+**Sprint 06 validada localmente.** `pnpm verify` passou em `48a4a3`, com 11 bootstrap, 674 Vitest, 1.901 pgTAP e 57 jornadas Chromium. A suíte cobre as correções de privacidade e de habilitação dos editores de vínculo, regras e duplicidade. As evidências do candidato final, da revisão independente e da integração ficam no [PR #7](https://github.com/Haynan/smart-finance/pull/7).
+
+**US-06-01 — composição de faturas.** Totais desconhecidos, diferença de cobertura e proveniência aparecem separadamente. Fatura de 51 itens conserva paginação e rascunho.
+
+**US-06-02 — revisão independente aprovada:** `APPROVED` em `9dfe107`, com criação, adoção, vínculo, recomposição e liberação sem duplicar despesa. Passaram 109 pgTAP específicos e a jornada Chromium em 360 px. Parecer, REDs e limitações em `VALIDACAO.md`.
+
+**US-06-03 — quitação de faturas.** A jornada Chromium da fatura mista passou com duas faces, R$ 50 pendentes e revisão na versão 3 do mesmo pagamento. A prova isolada confirmou uma única escrita na disputa pelo último centavo.
+
+**US-06-04 — estornos, encargos e saldo anterior.** O estorno usa a composição original e mantém o crédito excedente em revisão. Encargos ficam separados e o saldo segue a cadeia da obrigação original. O Chromium validou os três fluxos em 360 px, e o pgTAP conferiu período fechado, drift da origem e as regressões cruzadas com pagamentos.
+
 **Entrega local e revisão independente concluídas — 16/11/2026:** US-05-01–05 validadas; parecer **APPROVED** para `a427f377`, tree `ed870fc9`, sem achados remanescentes. Gate completo `36952`: 492 Vitest, 1.431 pgTAP e 51 Chromium; QA `24210`: 69 telas/larguras e 13 hashes inalterados. Matriz, RED/GREEN e limites em `docs/VALIDACAO.md`. A integração e os links dos CIs pré/pós-merge são registrados na [PR da Sprint 05](https://github.com/Haynan/smart-finance/pulls?q=is%3Apr%20head%3Acodex%2Fsprint-05-revisao-lancamentos), que é a fonte do encerramento operacional. Sprint 06 exige novo pedido; sem autorização de produção, contas pessoais ou provas externas fictícias. Os registros seguintes são históricos.
 
 **Estado local vigente — 16/11/2026:** US-05-01–05 concluídas e validadas, incluindo o P2 remanescente de rascunho/CAS nos formulários de regras. `pnpm verify` **36952 exit 0**: **10 bootstrap, 492 Vitest/91 arquivos, 1.431 pgTAP/47 arquivos, três probes e 51 Chromium**; lint/formato/tipos/build/segurança aprovados e 53 arquivos cliente sem segredos. QA **24210 exit 0**: **69 telas/larguras, 13 hashes inalterados**, zero gravações financeiras/erros JS/rede externa. O timeout do CT-42 e as reexecuções sem alteração de código estão registrados em `docs/VALIDACAO.md`; gate completo final aprovado sem ampliar limites. Próximo passo: candidato congelado e revisão independente somente leitura até `APPROVED`, depois PR/CI/merge e CI pós-merge. GS/OAuth externos NOT_RUN; sem produção ou conta pessoal. Sprint 06 exige novo pedido. Os registros seguintes são checkpoints históricos.

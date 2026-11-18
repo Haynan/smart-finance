@@ -26,6 +26,8 @@ pnpm verify
 
 Playwright inicia a build otimizada com `pnpm start` e dados sintéticos; não reaproveita um servidor da porta 3000. Encerrar o dev deste projeto antes de `verify`. Para executar `test:e2e`, `test:a11y` ou `test:artifacts` avulsos, rodar `pnpm build` primeiro. `pnpm dev` permanece para desenvolvimento interativo. Os limites e cenários de teste são os mesmos no ambiente local e no CI.
 
+Nesta fase, o gate é local. No GitHub, **Actions → Qualidade → Run workflow** executa a mesma suíte sob demanda. Os gatilhos automáticos ficam reservados para a etapa final.
+
 Também disponíveis: `test:unit`, `test:integration`, `test:coverage`, `test:db`, `test:e2e`, `test:a11y`, `test:security`, `test:bootstrap`, `env:check`, `lint`, `format:check`, `typecheck`, `build`, `db:types` e `db:reset:local`. O reset apaga exclusivamente dados sintéticos da stack local e os recria; os guards rejeitam argumentos/referências/hosts remotos. Não usar diretamente a CLI para contornar os guards.
 
 Fixtures E01–E06 e famílias de teste estão em `tests/fixtures`. O seed contém três identidades fictícias, duas famílias e uma allowlist privada. O aplicativo oferece Google OAuth e TOTP; o runner autentica fixtures locais sem depender do Google real. Preparação administrativa, limites e recuperação estão em [operação](docs/OPERACAO.md). Não há formulário público de senha nem bypass de MFA na aplicação. Pluggy continua em mock.

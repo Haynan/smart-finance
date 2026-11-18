@@ -72,10 +72,10 @@ export const importedBillSchema = z.object({
   account_id: z.uuid(),
   data: z.object({
     externalId: z.string().min(1),
-    dueDate: civilDate,
+    dueDate: civilDate.nullable(),
     closingDate: civilDate.nullable(),
     totalCents: signedCents.nullable(),
-    originalTotalCents: signedCents,
+    originalTotalCents: signedCents.nullable(),
     currency: z.string().regex(/^[A-Z]{3}$/),
     payments: z.array(z.unknown()).nullable(),
     financeCharges: z.array(z.unknown()).nullable(),

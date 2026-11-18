@@ -12,11 +12,13 @@ export function PaymentSummary({
   names,
   status,
   preview = false,
+  cardPending,
 }: {
   value: PaymentBreakdown;
   names: [string, string];
   status: PaymentStatus;
   preview?: boolean;
+  cardPending?: [string, string];
 }) {
   return (
     <div className="purchase-summary surface stack" data-testid="payment-summary">
@@ -24,7 +26,11 @@ export function PaymentSummary({
       <p>
         {preview ? 'Prévia · ' : ''}
         {paymentStatusLabels[status]}
-        {value.accountType === 'CASH' ? ' · Espécie, origem manual' : ' · Banco informado'}
+        {cardPending
+          ? ' · Fatura do cartão'
+          : value.accountType === 'CASH'
+            ? ' · Espécie, origem manual'
+            : ' · Banco informado'}
       </p>
       <dl className="purchase-totals summary-grid">
         <div>
@@ -44,6 +50,18 @@ export function PaymentSummary({
           <dd>{formatCivil(value.date)}</dd>
         </div>
       </dl>
+      {cardPending?.some((cents) => cents !== '0') && (
+        <dl className="purchase-totals summary-grid">
+          {cardPending.map((cents, index) => (
+            <div key={index}>
+              <dt>Pendente de acerto · {names[index]}</dt>
+              <dd>
+                <MoneyValue cents={cents} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <dl className="purchase-totals summary-grid">
         {value.members.map((id, index) => (
           <div key={id}>
@@ -84,8 +102,8 @@ export function PaymentSummary({
           : 'Responsabilidade financiada neste pagamento'}
       </h4>
       <ul className="purchase-components">
-        {value.allocations.map((item) => (
-          <li key={item.obligationId}>
+        {value.allocations.map((item, index) => (
+          <li key={`${item.obligationId}-${index}`}>
             <h4>{item.description}</h4>
             <MoneyValue cents={item.cents} />
             <dl className="purchase-totals summary-grid">

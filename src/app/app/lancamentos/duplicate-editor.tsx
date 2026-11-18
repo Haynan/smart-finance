@@ -18,6 +18,7 @@ import {
 import type { ManualCatalog } from '@/server/manual-catalog';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { HiddenValues } from '@/components/privacy';
+import { useHydrated } from '@/components/use-hydrated';
 import { visibilityHref } from '@/domain/navigation';
 import { sourceLabels } from './review-labels';
 import { DuplicateComparison, DuplicateMergeEffect } from './duplicate-summary';
@@ -54,6 +55,7 @@ export function DuplicateEditor({
     hidden = useContext(HiddenValues),
     sending = useRef(false),
     keys = useRef(new Map<string, string>());
+  const hydrated = useHydrated();
   const [candidate, setCandidate] = useState(initialCandidate),
     [merge, setMerge] = useState(initialMerge),
     [previous, setPrevious] = useState<DuplicateCandidate | null>(null),
@@ -78,7 +80,7 @@ export function DuplicateEditor({
     effectiveDuplicateTransaction(candidate.second),
   ];
   const retained = !!canonicalId && !effective.some((row) => row.id === canonicalId);
-  const disabled = busy || saved || conflict;
+  const disabled = !hydrated || busy || saved || conflict;
   const fieldError = (name: FieldPath<Fields>) =>
     form.getFieldState(name, form.formState).error?.message;
   const register = (name: FieldPath<Fields>) => ({

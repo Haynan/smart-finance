@@ -16,7 +16,7 @@ export function PaymentCollection({
 }: {
   rows: Row[];
   shell: string;
-  pagination: ComponentProps<typeof DataTable>['pagination'];
+  pagination?: ComponentProps<typeof DataTable>['pagination'];
 }) {
   const detail = (row: Row) => (
     <Button asChild variant="ghost" size="icon" aria-label="Ver pagamento" title="Ver pagamento">

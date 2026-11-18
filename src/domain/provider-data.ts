@@ -76,9 +76,9 @@ export const providerTransactionSchema = z.object({
 });
 export const providerBillSchema = z.object({
   id: identifier,
-  dueDate: date,
+  dueDate: optionalDate,
   billClosingDate: optionalDate,
-  totalAmount: decimal,
+  totalAmount: optionalDecimal,
   totalAmountCurrencyCode: currency,
   minimumPaymentAmount: optionalDecimal,
   allowsInstallments: z.boolean().nullable().default(null),
@@ -200,11 +200,14 @@ export function normalizeBill(input: unknown) {
   return {
     externalId: bill.id,
     dueDateRaw: bill.dueDate,
-    dueDate: billingDate(bill.dueDate),
+    dueDate: bill.dueDate === null ? null : billingDate(bill.dueDate),
     closingDateRaw: bill.billClosingDate,
     closingDate: bill.billClosingDate === null ? null : billingDate(bill.billClosingDate),
-    totalCents: bill.totalAmountCurrencyCode === 'BRL' ? cents(bill.totalAmount) : null,
-    originalTotalCents: cents(bill.totalAmount),
+    totalCents:
+      bill.totalAmountCurrencyCode === 'BRL' && bill.totalAmount !== null
+        ? cents(bill.totalAmount)
+        : null,
+    originalTotalCents: bill.totalAmount === null ? null : cents(bill.totalAmount),
     currency: bill.totalAmountCurrencyCode,
     minimumPaymentCents:
       bill.minimumPaymentAmount === null ? null : cents(bill.minimumPaymentAmount),

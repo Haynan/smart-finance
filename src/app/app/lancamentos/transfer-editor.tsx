@@ -16,6 +16,7 @@ import {
   type TransferSearch,
 } from '@/domain/transfers';
 import { HiddenValues } from '@/components/privacy';
+import { useHydrated } from '@/components/use-hydrated';
 import { MoneyValue } from '@/components/financial-fields';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { visibilityHref } from '@/domain/navigation';
@@ -54,6 +55,7 @@ export function TransferEditor({
     sending = useRef(false),
     keys = useRef(new Map<string, string>()),
     undoField = useRef<HTMLInputElement>(null);
+  const hydrated = useHydrated();
   const [source, setSource] = useState(initialSource),
     [record, setRecord] = useState(initialRecord),
     [selected, setSelected] = useState<TransferLeg | null>(null);
@@ -99,7 +101,7 @@ export function TransferEditor({
     source.needsReview ||
     !!(source.activeTransferId && source.activeTransferId !== active?.id);
   const linked = active?.state === 'LINKED';
-  const disabled = busy || saved || blocked || conflict;
+  const disabled = !hydrated || busy || saved || blocked || conflict;
   const fieldError = (name: FieldPath<Fields>) =>
     form.getFieldState(name, form.formState).error?.message;
   const register = (name: FieldPath<Fields>) => ({
@@ -649,7 +651,7 @@ export function TransferEditor({
           noValidate
           onSubmit={(event) => event.preventDefault()}
         >
-          <fieldset className="form-fields" disabled={busy || saved || conflict}>
+          <fieldset className="form-fields" disabled={!hydrated || busy || saved || conflict}>
             <h4>Desfazer vínculo entre movimentos</h4>
             <p>Desfazer preserva os movimentos, a classificação e a operação no histórico.</p>
             <label>

@@ -198,6 +198,136 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"card_bill_adjustment_candidates_read": {
+                  Row: {
+                    "account_id": string | null,"bill_date": string | null,"bill_id": string | null,"cents": string | null,"description": string | null,"household_id": string | null,"item_id": string | null,"kind": string | null,"needs_review": boolean | null,"obligation_id": string | null,"origin_item_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_bill_adjustments_read": {
+                  Row: {
+                    "bill_id": string,"cents": string | null,"created_at": string,"household_id": string,"id": string,"item_id": string | null,"kind": string,"needs_review": boolean | null,"pending_cents": string | null,"posting_date": string,"review_reason": string | null,"snapshot": NonNullable<Json>,"source_bill_id": string | null,"source_transaction_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_bill_items_read": {
+                  Row: {
+                    "approved_basis": NonNullable<Json>,"bill_id": string,"canonical_id": string | null,"cents": string | null,"created_at": string,"current_basis": Json | null,"description": string,"household_id": string,"id": string,"imported_charge_id": string | null,"kind": string,"needs_review": boolean | null,"obligation_id": string | null,"obligation_version": number | null,"original_cents": string | null,"original_currency": string | null,"removed_at": string | null,"responsibility": string | null,"transaction_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_bill_payment_states_read": {
+                  Row: {
+                    "bill_id": string,"household_id": string,"open_cents": string | null,"paid_cents": string | null,"pending_cents": string | null,"reserved_cents": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_bill_payment_targets_read": {
+                  Row: {
+                    "bill_id": string,"capacity_cents": string | null,"description": string | null,"household_id": string,"item_id": string | null,"obligation_id": string | null,"open_cents": string | null,"reason": string | null,"used_cents": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_bill_refund_candidates_read": {
+                  Row: {
+                    "account_id": string,"cents": string | null,"date": string,"description": string,"household_id": string,"needs_review": boolean | null,"transaction_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_bill_sources_read": {
+                  Row: {
+                    "account_id": string,"account_ref_id": string,"closing_date": string | null,"due_date": string | null,"existing_bill_id": string | null,"external_id": string,"finance_charges": Json | null,"household_id": string,"imported_bill_id": string,"original_currency": string | null,"original_total_cents": string | null,"reported_payments": Json | null,"source_snapshot": Json | null,"total_cents": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_bill_transaction_candidates_read": {
+                  Row: {
+                    "account_id": string,"active_bill_id": string | null,"cents": string | null,"date": string,"description": string,"household_id": string,"needs_review": boolean | null,"original_cents": string | null,"original_currency": string | null,"provenance": Json | null,"responsibility": string | null,"transaction_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_bills_read": {
+                  Row: {
+                    "account_id": string,"account_name": string,"closing_date": string | null,"confirmed_by": string,"coverage_state": string | null,"created_at": string,"due_date": string | null,"household_id": string,"id": string,"imported_bill_id": string | null,"item_count": number | null,"known_items_cents": string | null,"original_currency": string | null,"original_total_cents": string | null,"owner_id": string | null,"ownership": string,"pending_review_count": number | null,"source_changed": boolean | null,"source_snapshot": Json | null,"total_cents": string | null,"unexplained_cents": string | null,"unknown_item_count": number | null,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_payment_versions_read": {
+                  Row: {
+                    "bill_version": number,"card_bill_id": string,"created_at": string,"household_id": string,"kind": string,"payment_id": string,"payment_version": number,"snapshot": NonNullable<Json>,"transfer_link_id": string,"transfer_version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "bill_version"?: number | null,"card_bill_id"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"kind"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"snapshot"?: Json | null,"transfer_link_id"?: string | null,"transfer_version"?: number | null
+                         }
+                        Update: {
+                           "bill_version"?: number | null,"card_bill_id"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"kind"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"snapshot"?: Json | null,"transfer_link_id"?: string | null,"transfer_version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"card_purchase_candidates_read": {
+                  Row: {
+                    "account_id": string,"active_bill_id": string | null,"active_occurrence_id": string | null,"cents": string | null,"date": string,"description": string,"household_id": string,"needs_review": boolean | null,"original_cents": string | null,"original_currency": string | null,"provenance": Json | null,"responsibility": string | null,"transaction_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_purchase_matches_read": {
+                  Row: {
+                    "approved_basis": NonNullable<Json>,"created_at": string,"created_by": string,"household_id": string,"id": string,"obligation_id": string,"occurrence_id": string,"release_reason": string | null,"released_at": string | null,"released_by": string | null,"state": string,"transaction_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "approved_basis"?: Json | null,"created_at"?: string | null,"created_by"?: string | null,"household_id"?: string | null,"id"?: string | null,"obligation_id"?: string | null,"occurrence_id"?: string | null,"release_reason"?: string | null,"released_at"?: string | null,"released_by"?: string | null,"state"?: string | null,"transaction_id"?: string | null
+                         }
+                        Update: {
+                           "approved_basis"?: Json | null,"created_at"?: string | null,"created_by"?: string | null,"household_id"?: string | null,"id"?: string | null,"obligation_id"?: string | null,"occurrence_id"?: string | null,"release_reason"?: string | null,"released_at"?: string | null,"released_by"?: string | null,"state"?: string | null,"transaction_id"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"card_purchase_occurrences_read": {
+                  Row: {
+                    "commitment_id": string,"due_date": string,"effective_obligation_id": string,"household_id": string,"id": string,"original_obligation_id": string,"period": string,"sequence": number,"snapshot": NonNullable<Json>,"total_cents": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_purchase_plans_read": {
+                  Row: {
+                    "account_id": string | null,"approval": Json | null,"contract_date": string | null,"created_at": string,"description": string,"first_due_date": string | null,"first_period": string | null,"household_id": string,"id": string,"installment_count": number | null,"last_due_date": string | null,"last_period": string | null,"total_cents": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "account_id"?: string | null,"approval"?: Json | null,"contract_date"?: string | null,"created_at"?: string | null,"description"?: string | null,"first_due_date"?: string | null,"first_period"?: string | null,"household_id"?: string | null,"id"?: string | null,"installment_count"?: number | null,"last_due_date"?: never,"last_period"?: never,"total_cents"?: never,"version"?: number | null
+                         }
+                        Update: {
+                           "account_id"?: string | null,"approval"?: Json | null,"contract_date"?: string | null,"created_at"?: string | null,"description"?: string | null,"first_due_date"?: string | null,"first_period"?: string | null,"household_id"?: string | null,"id"?: string | null,"installment_count"?: number | null,"last_due_date"?: never,"last_period"?: never,"total_cents"?: never,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
                 },"categories_read": {
                   Row: {
                     "archived": boolean,"created_at": string,"household_id": string,"id": string,"kind": string,"name": string,"updated_at": string,"version": number
@@ -396,7 +526,7 @@ isOneToOne: false
                   ]
                 },"obligations_history_read": {
                   Row: {
-                    "cancelled": boolean | null,"commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
+                    "cancelled": boolean | null,"commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"replacement_obligation_id": string | null,"retired_at": string | null,"retired_by": string | null,"retired_by_occurrence_id": string | null,"retirement_reason": string | null,"snapshot": NonNullable<Json>,"total": string | null,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -404,7 +534,7 @@ isOneToOne: false
                   ]
                 },"obligations_read": {
                   Row: {
-                    "commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
+                    "card_purchase_account_id": string | null,"commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -426,7 +556,7 @@ isOneToOne: false
                   ]
                 },"payment_allocations_read": {
                   Row: {
-                    "basis": string,"cents": string | null,"financed_a": string | null,"financed_b": string | null,"household_id": string,"id": string,"obligation_id": string,"payment_id": string,"payment_version": number
+                    "basis": string,"card_bill_item_id": string | null,"cents": string | null,"financed_a": string | null,"financed_b": string | null,"household_id": string,"id": string,"obligation_id": string,"payment_id": string,"payment_version": number,"projected_cents": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -434,28 +564,28 @@ isOneToOne: false
                   ]
                 },"payment_contributions_read": {
                   Row: {
-                    "cents": string | null,"household_id": string,"member_id": string,"payment_id": string,"payment_version": number
+                    "applied_cents": string | null,"cents": string | null,"household_id": string,"member_id": string,"payment_id": string,"payment_version": number,"pending_cents": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "cents"?: never,"household_id"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                           "applied_cents"?: never,"cents"?: never,"household_id"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"pending_cents"?: never
                          }
                         Update: {
-                           "cents"?: never,"household_id"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                           "applied_cents"?: never,"cents"?: never,"household_id"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"pending_cents"?: never
                          }
                         Relationships: [
 
                   ]
                 },"payments_read": {
                   Row: {
-                    "amount": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"household_id": string,"id": string,"member_a": string,"member_b": string,"paid_on": string,"posting_date": string,"reported_by": string,"source": string,"status": string,"transaction_id": string,"version": number
+                    "amount": string | null,"card_bill_id": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"household_id": string,"id": string,"member_a": string,"member_b": string,"paid_on": string,"posting_date": string,"reported_by": string,"source": string,"status": string,"transaction_id": string,"transfer_link_id": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                           "amount"?: never,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"paid_on"?: string | null,"posting_date"?: string | null,"reported_by"?: string | null,"source"?: string | null,"status"?: string | null,"transaction_id"?: string | null,"version"?: number | null
+                           "amount"?: never,"card_bill_id"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"paid_on"?: string | null,"posting_date"?: string | null,"reported_by"?: string | null,"source"?: string | null,"status"?: string | null,"transaction_id"?: string | null,"transfer_link_id"?: string | null,"version"?: number | null
                          }
                         Update: {
-                           "amount"?: never,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"paid_on"?: string | null,"posting_date"?: string | null,"reported_by"?: string | null,"source"?: string | null,"status"?: string | null,"transaction_id"?: string | null,"version"?: number | null
+                           "amount"?: never,"card_bill_id"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"paid_on"?: string | null,"posting_date"?: string | null,"reported_by"?: string | null,"source"?: string | null,"status"?: string | null,"transaction_id"?: string | null,"transfer_link_id"?: string | null,"version"?: number | null
                          }
                         Relationships: [
 
@@ -636,6 +766,9 @@ isOneToOne: false
 "commit_sync_batch":
 { Args: { "p_done": boolean,"p_job_id": string,"p_key": string,"p_lease_token": string,"p_next_cursor": Json,"p_payload": Json,"p_task_id": string,"p_version": number }; Returns: Json
                            },
+"create_card_purchase_plan":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "create_category":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -672,6 +805,21 @@ isOneToOne: false
 "pause_bank_connection":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"preview_card_bill":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_card_bill_adjustment":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_card_bill_payment":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_card_purchase_match":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_card_purchase_plan":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_classification_rule_application":
 { Args: { "p_records": Json,"p_rule_id": string }; Returns: Json
                            },
@@ -692,6 +840,9 @@ isOneToOne: false
                            },
 "preview_payment_reversal":
 { Args: { "p_date": string,"p_id": string,"p_version": number }; Returns: Json
+                           },
+"preview_release_card_purchase_match":
+{ Args: { "p_match_id": string }; Returns: Json
                            },
 "preview_transaction_classification":
 { Args: { "p_payload": Json }; Returns: Json
@@ -723,6 +874,12 @@ isOneToOne: false
 "reconnect_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"record_card_bill_adjustment":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"record_card_bill_payment":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "record_manual_entry":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -734,6 +891,9 @@ isOneToOne: false
                            },
 "register_bank_connection":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
+"release_card_purchase_match":
+{ Args: { "p_key": string,"p_match_id": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "release_sync_job":
 { Args: { "p_error_code"?: string,"p_job_id": string,"p_lease_token": string,"p_retry_after_seconds"?: number,"p_version": number }; Returns: Json
@@ -758,6 +918,12 @@ isOneToOne: false
                            },
 "reverse_transfer_link":
 { Args: { "p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"save_card_bill":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"save_card_purchase_match":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "save_classification_rule":
 { Args: { "p_id"?: string,"p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json

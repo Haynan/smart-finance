@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({
 }));
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, '', '/');
   vi.clearAllMocks();
 });
 
@@ -48,6 +49,7 @@ it('carrega Mulish local com licença, sem requisição de fonte externa no layo
 });
 
 it('deixa o h1 para a tarefa e preserva nove destinos, contexto e privacidade', () => {
+  window.history.replaceState(null, '', '/app/lancamentos?periodo=2050-11&perspectiva=b');
   const privacy = vi.spyOn(window.history, 'replaceState');
   render(
     <AppShell displayName="Pessoa sintética B" period="2050-11" synthetic>

@@ -2,7 +2,7 @@
 
 > **Documento único de entrada para o Codex.** O repositório começa contendo somente este arquivo. Todo código, migração, teste, configuração e documento operacional deverá ser criado a partir desta especificação.
 >
-> **Versão:** 1.2 · **Estado:** Sprints 00–04 integradas (PRs #1–5); Sprint 05 autorizada pelo proprietário em 10/11/2026, incluindo PR/CI/merge e verificação pós-merge. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
+> **Versão:** 1.3 · **Estado:** Sprints 00–05 integradas (PRs #1–6). A autorização vigente cobre somente a Sprint 06, com TDD/Ponytail full, `pnpm verify` local, revisão independente `APPROVED`, PR, merge e conferência da árvore integrada. O CI automático foi adiado para a etapa final. Sprints 07–12 ficam para outro pedido. O agente principal orquestra e revisa as implementações dos subagentes. Gates externos, dados pessoais e produção preservam suas autorizações específicas. QA proporcional ao uso pessoal, sem leitor de tela. Evidências em docs/VALIDACAO.md.
 > **Revisão do ambiente, skills e sandbox Pluggy:** 06/11/2026. Demais referências herdadas da versão externa de 05/11/2026 serão revalidadas no bootstrap e antes do uso real.
 > **Finalidade:** uso privado de um casal; sem exploração comercial; sem execução de transações bancárias.
 > **Stack definida:** Next.js + TypeScript + Supabase + Vercel Hobby + Pluggy Sandbox no desenvolvimento; Meu Pluggy somente em etapa posterior autorizada.
@@ -1709,57 +1709,57 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-06-01 — Cartões e faturas
 
-- [ ] **Entregar a história:** Como integrante, quero conferir as compras de cada fatura.
+- [x] **Entregar a história:** Como integrante, quero conferir as compras de cada fatura.
 
 **Depende de:** US-04-02, US-05-01. **Skills:** B0 + K06, K03.
 
-- [ ] **RED:** Testar fatura com metadados incompletos e total diferente da soma conhecida.
-- [ ] Criar card_bills e bill_items; importar metadados disponíveis e permitir confirmação manual.
-- [ ] Exibir titular, fechamento/vencimento conhecidos, compras, ajustes e fração não explicada.
-- [ ] Não assumir fechamento nem transformar total desconhecido em zero.
-- [ ] **GREEN/REFACTOR:** executar CT-25, CT-28; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar fatura com metadados incompletos e total diferente da soma conhecida.
+- [x] Criar card_bills e bill_items; importar metadados disponíveis e permitir confirmação manual.
+- [x] Exibir titular, fechamento/vencimento conhecidos, compras, ajustes e fração não explicada.
+- [x] Não assumir fechamento nem transformar total desconhecido em zero.
+- [x] **GREEN/REFACTOR:** executar CT-25, CT-28 no alcance da composição e aplicar a Definition of Done. A quitação de fatura mista mantém seu gate próprio na US-06-03.
 
 **Aceite verificável:** Cobertura incompleta fica visível; total da fatura não substitui a classificação das compras.
 
 #### US-06-02 — Planos de compras parceladas
 
-- [ ] **Entregar a história:** Como casal, queremos prever parcelas sem lançar o total novamente.
+- [x] **Entregar a história:** Como casal, queremos prever parcelas sem lançar o total novamente.
 
 **Depende de:** US-06-01, US-03-03. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar parcelas com residual, número ausente e importação futura de parcela prevista.
-- [ ] Criar planos/ocorrências de aquisição, regra congelada e total comprometido separado.
-- [ ] Vincular parcela importada à prevista com referência forte; resolver ambiguidades na UI.
-- [ ] Mostrar fim previsto e parcelas remanescentes, sem criar parcela após o total definido.
-- [ ] **GREEN/REFACTOR:** executar CT-05, CT-07, CT-08, CT-25; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar parcelas com residual, número ausente e importação futura de parcela prevista.
+- [x] Criar planos/ocorrências de aquisição, regra congelada e total comprometido separado.
+- [x] Vincular parcela importada à prevista com referência forte; resolver ambiguidades na UI.
+- [x] Mostrar fim previsto e parcelas remanescentes, sem criar parcela após o total definido.
+- [x] **GREEN/REFACTOR:** executar CT-05, CT-07, CT-08, CT-25; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Compra de 1.200 em seis vezes registra 200 por competência; total informativo não é somado novamente.
 
 #### US-06-03 — Quitação integral e parcial da fatura
 
-- [ ] **Entregar a história:** Como casal, queremos registrar quem realmente pagou o cartão.
+- [x] **Entregar a história:** Como casal, queremos registrar quem realmente pagou o cartão.
 
 **Depende de:** US-06-02, US-03-05, US-05-03. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar fatura mista, pagamento parcial, dois pagadores e dupla face banco/cartão.
-- [ ] Implementar pagamento e alocação proporcional cumulativa com prévia e ajuste explícito.
-- [ ] Distinguir compra assumida de contribuição efetiva; valor sem classificação fica pendente de acerto.
-- [ ] Gerar postings apenas uma vez por pagamento confirmado e descontar contribuições diretas.
-- [ ] **GREEN/REFACTOR:** executar CT-25, CT-26, CT-27, CT-28, CT-53; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar fatura mista, pagamento parcial, dois pagadores e dupla face banco/cartão.
+- [x] Implementar pagamento e alocação proporcional cumulativa com prévia e ajuste explícito.
+- [x] Distinguir compra assumida de contribuição efetiva; valor sem classificação fica pendente de acerto.
+- [x] Gerar postings apenas uma vez por pagamento confirmado e descontar contribuições diretas.
+- [x] **GREEN/REFACTOR:** executar CT-25, CT-26, CT-27, CT-28, CT-53; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Fatura paga por ambos gera acerto líquido correto; pagamento não cria outra despesa.
 
 #### US-06-04 — Estornos, encargos e saldo carregado
 
-- [ ] **Entregar a história:** Como integrante, quero refletir correções do cartão sem recontar compras.
+- [x] **Entregar a história:** Como integrante, quero refletir correções do cartão sem recontar compras.
 
 **Depende de:** US-06-03. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Testar estorno parcial, estorno sem original e dívida carregada entre faturas.
-- [ ] Implementar vínculo de devolução e reversão proporcional do rateio original.
-- [ ] Registrar juros/tarifas informados separadamente; não calcular rotativo.
-- [ ] Carregar referência de dívida não paga sem duplicar o consumo em outra fatura.
-- [ ] **GREEN/REFACTOR:** executar CT-36, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar estorno parcial, estorno sem original e dívida carregada entre faturas.
+- [x] Implementar vínculo de devolução e reversão proporcional do rateio original.
+- [x] Registrar juros/tarifas informados separadamente; não calcular rotativo.
+- [x] Carregar referência de dívida não paga sem duplicar o consumo em outra fatura.
+- [x] **GREEN/REFACTOR:** executar CT-36, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Estorno não usa renda atual; saldo anterior não vira compra nova; dado sem origem permanece em revisão.
 
@@ -2333,6 +2333,8 @@ Testes de backup usam uma chave/segredo sintético exclusivo do teste. Não auto
 **Política operacional do proprietário:** exportar ao concluir um fechamento mensal e antes de migration que altere dados; manter pelo menos uma cópia cifrada fora do serviço que hospeda o banco; testar recuperação após mudanças no formato. O proprietário aceita que, sem execução dessa rotina, pode perder alterações desde o último backup. Não afirmar proteção contínua quando a exportação é manual. Backups de banco do fornecedor não incluem automaticamente os bytes do Storage. [S05]
 
 ### 14.5 CI e publicação
+
+Antes da etapa final, o gate obrigatório é `pnpm verify` local, seguido de revisão independente e integração por PR. O workflow Qualidade permanece disponível por `workflow_dispatch`. A retomada do CI automático depende da decisão do proprietário na etapa final.
 
 `ci.yml`: executar lint, types, testes de domínio, integração, pgTAP, E2E críticos, acessibilidade e build com fixtures. Usar permissões mínimas de token, actions fixadas em commit revisado e lockfile. Nenhum job de pull request recebe credenciais bancárias/de produção. Não usar `pull_request_target` para executar código do PR com segredos.
 

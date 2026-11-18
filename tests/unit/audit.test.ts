@@ -147,3 +147,9 @@ it('US-04-06: histórico filtra importação e desfazimento de arquivo', async (
   for (const action of ['import.file', 'undo.file'])
     expect(auditQuery({ tipo: action }).action).toBe(action);
 });
+it('US-06-02: histórico de parcelas encontra o registro da contratação', async () => {
+  const { auditHref, auditQuery, auditLabel } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'card_purchase.create', ocultar: '1' });
+  expect(auditHref(query, 1)).toContain('ocultar=1&tipo=card_purchase.create');
+  expect(auditLabel(query.action)).toBe('Parcelamento registrado');
+});

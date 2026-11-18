@@ -55,7 +55,8 @@ export function AppShell({
     (n) => n.href === path || (n.href !== '/app' && path.startsWith(`${n.href}/`)),
   );
   function update(key: string, value: string) {
-    const params = new URLSearchParams(query);
+    // Ocultar muda o histórico antes de o Next atualizar useSearchParams.
+    const params = new URLSearchParams(window.location.search);
     params.set(key, value);
     const url = `${path}?${params.toString()}`;
     if (key === 'ocultar') window.history.replaceState(null, '', url);

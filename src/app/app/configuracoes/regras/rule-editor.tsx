@@ -19,6 +19,7 @@ import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { HiddenValues } from '@/components/privacy';
+import { useHydrated } from '@/components/use-hydrated';
 import { RuleSummary } from './rule-summary';
 import { saveRule } from './actions';
 export type RuleContext = {
@@ -58,6 +59,7 @@ export function RuleEditor({
 }) {
   const router = useRouter(),
     hidden = useContext(HiddenValues);
+  const hydrated = useHydrated();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [conflict, setConflict] = useState(false),
@@ -259,7 +261,7 @@ export function RuleEditor({
         onSubmit={(event) => event.preventDefault()}
       >
         {error && <p role="alert">{error}</p>}
-        <fieldset className="form-fields" disabled={busy}>
+        <fieldset className="form-fields" disabled={!hydrated || busy}>
           <label>
             Nome da regra
             <input maxLength={100} {...form.register('name')} />

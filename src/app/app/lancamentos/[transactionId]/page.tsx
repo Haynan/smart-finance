@@ -58,7 +58,7 @@ export default async function TransactionDetail({
     row,
     links,
     catalog,
-    payment,
+    directPayment,
     history,
     applications,
     transfers,
@@ -102,6 +102,18 @@ export default async function TransactionDetail({
     readDuplicateCandidates(client, membership.household_id, { transactionId, page: 1 }),
     readDuplicateMerges(client, membership.household_id, { transactionId, page: 1 }),
   ]);
+  const receivedCardPayment = transfers?.find(
+    (entry) => entry.kind === 'CARD_PAYMENT' && entry.incoming?.id === transactionId,
+  );
+  const payment =
+    !directPayment.error && !directPayment.data && receivedCardPayment
+      ? await client
+          .from('payments_read')
+          .select('id,status,version,posting_date')
+          .eq('household_id', membership.household_id)
+          .eq('transfer_link_id', receivedCardPayment.id)
+          .maybeSingle()
+      : directPayment;
   if (!row.error && !row.data) notFound();
   const record = row.data ? reviewTransaction(row.data) : null;
   const readOnly =
@@ -161,6 +173,9 @@ export default async function TransactionDetail({
           .select('id,version,description,total', { count: 'exact' })
           .eq('household_id', membership.household_id)
           .eq('period', purchasesPeriod.data)
+          .or(
+            `card_purchase_account_id.is.null,card_purchase_account_id.eq.${record.data.accountId}`,
+          )
           .order('due_date')
           .order('id')
           .range((purchasePage - 1) * 50, purchasePage * 50 - 1)
@@ -382,6 +397,22 @@ export default async function TransactionDetail({
           <div className="detail-layout">
             <section className="surface stack">
               <h3>Componentes, rateios e vínculos</h3>
+              {!readOnly &&
+                record.data.accountType === 'CREDIT_CARD' &&
+                record.data.direction === 'OUT' &&
+                record.data.reviewState === 'CONFIRMED' &&
+                !record.data.importUndoneAt &&
+                (record.data.economicType === 'EXPENSE' || record.data.economicType === 'FEE') &&
+                record.data.cents &&
+                record.data.cents !== '0' &&
+                record.data.obligationId && (
+                  <Link
+                    className="action-link"
+                    href={`/app/contas/parcelamentos/nova?${shell}&origem=${transactionId}`}
+                  >
+                    Organizar parcelamento
+                  </Link>
+                )}
               {!links.count && (
                 <p>
                   Sem compra vinculada. Classifique com uma composição nova ou escolha uma compra

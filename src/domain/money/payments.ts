@@ -44,15 +44,17 @@ export const paymentPreviewSchema = breakdownSchema.extend({
     .max(100),
   credits: creditPairSchema,
 });
-export const reversalPreviewSchema = z.object({
-  id: z.uuid(),
-  date: civilDate,
-  version: z.number().int().positive(),
-  status: z.enum(['PROVISIONAL', 'CONFIRMED']),
-  members: paymentPreviewSchema.shape.members,
-  confirmedDelta: creditPairSchema,
-  provisionalDelta: creditPairSchema,
-});
+export const reversalPreviewSchema = z
+  .object({
+    id: z.uuid(),
+    date: civilDate,
+    version: z.number().int().positive(),
+    status: z.enum(['PROVISIONAL', 'CONFIRMED']),
+    members: paymentPreviewSchema.shape.members,
+    confirmedDelta: creditPairSchema,
+    provisionalDelta: creditPairSchema,
+  })
+  .catchall(z.json());
 export type ReversalPreview = z.infer<typeof reversalPreviewSchema>;
 export type PaymentPreview = z.infer<typeof paymentPreviewSchema>;
 export function buildPaymentBreakdown(input: unknown) {
