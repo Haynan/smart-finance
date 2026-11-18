@@ -73,7 +73,12 @@ async function confirm(page: Page) {
   await expect(page.getByText('Fatura registrada.', { exact: true })).toBeVisible();
   await expect(page.getByText('Fatura registrada.', { exact: true })).toBeFocused();
 }
-async function rscPerspective(page: Page, perspective: string) {
+async function rscPerspective(
+  page: Page,
+  perspective: string,
+  select: () => Promise<unknown> = () =>
+    page.getByLabel('Perspectiva', { exact: true }).selectOption(perspective),
+) {
   return test.step(`GET RSC com perspectiva ${perspective}`, async () => {
     const response = page.waitForResponse(
       (r) =>
@@ -81,7 +86,7 @@ async function rscPerspective(page: Page, perspective: string) {
         r.request().headers()['rsc'] === '1' &&
         r.url().includes(`perspectiva=${perspective}`),
     );
-    await page.getByLabel('Perspectiva', { exact: true }).selectOption(perspective);
+    await select();
     const result = await response;
     expect(result.ok()).toBe(true);
     await result.finished();
@@ -379,9 +384,19 @@ test('US-06-01: fonte incompleta real, FX explícito, sem encargos automáticos 
       path: join(tmpdir(), 'smart-finance-us0601-ui-mobile.png'),
       fullPage: true,
     });
-    await page.getByRole('button', { name: 'Ocultar valores' }).click();
+    await rscPerspective(page, 'b', async () => {
+      // Executa os dois controles antes de o Next publicar a nova query no React.
+      await page.getByRole('button', { name: 'Ocultar valores' }).evaluate((button) => {
+        const perspective = document.querySelector<HTMLSelectElement>(
+          'select[aria-label="Perspectiva"]',
+        )!;
+        (button as HTMLButtonElement).click();
+        perspective.value = 'b';
+        perspective.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+    await expect(page).toHaveURL(/ocultar=1/);
     await expect(page.getByRole('textbox', { name: 'Total declarado' })).not.toBeVisible();
-    await rscPerspective(page, 'b');
     await page.getByRole('button', { name: 'Mostrar valores' }).click();
     await expect(page.getByText('Fatura registrada.', { exact: true })).toBeVisible();
   } finally {
