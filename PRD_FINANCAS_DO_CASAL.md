@@ -1843,15 +1843,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-08-01 — Sugestão explicável de correspondência
 
-- [ ] **Entregar a história:** Como integrante, quero localizar o pagamento provável de uma obrigação.
+- [x] **Entregar a história:** Como integrante, quero localizar o pagamento provável de uma obrigação.
 
 **Depende de:** US-05-01, US-07-02. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar pagamento com diferença, candidatos empatados e data fora da janela inicial.
-- [ ] Implementar score determinístico descrito na seção 12.1, até cinco sugestões e busca ampliada manual.
-- [ ] Exibir fatores da correspondência; não usar valor como identidade única.
-- [ ] Manter confirmação humana obrigatória; desabilitar candidato bancário ainda não liquidado.
-- [ ] **GREEN/REFACTOR:** executar CT-13, CT-15, CT-23; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar pagamento com diferença, candidatos empatados e data fora da janela inicial.
+- [x] Implementar score determinístico descrito na seção 12.1, até cinco sugestões e busca ampliada manual.
+- [x] Exibir fatores da correspondência; não usar valor como identidade única.
+- [x] Manter confirmação humana obrigatória; desabilitar candidato bancário ainda não liquidado.
+- [x] **GREEN/REFACTOR:** executar CT-13, CT-15, CT-23; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Pagamento com juros pode ser sugerido; ambiguidade permanece visível e não é baixada automaticamente.
 

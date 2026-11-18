@@ -5,6 +5,7 @@ import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';
+import { evidenceKindSchema, evidenceLabels } from '@/domain/payment-match';
 import type { Json } from '@/server/db/database.types';
 import { incomeDataSchema, incomeSchema } from '@/domain/money/income';
 import { civilDate, formatCivil, formatPeriod } from '@/domain/dates/civil';
@@ -60,6 +61,13 @@ export default async function AuditDetail({
     data.changes && typeof data.changes === 'object' && !Array.isArray(data.changes)
       ? data.changes
       : {};
+  const evidence = z
+    .object({
+      obligationId: z.uuid(),
+      kind: evidenceKindSchema,
+      version: z.number().int().positive(),
+    })
+    .safeParse(changes.after);
   const incomeAfter = incomeDataSchema.safeParse(changes.after);
   const incomeBefore = z
     .object({ cents: incomeSchema.shape.cents.nullable() })
@@ -490,6 +498,24 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler o registro de planejamento.</p>
+        )
+      ) : data.action === 'reconciliation.evidence_approve' ? (
+        evidence.success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              <div>
+                <dt>Evidência aprovada</dt>
+                <dd>{evidenceLabels[evidence.data.kind]}</dd>
+              </div>
+              <div>
+                <dt>Versão</dt>
+                <dd>{evidence.data.version}</dd>
+              </div>
+            </dl>
+            <Link href={'/app/compromissos/' + evidence.data.obligationId}>Ver obrigação</Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a evidência aprovada.</p>
         )
       ) : data.action === 'recurrence.payment_report' ? (
         report.success && z.uuid().safeParse(data.entity_id).success ? (

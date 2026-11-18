@@ -135,6 +135,17 @@ export default async function PurchaseDetail({
           <Icon name="plus" />
         </Link>
       )}
+      {approved.success &&
+        !approved.data.contract &&
+        record.data?.cancelled === false &&
+        !retired && (
+          <Link
+            className="action-link !inline-flex min-h-11 items-center"
+            href={`/app/conciliacao/${obligationId}?${shell}`}
+          >
+            Conferir pagamentos
+          </Link>
+        )}
     </section>
   );
 }

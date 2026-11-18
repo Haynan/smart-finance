@@ -831,6 +831,9 @@ isOneToOne: false
 "apply_classification_rule":
 { Args: { "p_key": string,"p_preview": Json,"p_reason": string,"p_records": Json,"p_rule_id": string,"p_version": number }; Returns: Json
                            },
+"approve_payment_match_evidence":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string }; Returns: Json
+                           },
 "calendar_month_day_counts":
 { Args: { "p_household": string,"p_month": string,"p_status"?: string }; Returns: {
               "due_date": string,"total": number
@@ -878,6 +881,9 @@ isOneToOne: false
 "link_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"list_reconciliation_targets":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
+                           },
 "mark_duplicate_distinct":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -923,6 +929,9 @@ isOneToOne: false
 "preview_payment":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"preview_payment_match_evidence":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_payment_reversal":
 { Args: { "p_date": string,"p_id": string,"p_version": number }; Returns: Json
                            },
@@ -958,6 +967,9 @@ isOneToOne: false
                            },
 "read_monthly_plan":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
+                           },
+"read_payment_candidates":
+{ Args: { "p_account_id"?: string,"p_from"?: string,"p_mode"?: string,"p_obligation_id": string,"p_page"?: number,"p_term"?: string,"p_to"?: string }; Returns: Json
                            },
 "receive_pluggy_event":
 { Args: { "p_account_external_id"?: string,"p_created_at_from"?: string,"p_event": string,"p_event_id"?: string,"p_fingerprint"?: string,"p_item_id": string,"p_mode": string,"p_resource_ids"?: (string)[],"p_slot": string }; Returns: Json

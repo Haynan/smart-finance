@@ -137,6 +137,13 @@ export default async function CalendarOccurrence({
                   </PrivateLink>
                 </Button>
               )}
+              {row.obligation_id && row.calendar_payment_status !== 'SETTLED' && (
+                <Button asChild variant="outline">
+                  <PrivateLink href={`/app/conciliacao/${row.obligation_id}?${scope}`}>
+                    Conferir pagamentos
+                  </PrivateLink>
+                </Button>
+              )}
             </div>
           </ContentPanel>
           {row.calendar_payment_status !== 'SETTLED' && (

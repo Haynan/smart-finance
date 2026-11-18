@@ -35,6 +35,7 @@ export const auditActions: Readonly<Record<string, string>> = {
   'classification_rule.undo': 'Classificação por regra desfeita',
   'payment.record': 'Pagamento registrado',
   'payment.reverse': 'Pagamento revertido',
+  'reconciliation.evidence_approve': 'Evidência de conciliação aprovada',
   'opening.propose': 'Saldo inicial proposto',
   'opening.accept': 'Saldo inicial aceito',
   'opening.reverse': 'Saldo inicial revertido',

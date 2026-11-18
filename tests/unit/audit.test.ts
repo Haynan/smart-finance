@@ -181,3 +181,9 @@ it('US-07-04: histórico distingue limite mensal de receita prevista', async () 
     'Receita prevista registrada',
   );
 });
+
+it('US-08-01: filtra a aprovação de evidência sem rotular como pagamento', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'reconciliation.evidence_approve' });
+  expect(auditLabel(query.action)).toBe('Evidência de conciliação aprovada');
+});

@@ -1,5 +1,10 @@
 # Decisões de implementação
 
+## Sprint 08 — conciliação, diferenças e evidências
+
+- **US-08-01.** A fila usa obrigações canônicas com saldo aberto. O informe de pagamento permanece evidência separada. A busca inicial calcula os fatores da seção 12.1 no banco, limita a cinco candidatos e sinaliza empates antes do corte. A busca ampliada permite filtrar o histórico por conta, data e descrição. Agendamento aparece bloqueado nesse recorte.
+- **US-08-01.** Confirmar referência, identidade de beneficiário ou alias exige escolher o movimento, o tipo de evidência e revisar a prévia. Referência bancária e identidade normalizada ficam no banco. A tela recebe um rótulo e um identificador opaco da versão da evidência para detectar conflito. A aprovação é auditada, sem alterar movimentos, pagamentos, alocações ou saldos.
+
 ## Sprint 07 — recorrências, calendário e orçamento
 
 - **US-07-01.** O cadastro usa o compromisso existente e guarda parâmetros recorrentes em `private.recurrences`. O valor regular começa em uma versão imutável. A cobrança variável é registrada para uma competência e auditada, com estimativa em campo separado. Titularidade, política de rateio e responsável operacional são registrados separadamente. Quem desembolsou será identificado no pagamento. Valores fixos divididos em centavos precisam somar o valor regular. Para estimativas variáveis, o rateio configurável usa percentuais.
