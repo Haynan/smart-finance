@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/page-layout';
 import { PrivateLink } from '@/components/private-link';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { incomePeriod } from '@/domain/money/income';
 import { shellQuery } from '@/domain/navigation';
 import { candidatesSchema } from '@/domain/payment-match';
 import { privatePage } from '@/server/auth/access';
@@ -49,7 +50,7 @@ export default async function ReconciliationDetail({
       : null;
   }
   const mode = expanded && filters ? 'EXPANDED' : 'INITIAL';
-  const [response, accounts] = await Promise.all([
+  const [response, accounts, people] = await Promise.all([
     candidates(mode),
     client
       .from('accounts_read')
@@ -58,6 +59,12 @@ export default async function ReconciliationDetail({
       .eq('type', 'BANK')
       .order('name')
       .order('id'),
+    client
+      .from('household_members')
+      .select('id,profiles!household_members_user_id_fkey(display_name)')
+      .eq('household_id', membership.household_id)
+      .eq('active', true)
+      .order('member_order'),
   ]);
   const data = !response && mode === 'EXPANDED' ? await candidates('INITIAL') : response;
   const shell = shellQuery({
@@ -82,6 +89,18 @@ export default async function ReconciliationDetail({
   const options =
     !accounts.error && accounts.count === accounts.data?.length ? accounts.data : null;
   const searchKey = JSON.stringify([historyPage, history.values]);
+  const members = people.data;
+  const selectedPeriod = incomePeriod.safeParse(`${new URLSearchParams(shell).get('periodo')}-01`);
+  const allocation =
+    !people.error && members?.length === 2 && data
+      ? {
+          period: selectedPeriod.data ?? `${data.obligation.dueDate.slice(0, 7)}-01`,
+          members: [
+            { id: members[0].id, name: members[0].profiles.display_name },
+            { id: members[1].id, name: members[1].profiles.display_name },
+          ] as const,
+        }
+      : null;
   return (
     <section className="stack">
       <PageHeader
@@ -128,6 +147,7 @@ export default async function ReconciliationDetail({
             accounts={options ?? []}
             search={history.values}
             searchError={searchError}
+            allocation={allocation}
           />
         </>
       ) : (

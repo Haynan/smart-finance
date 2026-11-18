@@ -118,3 +118,31 @@ test('aceita apenas evidência selecionada com as duas versões conferidas', () 
     false,
   );
 });
+
+test('mantém as contribuições da origem de um excedente e valida o total congelado', () => {
+  const residual = {
+    ...candidate,
+    availableCents: '10000',
+    lockedContributions: ['41000', '0'],
+  };
+  const response = {
+    ...initial,
+    mode: 'EXPANDED',
+    pageSize: 20,
+    total: 1,
+    rows: [residual],
+  };
+  expect(candidatesSchema.parse(response)).toEqual(response);
+  expect(
+    candidatesSchema.safeParse({
+      ...response,
+      rows: [{ ...residual, lockedContributions: ['10000', '0'] }],
+    }).success,
+  ).toBe(false);
+  expect(
+    candidatesSchema.safeParse({
+      ...response,
+      rows: [{ ...residual, lockedContributions: ['inválido', '0'] }],
+    }).success,
+  ).toBe(false);
+});

@@ -187,3 +187,10 @@ it('US-08-01: filtra a aprovação de evidência sem rotular como pagamento', as
   const query = auditQuery({ tipo: 'reconciliation.evidence_approve' });
   expect(auditLabel(query.action)).toBe('Evidência de conciliação aprovada');
 });
+
+it('US-08-02: registra a confirmação da conciliação separada da evidência', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'reconciliation.record' }).action)).toBe(
+    'Conciliação bancária registrada',
+  );
+});

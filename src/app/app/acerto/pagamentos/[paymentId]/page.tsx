@@ -60,7 +60,7 @@ export default async function PaymentDetail({
       ? null
       : client
           .from('payment_contributions_read')
-          .select('member_id,cents')
+          .select('member_id,cents,pending_cents')
           .eq('household_id', membership.household_id)
           .eq('payment_id', paymentId)
           .eq('payment_version', generation),
@@ -68,7 +68,7 @@ export default async function PaymentDetail({
       ? null
       : client
           .from('payment_allocations_read')
-          .select('obligation_id,cents,financed_a,financed_b')
+          .select('obligation_id,cents,financed_a,financed_b,basis')
           .eq('household_id', membership.household_id)
           .eq('payment_id', paymentId)
           .eq('payment_version', generation)
@@ -82,6 +82,13 @@ export default async function PaymentDetail({
         })
       : null,
   ]);
+  const bankReconciliation =
+    allocations?.data?.some(({ basis }) => basis === 'BANK_RECONCILIATION') ?? false;
+  const historyAction = cardPayment
+    ? 'card_bill_payment.record'
+    : bankReconciliation
+      ? 'reconciliation.record'
+      : 'payment.record';
   const labels = allocations?.data?.length
     ? await client
         .from('obligations_history_read')
@@ -109,12 +116,17 @@ export default async function PaymentDetail({
       breakdown = buildPaymentBreakdown({
         amount: payment.amount,
         date: payment.posting_date,
-        paidOn: payment.paid_on,
+        paidOn: bankReconciliation ? payment.posting_date : payment.paid_on,
         accountType: catalog.accounts.find((a) => a.id === source.data?.account_id)?.type,
         members: [payment.member_a, payment.member_b],
         contributions: [payment.member_a, payment.member_b].map(
           (id) => contributions.data?.find((c) => c.member_id === id)?.cents,
         ),
+        pendingContributions: bankReconciliation
+          ? [payment.member_a, payment.member_b].map(
+              (id) => contributions.data?.find((c) => c.member_id === id)?.pending_cents,
+            )
+          : undefined,
         allocations: allocations.data?.map((a) => ({
           obligationId: a.obligation_id,
           description: labels?.data?.find((o) => o.id === a.obligation_id)?.description,
@@ -198,7 +210,11 @@ export default async function PaymentDetail({
               pagamento ativo.
             </p>
           )}
-          {identityDetail &&
+          {bankReconciliation && status.data === 'CONFIRMED' && (
+            <p role="status">A revisão deste pagamento é feita na conciliação bancária.</p>
+          )}
+          {!bankReconciliation &&
+            identityDetail &&
             identityDetail.identity.transactionId === identityDetail.identity.canonicalId &&
             status.data !== 'REVERSED' && (
               <ReversalEditor
@@ -222,10 +238,7 @@ export default async function PaymentDetail({
       >
         <Icon name="eye" />
       </Link>
-      <Link
-        className="action-link"
-        href={`/app/configuracoes?tipo=${cardPayment ? 'card_bill_payment.record' : 'payment.record'}&${shell}`}
-      >
+      <Link className="action-link" href={`/app/configuracoes?tipo=${historyAction}&${shell}`}>
         Histórico de pagamentos
       </Link>
     </section>

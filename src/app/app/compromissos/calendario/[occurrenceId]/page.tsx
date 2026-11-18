@@ -30,7 +30,7 @@ export default async function CalendarOccurrence({
     client
       .from('calendar_occurrences_read')
       .select(
-        'id,description,recurrence_id,obligation_id,period,due_date,expected_cents,estimated_cents,calendar_payment_status,paid_cents,reported_paid_on,reported_cents,version',
+        'id,description,recurrence_id,obligation_id,period,due_date,expected_cents,estimated_cents,calendar_payment_status,paid_cents,reported_paid_on,reported_cents,reported_version,reported_payment_id,version',
       )
       .eq('household_id', household)
       .eq('id', occurrenceId)
@@ -134,6 +134,13 @@ export default async function CalendarOccurrence({
                 <Button asChild variant="outline">
                   <PrivateLink href={`/app/compromissos/${row.obligation_id}?${scope}`}>
                     Ver compromisso
+                  </PrivateLink>
+                </Button>
+              )}
+              {row.reported_payment_id && (
+                <Button asChild variant="outline">
+                  <PrivateLink href={`/app/acerto/pagamentos/${row.reported_payment_id}?${scope}`}>
+                    Ver pagamento conciliado
                   </PrivateLink>
                 </Button>
               )}

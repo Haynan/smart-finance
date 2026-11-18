@@ -3,7 +3,10 @@ import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { CalendarResults } from '@/app/app/compromissos/calendario/calendar-results';
+import {
+  CalendarPaymentStatus,
+  CalendarResults,
+} from '@/app/app/compromissos/calendario/calendar-results';
 import { PaymentReportForm } from '@/app/app/compromissos/calendario/[occurrenceId]/payment-report-form';
 import { reportOccurrencePayment } from '@/app/app/compromissos/recorrencias/actions';
 import { HiddenValues } from '@/components/privacy';
@@ -118,4 +121,23 @@ it('preserva o informe e reenvia a chave e versão da ocorrência após uma falh
     'Pagamento informado. Aguardando conciliação.',
   );
   expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it('US-08-02: obrigação quitada conserva separadamente a situação do informe escolhido', () => {
+  const settled = {
+    ...row,
+    calendar_payment_status: 'SETTLED',
+    reported_version: 2,
+    reported_payment_id: null,
+  };
+  const { rerender } = render(<CalendarPaymentStatus row={settled} />);
+  expect(screen.getByText('Quitada')).toBeVisible();
+  expect(screen.getByText('Informe aguardando conciliação')).toBeVisible();
+  rerender(
+    <CalendarPaymentStatus
+      row={{ ...settled, reported_payment_id: '11111111-1111-4111-8111-111111111111' }}
+    />,
+  );
+  expect(screen.getByText('Informe conciliado')).toBeVisible();
+  expect(screen.queryByText('Informe aguardando conciliação')).toBeNull();
 });

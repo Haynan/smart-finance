@@ -1857,15 +1857,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-08-02 — Conciliação integral, parcial e agrupada
 
-- [ ] **Entregar a história:** Como integrante, quero associar pagamentos às contas sem perder saldos.
+- [x] **Entregar a história:** Como integrante, quero associar pagamentos às contas sem perder saldos.
 
 **Depende de:** US-08-01, US-03-05. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar 250+150 para 400, 800 para duas parcelas e concorrência.
-- [ ] Implementar prévia de alocações e confirmação atômica com idempotência.
-- [ ] Atualizar saldo/restante/estado e gerar postings somente sobre pagamento confirmado.
-- [ ] Impedir centavo alocado duas vezes; pagamento maior sem destino fica com excedente não alocado.
-- [ ] **GREEN/REFACTOR:** executar CT-21, CT-22, CT-37, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar 250+150 para 400, 800 para duas parcelas e concorrência.
+- [x] Implementar prévia de alocações e confirmação atômica com idempotência.
+- [x] Atualizar saldo/restante/estado e gerar postings somente sobre pagamento confirmado.
+- [x] Impedir centavo alocado duas vezes; pagamento maior sem destino fica com excedente não alocado.
+- [x] **GREEN/REFACTOR:** executar CT-21, CT-22, CT-37, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Parcial não vira desconto; agrupado não vira duas saídas; sobrealocação é rejeitada no banco.
 

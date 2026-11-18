@@ -5,6 +5,7 @@ import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';
+import { bankReconciliationPreviewSchema } from '@/domain/bank-reconciliation';
 import { evidenceKindSchema, evidenceLabels } from '@/domain/payment-match';
 import type { Json } from '@/server/db/database.types';
 import { incomeDataSchema, incomeSchema } from '@/domain/money/income';
@@ -68,6 +69,10 @@ export default async function AuditDetail({
       version: z.number().int().positive(),
     })
     .safeParse(changes.after);
+  const reconciled =
+    data.action === 'reconciliation.record'
+      ? bankReconciliationPreviewSchema.safeParse(changes.after)
+      : null;
   const incomeAfter = incomeDataSchema.safeParse(changes.after);
   const incomeBefore = z
     .object({ cents: incomeSchema.shape.cents.nullable() })
@@ -498,6 +503,41 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler o registro de planejamento.</p>
+        )
+      ) : data.action === 'reconciliation.record' ? (
+        reconciled?.success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              <div>
+                <dt>Valor do movimento</dt>
+                <dd>
+                  <MoneyValue cents={reconciled.data.amountCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Excedente sem alocação</dt>
+                <dd>
+                  <MoneyValue cents={reconciled.data.pendingCents} />
+                </dd>
+              </div>
+            </dl>
+            <ul className="purchase-list">
+              {reconciled.data.allocations.map((allocation) => (
+                <li key={allocation.obligationId}>
+                  <p>{allocation.description}</p>
+                  <MoneyValue cents={allocation.cents} />
+                  {allocation.report && (
+                    <p>Informe conciliado · versão {allocation.report.version}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {z.uuid().safeParse(data.entity_id).success && (
+              <Link href={'/app/acerto/pagamentos/' + data.entity_id}>Ver pagamento no acerto</Link>
+            )}
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a conciliação registrada.</p>
         )
       ) : data.action === 'reconciliation.evidence_approve' ? (
         evidence.success ? (

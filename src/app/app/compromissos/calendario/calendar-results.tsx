@@ -13,12 +13,26 @@ export type CalendarRow = {
   expected_cents: string | null;
   estimated_cents: string | null;
   calendar_payment_status: string | null;
+  reported_version?: number | null;
+  reported_payment_id?: string | null;
 };
 
 export function CalendarPaymentStatus({ row }: { row: CalendarRow }) {
-  return (
+  const status =
     calendarStatuses[row.calendar_payment_status as keyof typeof calendarStatuses] ??
-    'Situação indisponível'
+    'Situação indisponível';
+  if (
+    !row.reported_version ||
+    (!row.reported_payment_id && row.calendar_payment_status === 'REPORTED')
+  )
+    return status;
+  return (
+    <span className="grid gap-1">
+      <span>{status}</span>
+      <span className="text-sm text-muted-foreground">
+        {row.reported_payment_id ? 'Informe conciliado' : 'Informe aguardando conciliação'}
+      </span>
+    </span>
   );
 }
 

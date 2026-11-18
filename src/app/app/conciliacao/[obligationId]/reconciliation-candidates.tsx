@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { CivilDateField, MoneyValue } from '@/components/financial-fields';
 import { ContentPanel } from '@/components/page-layout';
 import { PrivateLink } from '@/components/private-link';
@@ -8,9 +8,16 @@ import { HiddenValues, VisibilityField } from '@/components/privacy';
 import { Button } from '@/components/ui/button';
 import { formatCivil } from '@/domain/dates/civil';
 import type { Candidates } from '@/domain/payment-match';
-import { reconciliationRoute, targetHref, type readHistory } from '../reconciliation-query';
+import {
+  queueHref,
+  reconciliationRoute,
+  targetHref,
+  type readHistory,
+} from '../reconciliation-query';
 import { targetLabels } from '../reconciliation-queue';
 import { EvidenceEditor, evidenceLabels } from './evidence-editor';
+import { AllocationEditor } from './allocation-editor';
+import type { AllocationMembers } from './allocation-summary';
 
 type Candidate = Candidates['rows'][number];
 type Obligation = Candidates['obligation'];
@@ -26,6 +33,7 @@ type SearchRows = {
   };
 };
 type SearchValues = ReturnType<typeof readHistory>['values'];
+type AllocationContext = { period: string; members: AllocationMembers } | null;
 const emptySearch: SearchValues = { inicio: '', fim: '', conta: '', busca: '' };
 const factors: Record<Candidate['factors'][number]['kind'], string> = {
   ...evidenceLabels,
@@ -35,6 +43,50 @@ const factors: Record<Candidate['factors'][number]['kind'], string> = {
   DATE_WINDOW: 'Data na janela de sugestão',
   AMOUNT: 'Valor igual ao saldo esperado',
 };
+
+function Receipt({
+  id,
+  obligation,
+  shell,
+  queuePage,
+}: {
+  id: string;
+  obligation: string;
+  shell: string;
+  queuePage: number;
+}) {
+  const heading = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => heading.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <ContentPanel title="Recibo da conciliação">
+      <div className="stack">
+        <p ref={heading} role="status" tabIndex={-1}>
+          Conciliação registrada.
+        </p>
+        <div className="page-actions">
+          <Button asChild>
+            <PrivateLink href={`/app/acerto/pagamentos/${id}?${shell}`} prefetch={false}>
+              Ver pagamento no acerto
+            </PrivateLink>
+          </Button>
+          <Button asChild variant="outline">
+            <PrivateLink href={`/app/compromissos/${obligation}?${shell}`} prefetch={false}>
+              Ver obrigação
+            </PrivateLink>
+          </Button>
+          <Button asChild variant="outline">
+            <PrivateLink href={queueHref(shell, queuePage)} prefetch={false}>
+              Voltar à conciliação
+            </PrivateLink>
+          </Button>
+        </div>
+      </div>
+    </ContentPanel>
+  );
+}
 
 function CandidateRows({
   rows,
@@ -113,6 +165,7 @@ export function ReconciliationCandidates({
   accounts = [],
   search = emptySearch,
   searchError,
+  allocation,
 }: {
   obligation: Obligation;
   suggestions: Candidate[];
@@ -122,9 +175,11 @@ export function ReconciliationCandidates({
   accounts?: Account[];
   search?: SearchValues;
   searchError?: string | null;
+  allocation?: AllocationContext;
 }) {
   const hidden = useContext(HiddenValues);
   const [selection, setSelection] = useState<Candidate | null>(null);
+  const [receipt, setReceipt] = useState<string | null>(null);
   const expanded = searchResults !== null || !!searchError;
   const rows = searchResults?.rows ?? (expanded ? [] : suggestions);
   const selected =
@@ -142,6 +197,8 @@ export function ReconciliationCandidates({
   const pagination = searchResults?.pagination;
   const scopes = new URLSearchParams(shell);
   scopes.delete('ocultar');
+  if (receipt)
+    return <Receipt id={receipt} obligation={obligation.id} shell={shell} queuePage={queuePage} />;
   return (
     <>
       <div id="comparacao" tabIndex={-1} className="grid min-w-0 gap-4 lg:grid-cols-2">
@@ -283,6 +340,24 @@ export function ReconciliationCandidates({
           </nav>
         )}
       </ContentPanel>
+      {selection && allocation && (
+        <ContentPanel title="Alocar pagamento">
+          <AllocationEditor
+            key={selection.id}
+            obligation={obligation}
+            candidate={selected ?? selection}
+            available={selected !== null}
+            period={allocation.period}
+            members={allocation.members}
+            onRecorded={setReceipt}
+          />
+        </ContentPanel>
+      )}
+      {selected && allocation === null && (
+        <p role="alert">
+          Não foi possível consultar os integrantes. Atualize a página para conciliar.
+        </p>
+      )}
       {selection && (selected ?? selection).evidenceKinds.length > 0 && (
         <ContentPanel title="Evidência da correspondência">
           <EvidenceEditor

@@ -139,7 +139,10 @@ test('US-08-01 @a11y: confere candidatos empatados e procura fora da janela sem 
     await expect(choices.first()).not.toBeChecked();
     await choices.first().check();
     await page.getByLabel('Tipo de evidência').selectOption('ALIAS');
-    await page.getByLabel('Justificativa').fill('Identificação explícita de alias sintético');
+    await page
+      .getByRole('region', { name: 'Evidência da correspondência', exact: true })
+      .getByLabel('Justificativa', { exact: true })
+      .fill('Identificação explícita de alias sintético');
     await page.getByRole('button', { name: 'Prévia da evidência', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Confirmar evidência da correspondência' });
     await expect(dialog.getByRole('heading')).toBeFocused();

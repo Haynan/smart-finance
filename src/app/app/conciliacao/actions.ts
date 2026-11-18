@@ -3,8 +3,16 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
+  bankReconciliationPayloadSchema,
+  bankReconciliationPreviewSchema,
+  type BankReconciliationPayload,
+  type BankReconciliationPreview,
+} from '@/domain/bank-reconciliation';
+import { incomePeriod } from '@/domain/money/income';
+import {
   evidencePayloadSchema,
   evidencePreviewSchema,
+  reconciliationTargetsSchema,
   type EvidencePayload,
 } from '@/domain/payment-match';
 import { requireAccess } from '@/server/auth/access';
@@ -30,11 +38,11 @@ function sameChoice(left: EvidencePayload, right: EvidencePayload) {
   );
 }
 
-function invalid(): CommandResult<never> {
+function invalid(message = 'Revise a evidência e a justificativa.'): CommandResult<never> {
   return {
     ok: false,
     code: 'VALIDATION_ERROR',
-    message: 'Revise a evidência e a justificativa.',
+    message,
     correlationId: crypto.randomUUID(),
   };
 }
@@ -101,5 +109,107 @@ export async function approvePaymentMatchEvidence(input: unknown) {
   }
   if (result.ok) revalidatePath(`/app/conciliacao/${payload.obligationId}`);
   console.info(JSON.stringify(commandLog(result, 'payment_match.approve_evidence')));
+  return result;
+}
+
+const allocationPicker = z.strictObject({
+  period: incomePeriod,
+  page: z.number().int().min(1).max(99999),
+});
+const invalidAllocation = 'Revise a alocação, as contribuições e a justificativa.';
+
+export async function listAllocationTargets(input: unknown) {
+  const parsed = allocationPicker.safeParse(input);
+  if (!parsed.success) return invalid('Revise a competência das obrigações.');
+  try {
+    const client = await authorizedClient();
+    const response = await client.rpc('list_reconciliation_targets', {
+      p_period: parsed.data.period,
+      p_page: parsed.data.page,
+    });
+    const result = parseResult(response.error ? null : response.data, reconciliationTargetsSchema);
+    return result.ok && result.data.page !== parsed.data.page
+      ? parseResult(null, reconciliationTargetsSchema)
+      : result;
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+function sameAllocation(payload: BankReconciliationPayload, preview: BankReconciliationPreview) {
+  const first = preview.paymentVersion === 0;
+  return (
+    payload.transactionId === preview.transactionId &&
+    payload.transactionVersion === preview.transactionVersion &&
+    payload.contributions.every((amount, index) => amount === preview.contributions[index]) &&
+    (!first || payload.allocations.length === preview.allocations.length) &&
+    payload.allocations.every((requested) => {
+      const row = preview.allocations.find(
+        ({ obligationId }) => obligationId === requested.obligationId,
+      );
+      return (
+        row &&
+        row.obligationVersion === requested.obligationVersion &&
+        (first ? row.cents === requested.cents : BigInt(row.cents) >= BigInt(requested.cents)) &&
+        ((!first && requested.reportVersion === null) ||
+          (row.report?.version ?? null) === requested.reportVersion)
+      );
+    })
+  );
+}
+
+const allocationCommand = z
+  .strictObject({
+    payload: bankReconciliationPayloadSchema,
+    preview: bankReconciliationPreviewSchema,
+    key: z.uuid(),
+    reason: z.string().trim().min(3).max(500),
+  })
+  .refine(({ payload, preview }) => sameAllocation(payload, preview));
+
+export async function previewReconciliationAllocation(input: unknown) {
+  const payload = bankReconciliationPayloadSchema.safeParse(input);
+  if (!payload.success) return invalid(invalidAllocation);
+  try {
+    const client = await authorizedClient();
+    const response = await client.rpc('preview_bank_reconciliation', { p_payload: payload.data });
+    const result = parseResult(
+      response.error ? null : response.data,
+      bankReconciliationPreviewSchema,
+    );
+    return result.ok && !sameAllocation(payload.data, result.data)
+      ? parseResult(null, bankReconciliationPreviewSchema)
+      : result;
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function confirmReconciliationAllocation(input: unknown) {
+  const parsed = allocationCommand.safeParse(input);
+  if (!parsed.success) return invalid(invalidAllocation);
+  const { payload, preview, key, reason } = parsed.data;
+  let result: CommandResult<{ id: string }>;
+  try {
+    const client = await authorizedClient();
+    const response = await client.rpc('record_bank_reconciliation', {
+      p_payload: payload,
+      p_preview: preview,
+      p_version: preview.paymentVersion,
+      p_key: key,
+      p_reason: reason,
+    });
+    result = parseResult(response.error ? null : response.data, saved);
+    if (
+      result.ok &&
+      (result.version <= preview.paymentVersion ||
+        (preview.paymentId !== null && result.data.id !== preview.paymentId))
+    )
+      result = parseResult(null, saved);
+  } catch (error) {
+    result = failure(error);
+  }
+  console.info(JSON.stringify(commandLog(result, 'bank_reconciliation.record')));
+  // A obrigação pode sair da fila. O detalhe mantém o recibo local até a próxima navegação.
   return result;
 }

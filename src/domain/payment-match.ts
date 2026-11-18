@@ -40,31 +40,44 @@ export const reconciliationTargetsSchema = page
   .extend({ rows: z.array(obligation).max(20) })
   .refine(({ total, rows }) => rows.length <= total);
 
-const candidate = z
-  .object({
-    id: z.uuid(),
-    version,
-    date: civilDate,
-    description: z.string().min(1),
-    accountId: z.uuid(),
-    accountName: z.string().min(1),
-    cents: positiveCents,
-    availableCents: positiveCents,
-    score: count.max(100),
-    factors: z.array(z.object({ kind: factorKind, points: z.number().int().positive().max(40) })),
-    dateDistance: count,
-    amountDistance: cents,
-    tied: z.boolean(),
-    evidenceKinds: z.array(evidenceKindSchema).max(3),
-    blockedReason: z.literal('NOT_POSTED').nullable(),
-  })
-  .refine(
-    ({ availableCents, cents, score, factors, evidenceKinds, tied, blockedReason }) =>
-      (availableCents.length < cents.length ||
-        (availableCents.length === cents.length && availableCents <= cents)) &&
-      score === factors.reduce((total, factor) => total + factor.points, 0) &&
-      (blockedReason === null || (score === 0 && evidenceKinds.length === 0 && !tied)),
-  );
+const candidateShape = z.object({
+  id: z.uuid(),
+  version,
+  date: civilDate,
+  description: z.string().min(1),
+  accountId: z.uuid(),
+  accountName: z.string().min(1),
+  cents: positiveCents,
+  availableCents: positiveCents,
+  lockedContributions: z.tuple([cents, cents]).nullable().optional(),
+  score: count.max(100),
+  factors: z.array(z.object({ kind: factorKind, points: z.number().int().positive().max(40) })),
+  dateDistance: count,
+  amountDistance: cents,
+  tied: z.boolean(),
+  evidenceKinds: z.array(evidenceKindSchema).max(3),
+  blockedReason: z.literal('NOT_POSTED').nullable(),
+});
+const candidate = candidateShape.refine(
+  ({
+    availableCents,
+    cents: amount,
+    lockedContributions,
+    score,
+    factors,
+    evidenceKinds,
+    tied,
+    blockedReason,
+  }) =>
+    BigInt(availableCents) <= BigInt(amount) &&
+    score === factors.reduce((total, factor) => total + factor.points, 0) &&
+    (blockedReason === null || (score === 0 && evidenceKinds.length === 0 && !tied)) &&
+    (!lockedContributions ||
+      (blockedReason === null &&
+        BigInt(availableCents) < BigInt(amount) &&
+        BigInt(lockedContributions[0]) + BigInt(lockedContributions[1]) === BigInt(amount))),
+  { when: ({ value }) => candidateShape.safeParse(value).success },
+);
 
 export const candidatesSchema = page
   .extend({

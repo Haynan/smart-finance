@@ -4,6 +4,8 @@
 
 - **US-08-01.** A fila usa obrigações canônicas com saldo aberto. O informe de pagamento permanece evidência separada. A busca inicial calcula os fatores da seção 12.1 no banco, limita a cinco candidatos e sinaliza empates antes do corte. A busca ampliada permite filtrar o histórico por conta, data e descrição. Agendamento aparece bloqueado nesse recorte.
 - **US-08-01.** Confirmar referência, identidade de beneficiário ou alias exige escolher o movimento, o tipo de evidência e revisar a prévia. Referência bancária e identidade normalizada ficam no banco. A tela recebe um rótulo e um identificador opaco da versão da evidência para detectar conflito. A aprovação é auditada, sem alterar movimentos, pagamentos, alocações ou saldos.
+- **US-08-02.** Um movimento bancário liquidado pode financiar várias obrigações, em competências abertas. A prévia congela prova, versões, valores aplicados, contribuições por integrante e saldos. A soma alocada e o excedente fecham o movimento em centavos. Somente a soma aplicada entra no acerto. Usar o excedente preserva a identidade, as contribuições declaradas e a composição das alocações anteriores.
+- **US-08-02.** Um provisório manual mesclado pode ser confirmado na mesma identidade com prova importada liquidada e data de caixa verificada. O informe só é associado por escolha e versão explícitas. O vínculo atual no calendário depende da mesma versão do informe e de uma geração confirmada ativa. Uma saída conciliada deixa de integrar o consumo avulso do orçamento, que já contém os componentes da obrigação.
 
 ## Sprint 07 — recorrências, calendário e orçamento
 
