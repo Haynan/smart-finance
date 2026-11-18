@@ -1899,15 +1899,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-08-05 — Desfazer, reabrir revisão e preservar histórico
 
-- [ ] **Entregar a história:** Como integrante, quero corrigir conciliações erradas sem apagar o passado.
+- [x] **Entregar a história:** Como integrante, quero corrigir conciliações erradas sem apagar o passado.
 
 **Depende de:** US-08-03, US-08-04. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar desfazer parcial, alteração de provedor e mês fechado.
-- [ ] Criar reversão transacional de alocação/postings com motivo obrigatório.
-- [ ] Preservar movimento e evidências; abrir pendências nos objetos dependentes.
-- [ ] Mostrar o impacto no acerto e no saldo antes de confirmar; respeitar bloqueio de período.
-- [ ] **GREEN/REFACTOR:** executar CT-36, CT-44, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar desfazer parcial, alteração de provedor e mês fechado.
+- [x] Criar reversão transacional de alocação/postings com motivo obrigatório.
+- [x] Preservar movimento e evidências; abrir pendências nos objetos dependentes.
+- [x] Mostrar o impacto no acerto e no saldo antes de confirmar; respeitar bloqueio de período.
+- [x] **GREEN/REFACTOR:** executar CT-36, CT-44, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Desfazer devolve os saldos anteriores exatos; nunca elimina o registro bancário de origem.
 

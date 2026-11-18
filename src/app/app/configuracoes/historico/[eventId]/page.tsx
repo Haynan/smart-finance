@@ -11,6 +11,8 @@ import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';
 import { shellQuery } from '@/domain/navigation';
 import { bankReconciliationPreviewSchema } from '@/domain/bank-reconciliation';
+import { bankReconciliationReversalPreviewSchema } from '@/domain/bank-reconciliation-reversal';
+import { BankReconciliationReversalImpact } from '@/app/app/conciliacao/reversoes/[paymentId]/reversal-summary';
 import { bankDifferencePreviewSchema } from '@/domain/bank-difference';
 import { evidenceKindSchema, evidenceLabels } from '@/domain/payment-match';
 import type { Json } from '@/server/db/database.types';
@@ -82,6 +84,10 @@ export default async function AuditDetail({
   const reconciled =
     data.action === 'reconciliation.record'
       ? bankReconciliationPreviewSchema.safeParse(changes.after)
+      : null;
+  const reconciledReversal =
+    data.action === 'reconciliation.reverse'
+      ? bankReconciliationReversalPreviewSchema.safeParse(changes.after)
       : null;
   const difference =
     data.action === 'reconciliation.explain'
@@ -212,6 +218,7 @@ export default async function AuditDetail({
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
     data.action.startsWith('payment.') ||
+    data.action === 'reconciliation.reverse' ||
     data.action.startsWith('opening.') ||
     data.action === 'connection.register'
       ? await client
@@ -223,6 +230,9 @@ export default async function AuditDetail({
   const person = incomeAfter.success
     ? people?.data?.find((item) => item.id === incomeAfter.data.memberId)
     : null;
+  const memberName = (id: string) =>
+    people?.data?.find((item) => item.id === id)?.profiles.display_name ??
+    'Integrante indisponível';
   return (
     <section className="section-group stack">
       <PageHeader title="Detalhe da alteração" />
@@ -547,6 +557,35 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler a alteração do comprovante.</p>
         )
+      ) : data.action === 'reconciliation.reverse' ? (
+        reconciledReversal?.success ? (
+          <div className="stack">
+            <h2>Conciliação bancária revertida</h2>
+            <BankReconciliationReversalImpact
+              preview={reconciledReversal.data}
+              names={[
+                memberName(reconciledReversal.data.members[0]),
+                memberName(reconciledReversal.data.members[1]),
+              ]}
+            />
+            <Link
+              className="action-link"
+              href={`/app/acerto/pagamentos/${reconciledReversal.data.payload.paymentId}?${shellQuery(search)}`}
+            >
+              Ver pagamento e comprovantes
+            </Link>
+            {data.reverses && (
+              <Link
+                className="action-link"
+                href={`/app/configuracoes/historico/${data.reverses}?${evidenceQuery}`}
+              >
+                Ver registro original
+              </Link>
+            )}
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a reversão registrada.</p>
+        )
       ) : data.action === 'reconciliation.explain' ? (
         difference?.success ? (
           <div className="stack">
@@ -609,6 +648,19 @@ export default async function AuditDetail({
                   <MoneyValue cents={reconciled.data.amountCents} />
                 </dd>
               </div>
+              {reconciled.data.postingDate &&
+                reconciled.data.postingDate !== reconciled.data.paidOn && (
+                  <>
+                    <div>
+                      <dt>Data do pagamento</dt>
+                      <dd>{formatCivil(reconciled.data.paidOn)}</dd>
+                    </div>
+                    <div>
+                      <dt>Data contábil da aplicação</dt>
+                      <dd>{formatCivil(reconciled.data.postingDate)}</dd>
+                    </div>
+                  </>
+                )}
               <div>
                 <dt>Excedente sem alocação</dt>
                 <dd>

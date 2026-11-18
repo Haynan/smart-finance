@@ -209,3 +209,10 @@ it('US-08-04: histórico diferencia o anexo confirmado da solicitação de remo�
     'Remoção de comprovante solicitada',
   );
 });
+
+it('US-08-05: histórico filtra a reversão de conciliação e mantém valores ocultos', async () => {
+  const { auditHref, auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'reconciliation.reverse', ocultar: '1' });
+  expect(auditLabel(query.action)).toBe('Conciliação bancária revertida');
+  expect(auditHref(query, 1)).toContain('ocultar=1&tipo=reconciliation.reverse');
+});

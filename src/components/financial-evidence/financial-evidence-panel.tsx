@@ -58,7 +58,13 @@ function EvidenceWorkspace({ target, attachments, allowUpload = true }: Props) {
                 {notice.message}
               </p>
             )}
-            {!allowUpload && <p>Os comprovantes deste compromisso inativo ficam no histórico.</p>}
+            {!allowUpload && (
+              <p>
+                {target.kind === 'OBLIGATION'
+                  ? 'Os comprovantes deste compromisso inativo ficam no histórico.'
+                  : 'Os comprovantes já anexados ficam disponíveis no histórico.'}
+              </p>
+            )}
             {!attachments.length && <p>Nenhum comprovante anexado.</p>}
           </>
         )}

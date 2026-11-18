@@ -30,6 +30,7 @@ const rowsSchema = z.array(
     id: z.uuid(),
     amount: incomeSchema.shape.cents,
     paid_on: civilDate,
+    bank_paid_on: civilDate.nullable(),
     status: paymentStatusSchema,
   }),
 );
@@ -59,7 +60,7 @@ export default async function Settlement({
       .order('member_order'),
     client
       .from('payments_read')
-      .select('id,amount,paid_on,status', { count: 'exact' })
+      .select('id,amount,paid_on,bank_paid_on,status', { count: 'exact' })
       .eq('household_id', membership.household_id)
       .order('posting_date', { ascending: false })
       .order('id')
@@ -205,7 +206,10 @@ export default async function Settlement({
         ) : (
           <>
             <PaymentCollection
-              rows={rows.data}
+              rows={rows.data.map(({ bank_paid_on, paid_on, ...row }) => ({
+                ...row,
+                paid_on: bank_paid_on ?? paid_on,
+              }))}
               shell={`${shell}&pagina=${page}`}
               pagination={{
                 page,

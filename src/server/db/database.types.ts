@@ -622,16 +622,10 @@ isOneToOne: false
                   ]
                 },"payments_read": {
                   Row: {
-                    "amount": string | null,"card_bill_id": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"household_id": string,"id": string,"member_a": string,"member_b": string,"paid_on": string,"posting_date": string,"reported_by": string,"source": string,"status": string,"transaction_id": string,"transfer_link_id": string | null,"version": number
+                    "amount": string | null,"bank_paid_on": string | null,"bank_reversal_version": number | null,"card_bill_id": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"household_id": string,"id": string,"member_a": string,"member_b": string,"paid_on": string,"posting_date": string,"reported_by": string,"source": string,"status": string,"transaction_id": string,"transfer_link_id": string | null,"version": number
                   }
                   ComputedFields: never
-                  Insert: {
-                           "amount"?: never,"card_bill_id"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"paid_on"?: string | null,"posting_date"?: string | null,"reported_by"?: string | null,"source"?: string | null,"status"?: string | null,"transaction_id"?: string | null,"transfer_link_id"?: string | null,"version"?: number | null
-                         }
-                        Update: {
-                           "amount"?: never,"card_bill_id"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_a"?: string | null,"member_b"?: string | null,"paid_on"?: string | null,"posting_date"?: string | null,"reported_by"?: string | null,"source"?: string | null,"status"?: string | null,"transaction_id"?: string | null,"transfer_link_id"?: string | null,"version"?: number | null
-                         }
-                        Relationships: [
+                  Relationships: [
 
                   ]
                 },"recurrence_charges_read": {
@@ -923,6 +917,9 @@ isOneToOne: false
 "preview_bank_reconciliation":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"preview_bank_reconciliation_reversal":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_card_bill":
 { Args: { "p_payload": Json }; Returns: Json
                            },
@@ -989,6 +986,9 @@ isOneToOne: false
 "read_bank_difference":
 { Args: { "p_obligation_id": string,"p_payment_id": string }; Returns: Json
                            },
+"read_bank_reconciliation_reversal":
+{ Args: { "p_payment_id": string }; Returns: Json
+                           },
 "read_cached_connection_refresh":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_resume": boolean,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
@@ -1011,6 +1011,9 @@ isOneToOne: false
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "record_bank_reconciliation":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"record_bank_reconciliation_reversal":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "record_card_bill_adjustment":

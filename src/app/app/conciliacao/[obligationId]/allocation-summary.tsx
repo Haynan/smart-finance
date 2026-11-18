@@ -35,6 +35,12 @@ export function AllocationSummary({
           <dt>Data do pagamento</dt>
           <dd>{formatCivil(preview.paidOn)}</dd>
         </div>
+        {preview.postingDate && preview.postingDate !== preview.paidOn && (
+          <div>
+            <dt>Data contábil da aplicação</dt>
+            <dd>{formatCivil(preview.postingDate)}</dd>
+          </div>
+        )}
         <div>
           <dt>Excedente sem alocação</dt>
           <dd>

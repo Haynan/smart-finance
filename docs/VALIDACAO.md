@@ -1,5 +1,19 @@
 # Evidências de validação
 
+## Sprint 08 — verificação integrada
+
+- `pnpm verify` exit 0 no candidato das migrações 032–037. Passaram 11 testes de bootstrap, 818 Vitest em 132 arquivos, 2.555 asserções pgTAP em 80 arquivos e 69 jornadas Chromium. A sequência incluiu ambiente local em mock, lint, formatação, tipos, build otimizada e proteção de artefatos. A verificação de segurança inspecionou 73 arquivos cliente sem detectar segredos, e as auditorias de dependências passaram. Log em `%TEMP%/smart-finance-sprint08-verify.log`.
+- Revisão independente integrada somente leitura **APPROVED** para as cinco histórias antes da PR. A revisão conferiu as transições entre conciliação, explicação, reversão e comprovantes.
+- A validação usou dados sintéticos. A sondagem de 50 mil movimentos da US-08-01 foi exploratória. Os limites de desempenho da Sprint 11 e a prova externa em sandbox da Sprint 12 seguem nos gates do PRD.
+
+## US-08-05 — reversão de conciliação e histórico
+
+- RED de três RPCs e dois campos de leitura ausentes. Os REDs seguintes reproduziram a troca do centavo entre integrantes ao recompor o saldo, a reaplicação bloqueada após a compensação aprovada em período aberto, a omissão da data contábil na prévia e a oferta indevida de upload no histórico.
+- GREEN de **576 asserções pgTAP em 13 arquivos**, incluindo 69 nos testes 254 e 255. CT-36 conserva o snapshot e o posting de origem fechados e lança a compensação no aberto. Reaplicação com prova válida conserva a mesma identidade, usa a data aprovada e mantém aportes e alocações fechadas preservadas. CT-56 preserva lançamentos e evidência quando o provedor deixa a origem em revisão. Fonte ausente ou em revisão permanece indisponível para nova aplicação. A recomposição usa a geração histórica quando o recorte corresponde a ela e conserva o rateio de centavos.
+- **62 Vitest focados** em sete arquivos e `pnpm build` exit 0. A prévia exige valores por destino, data contábil e motivo. Conflitos preservam a edição e um resultado incerto conserva a mesma chave de repetição.
+- **Sete jornadas Chromium** passaram. A 360 px, a reversão de R$ 150 em uma alocação de R$ 400 devolveu R$ 150 ao movimento original de R$ 800, reabriu o saldo dessa obrigação e reduziu o crédito do pagador em R$ 75. A outra alocação e o informe associado permaneceram. Teclado, foco, axe, ocultação e link para a auditoria original passaram. Após reversão integral, o comprovante sintético pôde ser baixado e o formulário de upload foi ocultado. Em CT-44, duas sessões AAL2 disputaram a mesma geração. Uma venceu, a outra recebeu conflito e a repetição devolveu o recibo original. O movimento voltou a ser aplicado na mesma identidade.
+- Revisão independente somente leitura **APPROVED** para a história após as correções de período, precisão e anexos. A migração 037 foi aplicada transacionalmente no banco sintético local. Logs em `%TEMP%/smart-finance-us0805-build-retake.log` e `%TEMP%/smart-finance-us0805-e2e-retake.log`.
+
 ## US-08-04 — comprovantes privados
 
 - RED de rotas e funções ausentes, upload fora da família, MIME incompatível com o conteúdo, tamanho inválido e ticket expirado. Os REDs seguintes cobriram a justificativa versionada, a preservação do arquivo de obrigação inativa, a paginação além de 100 e a troca de sessão pelo mesmo usuário.

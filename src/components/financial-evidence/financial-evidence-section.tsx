@@ -14,6 +14,7 @@ const listing = z.object({
   page: z.number().int().positive(),
   pageSize: z.literal(pageSize),
   total: z.number().int().nonnegative(),
+  allowUpload: z.boolean(),
   rows: z
     .array(
       z.object({
@@ -72,7 +73,7 @@ export async function FinancialEvidenceSection({
       <FinancialEvidencePanel
         target={target}
         attachments={result.data.rows}
-        allowUpload={allowUpload}
+        allowUpload={allowUpload && result.data.allowUpload}
       />
       {(page > 1 || page < last) && (
         <nav className="pagination" aria-label="Paginação · Comprovantes">

@@ -11,6 +11,10 @@ import {
   bankReconciliationPreviewSchema,
   type BankReconciliationPayload,
 } from '../../src/domain/bank-reconciliation';
+import {
+  bankReconciliationReversalPreviewSchema,
+  type BankReconciliationReversalPayload,
+} from '../../src/domain/bank-reconciliation-reversal';
 import { parseResult } from '../../src/server/commands/result';
 import { clearFixtureMfa, privateSession } from './local-auth';
 
@@ -311,6 +315,300 @@ test('US-08-02 @a11y: agrupa duas obrigações, associa o informe escolhido e co
     await expect(page.getByText(/R\$\s*900,00/)).toHaveCount(0);
   } finally {
     await clearFixtureMfa();
+  }
+});
+
+test('US-08-05 @a11y: devolve parte da alocação, reabre o informe e conserva a origem', async ({
+  page,
+  context,
+}) => {
+  const client = await privateSession(context);
+  try {
+    const fx = await bankFixture(client);
+    const first = await fx.target('Obrigação sintética a revisar', '40000');
+    const second = await fx.target('Obrigação sintética preservada', '40000');
+    const choices = await Promise.all(
+      [first, second].map(async (row) => {
+        const reported = await client.rpc('report_occurrence_payment', {
+          p_id: row.occurrenceId,
+          p_paid_on: fx.due,
+          p_cents: '40000',
+          p_version: row.occurrenceVersion,
+          p_key: crypto.randomUUID(),
+          p_reason: 'Informar pagamento sintético antes da reversão',
+        });
+        expect(reported.error).toBeNull();
+        idOf(reported.data);
+        const currentReport = await client
+          .from('calendar_occurrences_read')
+          .select('reported_version')
+          .eq('id', row.occurrenceId)
+          .single();
+        expect(currentReport.error).toBeNull();
+        return {
+          obligationId: row.obligationId,
+          obligationVersion: row.obligationVersion,
+          reportVersion: z.number().int().positive().parse(currentReport.data?.reported_version),
+          cents: '40000',
+        };
+      }),
+    );
+    await page.setViewportSize({ width: 360, height: 800 });
+    await importSyntheticDebits(page, fx.accountId, [
+      { date: fx.due, description: 'Saída sintética a revisar ' + fx.suffix, amount: '800,00' },
+    ]);
+    const source = await client
+      .from('review_transactions_read')
+      .select('id,version')
+      .eq('account_id', fx.accountId)
+      .single();
+    const movement = z
+      .object({ id: z.uuid(), version: z.number().int().positive() })
+      .parse(source.data);
+    const apply: BankReconciliationPayload = {
+      transactionId: movement.id,
+      transactionVersion: movement.version,
+      contributions: ['80000', '0'],
+      allocations: choices,
+    };
+    const preview = parseResult(
+      (await client.rpc('preview_bank_reconciliation', { p_payload: apply })).data,
+      bankReconciliationPreviewSchema,
+    );
+    if (!preview.ok) throw new Error('Prévia sintética da alocação indisponível. ' + preview.code);
+    const paymentId = idOf(
+      (
+        await client.rpc('record_bank_reconciliation', {
+          p_payload: apply,
+          p_preview: preview.data,
+          p_version: preview.data.paymentVersion,
+          p_key: crypto.randomUUID(),
+          p_reason: 'Alocação sintética de dois informes',
+        })
+      ).data,
+    );
+
+    await page.goto(`/app/acerto/pagamentos/${paymentId}?periodo=${fx.period}`);
+    const evidence = page.getByRole('region', { name: 'Comprovantes', exact: true });
+    await evidence.getByLabel('Arquivo do comprovante', { exact: true }).setInputFiles({
+      name: 'prova-sintetica.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aTokAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    });
+    await evidence.getByRole('button', { name: 'Anexar comprovante', exact: true }).click();
+    await expect(evidence.getByText('Comprovante anexado.', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Revisar conciliação' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('heading', { name: 'Desfazer conciliação bancária' }),
+    ).toBeVisible();
+    await page.getByLabel('Desfazer em ' + first.description, { exact: true }).check();
+    await expect(
+      page.getByLabel('Desfazer em ' + second.description, { exact: true }),
+    ).not.toBeChecked();
+    await page
+      .getByLabel('Valor a desfazer em ' + first.description, { exact: true })
+      .fill('150,00');
+    await page.getByLabel('Data contábil do ajuste').fill(formatCivil(civilBefore(30)));
+    const reason = 'Corrigir apenas uma parte da conciliação sintética';
+    await page.getByLabel('Justificativa', { exact: true }).fill(reason);
+    await page.getByRole('button', { name: 'Prévia da reversão', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Confirmar reversão de conciliação' });
+    await expect(
+      dialog.getByRole('heading', { name: 'Confirmar reversão de conciliação' }),
+    ).toBeFocused();
+    await expect(dialog).toContainText('Excedente devolvido ao movimento');
+    await expect(dialog).toContainText(/R\$\s*150,00/);
+    await expect(dialog).toContainText(/R\$\s*75,00/);
+    await expect(dialog).toContainText('Informe liberado');
+    await expect(dialog).toContainText('Informe mantido');
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+        .violations,
+    ).toEqual([]);
+    await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Reversão registrada.', { exact: true })).toBeVisible();
+    await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBe(360);
+
+    const rows = await client
+      .from('calendar_occurrences_read')
+      .select('id,paid_cents,reported_payment_id,reported_payment_version')
+      .in('id', [first.occurrenceId, second.occurrenceId]);
+    expect(rows.error).toBeNull();
+    expect(rows.data).toEqual(
+      expect.arrayContaining([
+        {
+          id: first.occurrenceId,
+          paid_cents: '25000',
+          reported_payment_id: null,
+          reported_payment_version: null,
+        },
+        {
+          id: second.occurrenceId,
+          paid_cents: '40000',
+          reported_payment_id: paymentId,
+          reported_payment_version: 3,
+        },
+      ]),
+    );
+    const updated = await client
+      .from('payments_read')
+      .select('transaction_id,bank_paid_on,posting_date,status,version')
+      .eq('id', paymentId)
+      .single();
+    expect(updated.data).toEqual({
+      transaction_id: movement.id,
+      bank_paid_on: fx.due,
+      posting_date: civilBefore(30),
+      status: 'CONFIRMED',
+      version: 3,
+    });
+    await page.goto(`/app/acerto/pagamentos/${paymentId}?periodo=${fx.period}&ocultar=1`);
+    await expect(page.getByTestId('payment-summary')).toContainText(formatCivil(fx.due));
+    await expect(page.getByTestId('payment-summary')).toContainText(formatCivil(civilBefore(30)));
+    await page.getByRole('link', { name: 'Ver reversão de conciliação' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Conciliação bancária revertida' }),
+    ).toBeVisible();
+    await expect(page.getByText(reason, { exact: false })).toBeVisible();
+    await expect(page.getByText(/R\$\s*(150|75),00/)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Ver registro original' })).toBeVisible();
+    await page.getByRole('link', { name: 'Ver pagamento e comprovantes' }).click();
+    await expect(page).toHaveURL(new RegExp(`/pagamentos/${paymentId}.*ocultar=1`));
+    await page.getByRole('button', { name: 'Mostrar valores', exact: true }).click();
+    await expect(
+      evidence.getByRole('button', { name: 'Baixar prova-sintetica.png' }),
+    ).toBeVisible();
+
+    const full: BankReconciliationReversalPayload = {
+      paymentId,
+      paymentVersion: 3,
+      postingDate: civilBefore(30),
+      allocations: [
+        { obligationId: first.obligationId, cents: '25000' },
+        { obligationId: second.obligationId, cents: '40000' },
+      ],
+    };
+    const remaining = parseResult(
+      (await client.rpc('preview_bank_reconciliation_reversal', { p_payload: full })).data,
+      bankReconciliationReversalPreviewSchema,
+    );
+    if (!remaining.ok) throw new Error('Prévia sintética integral indisponível.');
+    idOf(
+      (
+        await client.rpc('record_bank_reconciliation_reversal', {
+          p_payload: full,
+          p_preview: remaining.data,
+          p_version: full.paymentVersion,
+          p_key: crypto.randomUUID(),
+          p_reason: 'Desfazer as duas alocações restantes',
+        })
+      ).data,
+    );
+    await page.reload();
+    await expect(page.getByText('Revertido · Conciliação bancária')).toBeVisible();
+    await expect(evidence.getByRole('button', { name: 'Anexar comprovante' })).toHaveCount(0);
+    const downloaded = page.waitForEvent('download');
+    await evidence.getByRole('button', { name: 'Baixar prova-sintetica.png' }).click();
+    expect((await downloaded).suggestedFilename()).toBe('prova-sintetica.png');
+  } finally {
+    await clearFixtureMfa();
+  }
+});
+
+test('US-08-05 / CT-44: reverte uma vez sob concorrência e reaplica na mesma identidade', async ({
+  browser,
+  page,
+  context,
+}) => {
+  const actor = await privateSession(context, 'A');
+  const other = await browser.newContext();
+  try {
+    const secondActor = await privateSession(other, 'B');
+    const fx = await bankFixture(actor);
+    const target = await fx.target('Reversão concorrente sintética', '101');
+    await importSyntheticDebits(page, fx.accountId, [
+      { date: fx.due, description: 'Saída sintética a devolver ' + fx.suffix, amount: '1,01' },
+    ]);
+    const { id, preview: original } = await recordSyntheticBankPayment(
+      actor,
+      fx.accountId,
+      target,
+      '101',
+      '101',
+    );
+    const payload: BankReconciliationReversalPayload = {
+      paymentId: id,
+      paymentVersion: 1,
+      postingDate: fx.due,
+      allocations: [{ obligationId: target.obligationId, cents: '101' }],
+    };
+    async function command(member: Client) {
+      const result = parseResult(
+        (await member.rpc('preview_bank_reconciliation_reversal', { p_payload: payload })).data,
+        bankReconciliationReversalPreviewSchema,
+      );
+      if (!result.ok) throw new Error('Prévia concorrente de reversão indisponível.');
+      expect(result.data).toMatchObject({
+        resultStatus: 'REVERSED',
+        pendingAfterCents: '101',
+        creditsAfter: ['0', '0'],
+      });
+      const input = {
+        p_payload: payload,
+        p_preview: result.data,
+        p_version: payload.paymentVersion,
+        p_key: crypto.randomUUID(),
+        p_reason: 'Desfazer uma vez o pagamento sintético',
+      };
+      return async () =>
+        parseResult(
+          (await member.rpc('record_bank_reconciliation_reversal', input)).data,
+          identified,
+        );
+    }
+    const commands = await Promise.all([command(actor), command(secondActor)]);
+    const results = await Promise.all(commands.map((confirm) => confirm()));
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    const won = results.findIndex((result) => result.ok);
+    expect(results[1 - won]).toMatchObject({ ok: false, code: 'VERSION_CONFLICT' });
+    expect(await commands[won]()).toEqual(results[won]);
+    const reopened = await actor
+      .from('obligations_read')
+      .select('version')
+      .eq('id', target.obligationId)
+      .single();
+    const reapplied = await recordSyntheticBankPayment(
+      actor,
+      fx.accountId,
+      { ...target, obligationVersion: z.number().int().positive().parse(reopened.data?.version) },
+      '101',
+      '101',
+    );
+    expect(reapplied.id).toBe(id);
+    expect(reapplied.preview.transactionId).toBe(original.transactionId);
+    expect(reapplied.preview.paymentVersion).toBe(2);
+    const history = await actor
+      .from('audit_events')
+      .select('action,reverses')
+      .eq('entity_id', id)
+      .in('action', ['reconciliation.record', 'reconciliation.reverse']);
+    expect(history.error).toBeNull();
+    expect(history.data?.map(({ action }) => action).sort()).toEqual([
+      'reconciliation.record',
+      'reconciliation.record',
+      'reconciliation.reverse',
+    ]);
+    expect(
+      history.data?.find(({ action }) => action === 'reconciliation.reverse')?.reverses,
+    ).toBeTruthy();
+  } finally {
+    await other.close();
+    await clearFixtureMfa('A');
+    await clearFixtureMfa('B');
   }
 });
 

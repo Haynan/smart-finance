@@ -34,6 +34,7 @@ const previewShape = z.object({
   paymentId: z.uuid().nullable(),
   paymentVersion: z.number().int().nonnegative(),
   paidOn: civilDate,
+  postingDate: civilDate.optional(),
   amountCents: positiveCents,
   members: z.tuple([z.uuid(), z.uuid()]).refine(([a, b]) => a !== b),
   contributions: pair,
@@ -63,7 +64,9 @@ export const bankReconciliationPreviewSchema = previewShape.refine(
     const { allocations, amountCents, contributions, pendingCents, pendingContributions } = preview;
     if (
       !distinctTargets(allocations) ||
-      (preview.paymentId === null) !== (preview.paymentVersion === 0)
+      (preview.paymentId === null) !== (preview.paymentVersion === 0) ||
+      (preview.postingDate !== undefined &&
+        (preview.paymentId === null || preview.postingDate < preview.paidOn))
     )
       return false;
 

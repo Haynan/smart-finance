@@ -114,3 +114,17 @@ test('parte de R$ 250 deixa R$ 150 em aberto sem presumir desconto', () => {
       .success,
   ).toBe(false);
 });
+
+test('US-08-05: reaplicação conserva liquidação e lançamento em datas distintas', () => {
+  const reapplied = {
+    ...preview,
+    paymentId: 'b1000000-0000-4000-8000-000000000127',
+    paymentVersion: 2,
+    postingDate: '2055-06-04',
+  };
+  expect(bankReconciliationPreviewSchema.parse(reapplied)).toEqual(reapplied);
+  expect(
+    bankReconciliationPreviewSchema.safeParse({ ...reapplied, postingDate: '2055-05-14' }).success,
+  ).toBe(false);
+  expect(bankReconciliationPreviewSchema.parse(preview)).toEqual(preview);
+});

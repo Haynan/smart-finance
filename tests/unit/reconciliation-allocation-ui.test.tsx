@@ -256,6 +256,7 @@ it('identifica alocação anterior mantida e exibe saldo só para a escolha atua
       ...partial,
       paymentId,
       paymentVersion: 2,
+      postingDate: '2070-05-02',
       amountCents: '90000',
       contributions: ['90000', '0'],
       pendingCents: '25000',
@@ -276,6 +277,8 @@ it('identifica alocação anterior mantida e exibe saldo só para a escolha atua
   fill('Valor aplicado em Energia sintética', '400,00');
   fillContributions('900,00', '0,00');
   const { dialog } = await openPreview();
+  expect(dialog.getByText('Data contábil da aplicação')).toBeVisible();
+  expect(dialog.getByText('02/05/2070')).toBeVisible();
   expect(preview).toHaveBeenCalledWith(
     expect.objectContaining({
       allocations: [
