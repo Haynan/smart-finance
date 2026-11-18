@@ -15,17 +15,19 @@ export function PurchaseSummary({
   approval,
   names,
   loan = false,
+  thirdPartyAcquisition = false,
 }: {
   approval: ObligationApproval;
   names: [string, string];
   loan?: boolean;
+  thirdPartyAcquisition?: boolean;
 }) {
   return (
     <section className="purchase-summary surface stack" data-testid="purchase-summary">
       <h3>{approval.description}</h3>
       <p>
-        Competência {formatPeriod(approval.period.slice(0, 7))} · Vencimento{' '}
-        {formatCivil(approval.dueDate)}
+        Competência {formatPeriod(approval.period.slice(0, 7))}
+        {!thirdPartyAcquisition && ` · Vencimento ${formatCivil(approval.dueDate)}`}
       </p>
       {approval.contract && <p>Data da compra {formatCivil(approval.contract.contractDate)}</p>}
       <dl className="purchase-totals summary-grid">
@@ -44,7 +46,11 @@ export function PurchaseSummary({
           </div>
         ))}
       </dl>
-      {!loan && <p>Compra não confirma pagamento.</p>}
+      {thirdPartyAcquisition ? (
+        <p>Compra financiada no cartão de terceiro.</p>
+      ) : (
+        !loan && <p>Compra não confirma pagamento.</p>
+      )}
       {approval.incomeBasis && (
         <p>
           {approval.contract

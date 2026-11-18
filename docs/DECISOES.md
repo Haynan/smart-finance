@@ -4,6 +4,7 @@
 
 - **US-09-01.** Recebimento novo usa uma entrada já registrada e aprovada na prévia. Uma entrada manual em espécie ainda pendente precisa de confirmação explícita, na mesma identidade. O valor recebido integra o caixa como empréstimo. A renda confirmada e o saldo de conta informado conservam suas fontes.
 - **US-09-01.** A implantação agenda apenas o saldo remanescente declarado e conserva os pagamentos anteriores no histórico. Quando a composição do saldo é desconhecida, a pendência aparece sem atribuir principal ou encargo presumidos. Os componentes conhecidos e as responsabilidades fecham em centavos. Cada vencimento deriva da âncora inicial e o calendário é finito.
+- **US-09-02.** A compra usa a categoria de consumo escolhida e tem um calendário próprio por competência. O acordo de reembolso usa outro calendário e os mesmos pesos aprovados na aquisição. A interface copia o primeiro calendário como ponto de partida. O caixa previsto acompanha o reembolso. Encargos manuais conhecidos aparecem na competência do reembolso. O principal da compra integra o consumo uma vez.
 
 ## Sprint 08 — conciliação, diferenças e evidências
 

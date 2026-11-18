@@ -51,29 +51,53 @@ export default async function PurchaseDetail({
       ) as [string, string])
     : null;
   const retired = record.data?.retired_by_occurrence_id;
-  const loan = record.data?.commitment_kind === 'CASH_LOAN';
+  const kind = record.data?.commitment_kind;
+  const loan = kind === 'CASH_LOAN';
+  const repayment = kind === 'THIRD_PARTY_CARD';
+  const acquisition = kind === 'THIRD_PARTY_ACQUISITION';
+  const thirdParty = repayment || acquisition;
+  const financing = loan || repayment;
+  const agreement = acquisition
+    ? (
+        await client
+          .from('third_party_card_installments_read')
+          .select('card_id')
+          .eq('household_id', membership.household_id)
+          .eq('obligation_id', obligationId)
+          .eq('plan_kind', 'ACQUISITION')
+          .maybeSingle()
+      ).data?.card_id
+    : record.data?.commitment_id;
   const back =
-    loan && record.data?.commitment_id
+    loan && agreement
       ? {
-          href: `/app/compromissos/terceiros/${record.data.commitment_id}?${shell}`,
+          href: `/app/compromissos/terceiros/${agreement}?${shell}`,
           label: 'Voltar ao empréstimo',
         }
-      : { href: `/app/compromissos?${shell}&pagina=${page}`, label: 'Voltar às compras' };
+      : thirdParty
+        ? {
+            href: `/app/compromissos/terceiros/cartoes${agreement ? '/' + agreement : ''}?${shell}`,
+            label: 'Voltar ao cartão de terceiro',
+          }
+        : { href: `/app/compromissos?${shell}&pagina=${page}`, label: 'Voltar às compras' };
   const card = approved.success && approved.data.contract;
-  const historyAction = loan
-    ? 'cash_loan.create'
-    : card
-      ? 'card_purchase.create'
-      : 'commitment.create';
-  const historyLabel = loan
-    ? 'Histórico de empréstimos'
-    : card
-      ? 'Histórico de parcelamentos'
-      : 'Histórico de compras';
+  const [title, historyAction, historyLabel] = loan
+    ? ['Parcela de empréstimo', 'cash_loan.create', 'Histórico de empréstimos']
+    : thirdParty
+      ? [
+          repayment ? 'Parcela de reembolso' : 'Parcela da compra no cartão de terceiro',
+          'third_party_card.create',
+          'Histórico de cartões de terceiros',
+        ]
+      : [
+          'Detalhe da compra',
+          card ? 'card_purchase.create' : 'commitment.create',
+          card ? 'Histórico de parcelamentos' : 'Histórico de compras',
+        ];
   return (
     <section className="section-group stack">
       <PageHeader
-        title={loan ? 'Parcela de empréstimo' : 'Detalhe da compra'}
+        title={title}
         actions={
           <Link
             className="action-link icon-action"
@@ -120,8 +144,13 @@ export default async function PurchaseDetail({
               )}
             </div>
           )}
-          <PurchaseSummary approval={approved.data} names={names} loan={loan} />
-          {!loan && (
+          <PurchaseSummary
+            approval={approved.data}
+            names={names}
+            loan={financing}
+            thirdPartyAcquisition={acquisition}
+          />
+          {!financing && (
             <ul>
               {approved.data.components.map((component, index) => (
                 <li key={index}>
@@ -155,7 +184,7 @@ export default async function PurchaseDetail({
       <Link className="action-link" href={`/app/configuracoes?tipo=${historyAction}&${shell}`}>
         {historyLabel}
       </Link>
-      {!loan && approved.success && record.data?.cancelled === false && !retired && (
+      {!loan && !thirdParty && approved.success && record.data?.cancelled === false && !retired && (
         <Link
           className="action-link icon-action"
           href={`/app/lancamentos/novo?${shell}&obrigacao=${obligationId}`}
@@ -166,6 +195,7 @@ export default async function PurchaseDetail({
         </Link>
       )}
       {!loan &&
+        !thirdParty &&
         approved.success &&
         !approved.data.contract &&
         record.data?.cancelled === false &&

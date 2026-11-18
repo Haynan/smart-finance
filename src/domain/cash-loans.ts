@@ -14,6 +14,14 @@ const signed = z.string().regex(/^(0|-?[1-9]\d{0,14})$/);
 const shares = z.tuple([cents, cents]);
 const version = z.number().int().positive();
 const name = z.string().trim().min(2).max(120);
+export const debtCreditorSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('EXISTING'), id: z.uuid() }),
+  z.strictObject({ kind: z.literal('NEW'), name }),
+]);
+export const debtScheduleSchema = z.strictObject({
+  firstDueDate: civilDate,
+  installmentCount: z.number().int().min(1).max(MAX_LOAN_INSTALLMENTS),
+});
 const receiptChoice = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('NEW'),
@@ -33,10 +41,7 @@ const receiptChoice = z.discriminatedUnion('kind', [
 ]);
 const payloadShape = z.strictObject({
   description: purchaseSchema.shape.description,
-  creditor: z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('EXISTING'), id: z.uuid() }),
-    z.strictObject({ kind: z.literal('NEW'), name }),
-  ]),
+  creditor: debtCreditorSchema,
   contractDate: civilDate,
   principalCents: positive.nullable(),
   chargesCents: cents.nullable(),
@@ -45,8 +50,7 @@ const payloadShape = z.strictObject({
     .strictObject({ cents: positive, reason: z.string().trim().min(3).max(500) })
     .nullable(),
   responsibility: policySchema,
-  firstDueDate: civilDate,
-  installmentCount: z.number().int().min(1).max(MAX_LOAN_INSTALLMENTS),
+  ...debtScheduleSchema.shape,
   receipt: receiptChoice,
 });
 

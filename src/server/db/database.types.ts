@@ -746,6 +746,22 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"third_party_card_installments_read": {
+                  Row: {
+                    "card_id": string,"due_date": string,"household_id": string,"obligation_id": string,"open_cents": string | null,"paid_cents": string | null,"period": string,"plan_kind": string | null,"sequence": number,"total_cents": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"third_party_cards_read": {
+                  Row: {
+                    "acquisition_last_due_date": string | null,"creditor_name": string,"description": string,"household_id": string,"id": string,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null,"repayment_last_due_date": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"transaction_duplicate_merges_read": {
                   Row: {
                     "approved_preview": NonNullable<Json>,"candidate_id": string,"canonical_id": string,"created_at": string,"created_by": string,"household_id": string,"id": string,"reason": string,"reversal_reason": string | null,"reversed_at": string | null,"reversed_by": string | null,"shadow_id": string,"state": string,"version": number
@@ -902,6 +918,9 @@ isOneToOne: false
 "create_recurrence":
 { Args: { "p_key": string,"p_payload": Json }; Returns: Json
                            },
+"create_third_party_card":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "defer_pluggy_calls":
 { Args: { "p_mode": string,"p_retry_after_seconds": number,"p_slot": string }; Returns: Json
                            },
@@ -1003,6 +1022,9 @@ isOneToOne: false
                            },
 "preview_release_card_purchase_match":
 { Args: { "p_match_id": string }; Returns: Json
+                           },
+"preview_third_party_card":
+{ Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_transaction_classification":
 { Args: { "p_payload": Json }; Returns: Json

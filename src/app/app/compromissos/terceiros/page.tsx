@@ -12,6 +12,7 @@ import { shellQuery } from '@/domain/navigation';
 import { privatePage } from '@/server/auth/access';
 import { cashLoanRoute } from './cash-loan-summary';
 import { LoanPagination, loanPageSize, readLoanPage } from './loan-pagination';
+import { thirdPartyCardRoute } from './cartoes/card-summary';
 
 const loans = z.array(
   z.object({
@@ -69,6 +70,9 @@ export default async function CashLoans({
               <PrivateLink href={`/app/compromissos${query(1)}`}>
                 <Icon name="arrow-left" />
               </PrivateLink>
+            </Button>
+            <Button asChild variant="outline">
+              <PrivateLink href={thirdPartyCardRoute + query(1)}>Cartões de terceiros</PrivateLink>
             </Button>
             <Button asChild size="icon" aria-label="Novo empréstimo" title="Novo empréstimo">
               <PrivateLink href={`${cashLoanRoute}/novo${query(1)}`}>

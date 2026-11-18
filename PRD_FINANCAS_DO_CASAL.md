@@ -1939,15 +1939,17 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-09-02 — Cartão de terceiro e dois calendários
 
-- [ ] **Entregar a história:** Como casal, queremos registrar compra parcelada e o acordo real com o titular.
+- [x] **Entregar a história:** Como casal, queremos registrar compra parcelada e o acordo real com o titular.
 
 **Depende de:** US-09-01, US-06-02. **Skills:** B0 + K06, K03, K07.
 
-- [ ] **RED:** Testar E04 e E05 antes de implementar os calendários.
-- [ ] Criar compra com categoria real e identificação mínima do titular externo.
-- [ ] Separar aquisição e reembolso; copiar calendário como default, permitir acordo independente.
-- [ ] Aplicar base única de caixa/acerto e rateio congelado; mostrar término de ambos os planos.
+- [x] **RED:** Testar E04 e E05 antes de implementar os calendários.
+- [x] Criar compra com categoria real e identificação mínima do titular externo.
+- [x] Separar aquisição e reembolso; copiar calendário como default, permitir acordo independente.
+- [x] Aplicar base única de caixa/acerto e rateio congelado; mostrar término de ambos os planos.
 - [ ] **GREEN/REFACTOR:** executar CT-29, CT-30, CT-31; aplicar a Definition of Done e registrar evidências.
+
+**Validação compartilhada:** CT-31 aprovado. Os efeitos dos pagamentos de CT-29 e CT-30 serão comprovados na US-09-03.
 
 **Aceite verificável:** Compra em seis vezes com reembolso em três permanece uma compra de 2.400.
 

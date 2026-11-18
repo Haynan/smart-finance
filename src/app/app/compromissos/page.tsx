@@ -46,6 +46,7 @@ export default async function Purchases({
     .select('id,description,due_date,total', { count: 'exact' })
     .eq('household_id', membership.household_id)
     .eq('period', period.data)
+    .neq('commitment_kind', 'THIRD_PARTY_ACQUISITION')
     .order('due_date')
     .order('id')
     .range((page - 1) * 20, page * 20 - 1);

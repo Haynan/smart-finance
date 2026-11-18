@@ -6,6 +6,7 @@ export const auditActions: Readonly<Record<string, string>> = {
   'income.confirm': 'Renda confirmada',
   'commitment.create': 'Compra registrada',
   'cash_loan.create': 'Empréstimo registrado',
+  'third_party_card.create': 'Compra em cartão de terceiro registrada',
   'recurrence.create': 'Recorrência cadastrada',
   'recurrence.charge': 'Cobrança recorrente registrada',
   'recurrence.revise': 'Recorrência revisada',

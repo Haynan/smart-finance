@@ -41,6 +41,7 @@ import { TransferAudit } from '@/app/app/lancamentos/transfer-summary';
 import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
 import { cardPurchasePlanTermsSchema } from '@/domain/card-purchase-plans';
 import { cashLoanPreviewSchema } from '@/domain/cash-loans';
+import { thirdPartyCardPreviewSchema } from '@/domain/third-party-card';
 import { recurrenceCents, recurrenceRevisionPreview, recurrenceSchema } from '@/domain/recurrences';
 import { RevisionPreview } from '@/app/app/compromissos/recorrencias/[id]/revision-preview';
 
@@ -110,6 +111,10 @@ export default async function AuditDetail({
   const plan = cardPurchasePlanTermsSchema.strip().safeParse(changes.after);
   const loan =
     data.action === 'cash_loan.create' ? cashLoanPreviewSchema.safeParse(changes.after) : null;
+  const thirdPartyCard =
+    data.action === 'third_party_card.create'
+      ? thirdPartyCardPreviewSchema.safeParse(changes.after)
+      : null;
   const recurrence = recurrenceSchema.strip().safeParse(changes.after);
   const revision = recurrenceRevisionPreview.safeParse(changes.after);
   const reportShape = z.object({ paidOn: civilDate, cents: recurrenceCents });
@@ -496,6 +501,42 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler os dados do empréstimo.</p>
+        )
+      ) : data.action === 'third_party_card.create' ? (
+        thirdPartyCard?.success && z.uuid().safeParse(data.entity_id).success ? (
+          <div className="stack">
+            <h2>{thirdPartyCard.data.payload.description}</h2>
+            <dl className="summary-grid">
+              <div>
+                <dt>Valor da compra</dt>
+                <dd>
+                  <MoneyValue cents={thirdPartyCard.data.acquisition.totalCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Última parcela da compra</dt>
+                <dd>{formatCivil(thirdPartyCard.data.acquisition.lastDueDate)}</dd>
+              </div>
+              <div>
+                <dt>Total a reembolsar</dt>
+                <dd>
+                  <MoneyValue cents={thirdPartyCard.data.repayment.totalCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Último reembolso</dt>
+                <dd>{formatCivil(thirdPartyCard.data.repayment.lastDueDate)}</dd>
+              </div>
+            </dl>
+            <Link
+              className="action-link"
+              href={`/app/compromissos/terceiros/cartoes/${data.entity_id}?${shellQuery(search)}`}
+            >
+              Ver cartão de terceiro
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a compra no cartão de terceiro.</p>
         )
       ) : data.action === 'card_purchase.create' ? (
         plan.success && z.uuid().safeParse(data.entity_id).success ? (

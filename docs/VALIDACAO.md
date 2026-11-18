@@ -1,5 +1,13 @@
 # Evidências de validação
 
+## US-09-02 — compra e reembolso em cartão de terceiro
+
+- RED de cinco contratos SQL, dos dois calendários no domínio e da interface ausente. O RED de FIN-49 também reproduziu a falta de aviso quando o primeiro reembolso estava no passado.
+- GREEN de **251 asserções pgTAP em nove arquivos**, incluindo 53 nas suítes 258/259. A migração 039 foi aplicada transacionalmente à stack sintética local. E04 mantém seis parcelas de 400 e cotas de 280/120. E05 aprova uma compra de 2.400 em seis competências e um acordo de três reembolsos de 800. Os limites, o último vencimento, a ausência de sétima parcela, os encargos, a categoria, RLS, CAS e idempotência foram conferidos. A aquisição gera consumo na categoria escolhida e a previsão de caixa segue o reembolso.
+- **51 Vitest em seis arquivos** e `pnpm build` exit 0. A interface copia o calendário como ponto de partida, conserva a edição independente e avisa sobre primeiro vencimento no passado. O detalhe inclui as parcelas de cada plano e o histórico.
+- **Sete jornadas Chromium** passaram. Em E04, teclado, foco, axe, ocultação e 360 px passaram. Em E05, compra e reembolso preservaram 2.400 em suas respectivas visões, com R$ 400 de consumo e nenhuma saída adicional na última competência de aquisição. O fluxo abriu os detalhes da compra financiada e do reembolso com seus rótulos próprios. As regressões de empréstimo e revisão de lançamentos passaram. As primeiras execuções chegaram ao detalhe e ao orçamento, onde os seletores foram corrigidos para a hierarquia de títulos e a tabela desktop. Logs em `%TEMP%/smart-finance-us0902-build-e2e.log` e `%TEMP%/smart-finance-us0902-e2e-final.log`.
+- Revisão independente somente leitura **APPROVED**. CT-31 concluído. As provas integrais de CT-29 e CT-30 usam a confirmação de pagamentos da US-09-03, com R$ 240 de crédito quando A paga R$ 800 e crédito zero quando cada integrante paga sua cota.
+
 ## US-09-01 — empréstimo em dinheiro e saldo anterior
 
 - RED de seis contratos SQL ausentes. O domínio e a interface reproduziram saldo anterior acima do total, soma divergente com o histórico conhecido, desconto omitido e troca de centavos entre prestações. O detalhe genérico também rotulava a base como consumo.

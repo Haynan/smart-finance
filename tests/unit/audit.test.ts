@@ -223,3 +223,10 @@ it('US-09-01: histórico distingue empréstimo registrado das rendas confirmadas
   expect(auditLabel(query.action)).toBe('Empréstimo registrado');
   expect(auditHref(query, 1)).toContain('ocultar=1&tipo=cash_loan.create');
 });
+
+it('US-09-02: histórico distingue a compra no cartão de terceiro do empréstimo em dinheiro', async () => {
+  const { auditHref, auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'third_party_card.create', ocultar: '1' });
+  expect(auditLabel(query.action)).toBe('Compra em cartão de terceiro registrada');
+  expect(auditHref(query, 1)).toContain('ocultar=1&tipo=third_party_card.create');
+});
