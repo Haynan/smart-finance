@@ -9,6 +9,8 @@ export const auditActions: Readonly<Record<string, string>> = {
   'recurrence.charge': 'Cobrança recorrente registrada',
   'recurrence.revise': 'Recorrência revisada',
   'recurrence.payment_report': 'Pagamento informado para conciliação',
+  'monthly_plan.limit': 'Limite mensal registrado',
+  'monthly_plan.expected_income': 'Receita prevista registrada',
   'card_purchase.create': 'Parcelamento registrado',
   'card_purchase.match': 'Parcela vinculada',
   'card_purchase.release': 'Referência de parcela liberada',

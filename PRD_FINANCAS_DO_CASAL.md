@@ -1819,15 +1819,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-07-04 — Orçamento e projeção sem duplicidade
 
-- [ ] **Entregar a história:** Como casal, queremos comparar compromissos futuros com nossa renda e caixa.
+- [x] **Entregar a história:** Como casal, queremos comparar compromissos futuros com nossa renda e caixa.
 
 **Depende de:** US-07-03, US-06-03. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar cartão já em fatura, principal de empréstimo e renda projetada.
-- [ ] Criar limites mensais por categoria e receitas previstas explícitas.
-- [ ] Calcular comprometimento de caixa com dono único do vencimento; separar consumo e financiamento.
-- [ ] Exibir premissas, cobertura e renda não confirmada; sem nota abstrata de saúde financeira.
-- [ ] **GREEN/REFACTOR:** executar CT-48, CT-51 e FIN-53–57; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar cartão já em fatura, principal de empréstimo e renda projetada.
+- [x] Criar limites mensais por categoria e receitas previstas explícitas.
+- [x] Calcular comprometimento de caixa com dono único do vencimento; separar consumo e financiamento.
+- [x] Exibir premissas, cobertura e renda não confirmada; sem nota abstrata de saúde financeira.
+- [x] **GREEN/REFACTOR:** executar CT-48, CT-51 e FIN-53–57; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Compra no cartão não duplica fatura projetada; renda ausente não produz percentual enganoso.
 

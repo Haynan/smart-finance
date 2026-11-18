@@ -171,3 +171,13 @@ it('US-07-03: histórico identifica pagamento informado antes da conciliação',
   const query = auditQuery({ tipo: 'recurrence.payment_report' });
   expect(auditLabel(query.action)).toBe('Pagamento informado para conciliação');
 });
+
+it('US-07-04: histórico distingue limite mensal de receita prevista', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'monthly_plan.limit' }).action)).toBe(
+    'Limite mensal registrado',
+  );
+  expect(auditLabel(auditQuery({ tipo: 'monthly_plan.expected_income' }).action)).toBe(
+    'Receita prevista registrada',
+  );
+});

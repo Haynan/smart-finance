@@ -308,6 +308,9 @@ exception when serialization_failure then
   return private.sync_error('VERSION_CONFLICT','Revise o vínculo, a competência ou a renda da ocorrência antes de alterar a cobrança.');
 end;$$;
 
+-- O gatilho diferido precisa conferir o grafo privado também no commit REST do cron.
+alter function private.check_obligation_totals() security definer;
+
 create function public.advance_recurrence_horizons() returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare

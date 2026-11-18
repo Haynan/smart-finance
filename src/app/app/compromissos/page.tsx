@@ -64,6 +64,9 @@ export default async function Purchases({
             <Button asChild variant="outline">
               <Link href={`/app/compromissos/calendario?${filters}`}>Calendário</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href={`/app/compromissos/orcamento?${filters}`}>Orçamento</Link>
+            </Button>
             <Button asChild size="icon" aria-label="Nova compra" title="Nova compra">
               <Link href={`/app/compromissos/nova?${filters}`}>
                 <Icon name="plus" />

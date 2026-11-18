@@ -416,6 +416,20 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"expected_incomes_read": {
+                  Row: {
+                    "cents": string | null,"description": string,"expected_on": string,"household_id": string,"id": string,"period": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "cents"?: never,"description"?: string | null,"expected_on"?: string | null,"household_id"?: string | null,"id"?: string | null,"period"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "cents"?: never,"description"?: string | null,"expected_on"?: string | null,"household_id"?: string | null,"id"?: string | null,"period"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
                 },"external_account_refs_read": {
                   Row: {
                     "account_id": string,"connection_id": string,"created_at": string,"external_account_id": string,"household_id": string,"id": string,"provider_snapshot": Json | null,"provider_updated_at": string | null,"updated_at": string,"valid_from": string,"valid_until": string | null,"version": number
@@ -478,6 +492,20 @@ isOneToOne: false
                          }
                         Update: {
                            "cents"?: never,"confirmed"?: boolean | null,"created_at"?: string | null,"household_id"?: string | null,"id"?: string | null,"member_id"?: string | null,"period"?: string | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"monthly_limits_read": {
+                  Row: {
+                    "category_id": string,"household_id": string,"id": string,"limit_cents": string | null,"period": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "category_id"?: string | null,"household_id"?: string | null,"id"?: string | null,"limit_cents"?: never,"period"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "category_id"?: string | null,"household_id"?: string | null,"id"?: string | null,"limit_cents"?: never,"period"?: string | null,"version"?: number | null
                          }
                         Relationships: [
 
@@ -928,6 +956,9 @@ isOneToOne: false
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
                            },
+"read_monthly_plan":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
+                           },
 "receive_pluggy_event":
 { Args: { "p_account_external_id"?: string,"p_created_at_from"?: string,"p_event": string,"p_event_id"?: string,"p_fingerprint"?: string,"p_item_id": string,"p_mode": string,"p_resource_ids"?: (string)[],"p_slot": string }; Returns: Json
                            },
@@ -990,6 +1021,9 @@ isOneToOne: false
                            },
 "save_classification_rule":
 { Args: { "p_id"?: string,"p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"save_monthly_plan_entry":
+{ Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "save_onboarding":
 { Args: { "p_cutoff"?: string,"p_income"?: string,"p_key"?: string,"p_name": string,"p_period"?: string,"p_step"?: string,"p_version"?: number }; Returns: Json

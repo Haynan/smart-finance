@@ -57,6 +57,7 @@ grant insert on generation_cron to service_role;
 
 select ok(not has_function_privilege('authenticated','private.generate_recurrence_horizon(uuid,uuid,date)','EXECUTE'),'Data de teste não pode ser informada pelo cliente');
 select ok(not has_function_privilege('authenticated','public.advance_recurrence_horizons()','EXECUTE'),'Cron não atende sessão de usuário');
+select ok(not has_schema_privilege('service_role','private','USAGE'),'A chave do cron não recebe acesso direto ao schema financeiro');
 select ok(has_function_privilege('service_role','public.advance_recurrence_horizons()','EXECUTE'),'Serviço pode avançar o horizonte');
 select ok(not has_table_privilege('authenticated','private.recurrence_occurrences','UPDATE'),'Ocorrência não aceita escrita direta do cliente');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
@@ -218,10 +219,14 @@ select is((select count(*) from public.recurrence_occurrences_read v join genera
 reset role;
 update private.recurrences r set last_horizon_checked_on=(select today from generation_context)
   where id<>(select recurrence_id from generation_case where name='late_backlog');
+set constraints all immediate;
+set constraints all deferred;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 set local role service_role;
 insert into generation_cron values(1,public.advance_recurrence_horizons());
 insert into generation_cron values(2,public.advance_recurrence_horizons());
+select lives_ok('set constraints all immediate','Cron finaliza a transação REST sem conceder acesso direto ao grafo privado');
+set constraints all deferred;
 reset role;
 select is(result->'data','{"generated":12,"hasMore":true}'::jsonb,'Cron retoma histórico finito em lote e indica o restante')
   from generation_cron where step=1;

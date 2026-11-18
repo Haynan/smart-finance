@@ -71,6 +71,25 @@ export default async function AuditDetail({
   const reportShape = z.object({ paidOn: civilDate, cents: recurrenceCents });
   const report = reportShape.safeParse(changes.after);
   const previousReport = reportShape.safeParse(changes.before);
+  const monthEntryShape = z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('LIMIT'),
+      period: incomeSchema.shape.period,
+      categoryId: z.uuid(),
+      cents: incomeSchema.shape.cents,
+    }),
+    z.object({
+      kind: z.literal('INCOME'),
+      period: incomeSchema.shape.period,
+      description: z.string().min(1),
+      expectedOn: civilDate,
+      cents: recurrenceCents,
+    }),
+  ]);
+  const monthEntry = monthEntryShape.safeParse(changes.after);
+  const previousMonthEntry = monthEntryShape.safeParse(changes.before);
+  const changesAfterCategory =
+    monthEntry.success && monthEntry.data.kind === 'LIMIT' ? monthEntry.data.categoryId : null;
   const charge = z
     .object({ period: incomeSchema.shape.period, cents: recurrenceCents })
     .safeParse(changes.after);
@@ -139,6 +158,7 @@ export default async function AuditDetail({
     .safeParse(changes.after);
   const catalog =
     data.action === 'transaction.manual' ||
+    data.action === 'monthly_plan.limit' ||
     data.action === 'transaction.classify' ||
     data.action.startsWith('classification_rule.') ||
     data.action.startsWith('transfer.') ||
@@ -423,6 +443,53 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler os dados do parcelamento.</p>
+        )
+      ) : data.action === 'monthly_plan.limit' || data.action === 'monthly_plan.expected_income' ? (
+        monthEntry.success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              <div>
+                <dt>Competência</dt>
+                <dd>{formatPeriod(monthEntry.data.period.slice(0, 7))}</dd>
+              </div>
+              {monthEntry.data.kind === 'LIMIT' ? (
+                <div>
+                  <dt>Categoria</dt>
+                  <dd>
+                    {catalog?.categories.find(({ id }) => id === changesAfterCategory)?.name ??
+                      'Categoria indisponível'}
+                  </dd>
+                </div>
+              ) : (
+                <div>
+                  <dt>Receita prevista para {formatCivil(monthEntry.data.expectedOn)}</dt>
+                  <dd>{monthEntry.data.description}</dd>
+                </div>
+              )}
+              {previousMonthEntry.success && (
+                <div>
+                  <dt>Valor anterior</dt>
+                  <dd>
+                    <MoneyValue cents={previousMonthEntry.data.cents} />
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Valor registrado</dt>
+                <dd>
+                  <MoneyValue cents={monthEntry.data.cents} />
+                </dd>
+              </div>
+            </dl>
+            <Link
+              className="action-link"
+              href={'/app/compromissos/orcamento?periodo=' + monthEntry.data.period.slice(0, 7)}
+            >
+              Ver orçamento
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler o registro de planejamento.</p>
         )
       ) : data.action === 'recurrence.payment_report' ? (
         report.success && z.uuid().safeParse(data.entity_id).success ? (
