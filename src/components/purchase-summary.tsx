@@ -1,6 +1,6 @@
 import { MoneyValue } from './financial-fields';
 import { formatCivil, formatPeriod } from '@/domain/dates/civil';
-import type { PurchaseApproval } from '@/domain/money/responsibility';
+import type { ObligationApproval } from '@/domain/money/responsibility';
 
 export const responsibilityLabels = {
   PERSONAL_A: 'Pessoal do integrante A',
@@ -15,7 +15,7 @@ export function PurchaseSummary({
   approval,
   names,
 }: {
-  approval: PurchaseApproval;
+  approval: ObligationApproval;
   names: [string, string];
 }) {
   return (
@@ -25,6 +25,7 @@ export function PurchaseSummary({
         Competência {formatPeriod(approval.period.slice(0, 7))} · Vencimento{' '}
         {formatCivil(approval.dueDate)}
       </p>
+      {approval.contract && <p>Data da compra {formatCivil(approval.contract.contractDate)}</p>}
       <dl className="purchase-totals summary-grid">
         <div>
           <dt>Total</dt>
@@ -44,9 +45,11 @@ export function PurchaseSummary({
       <p>Compra não confirma pagamento.</p>
       {approval.incomeBasis && (
         <p>
-          {approval.incomeBasis.status === 'projection'
-            ? 'Projeção de rendas: exige revisão antes do fechamento'
-            : 'Rendas confirmadas'}{' '}
+          {approval.contract
+            ? 'Rendas confirmadas da contratação'
+            : approval.incomeBasis.status === 'projection'
+              ? 'Projeção de rendas: exige revisão antes do fechamento'
+              : 'Rendas confirmadas'}{' '}
           · Origem {formatPeriod(approval.incomeBasis.sourcePeriod.slice(0, 7))}.
         </p>
       )}

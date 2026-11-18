@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { manualFields } from '@/domain/manual-fields';
 import { manualEntrySchema, validateManualEntry } from '@/domain/manual-entry';
-import type { PurchaseApproval } from '@/domain/money/responsibility';
+import type { ObligationApproval } from '@/domain/money/responsibility';
 import type { ManualCatalog } from '@/server/manual-catalog';
 import { MoneyField, CivilDateField } from '@/components/financial-fields';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
@@ -23,7 +23,7 @@ export function ManualEditor({
 }: {
   catalog: ManualCatalog;
   shell: string;
-  obligation: { id: string; approval: PurchaseApproval } | null;
+  obligation: { id: string; approval: ObligationApproval } | null;
 }) {
   const router = useRouter();
   const hidden = useContext(HiddenValues);

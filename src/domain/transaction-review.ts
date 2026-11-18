@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { civilDate } from './dates/civil';
 import { incomePeriod, incomeSchema } from './money/income';
 import { economicTypeSchema } from './manual-entry';
-import { approvePurchase, approvalSchema, purchaseSchema } from './money/responsibility';
+import {
+  approvePurchase,
+  approvalSchema,
+  obligationApprovalSchema,
+  purchaseSchema,
+} from './money/responsibility';
 
 const source = z.enum(['MANUAL', 'PLUGGY', 'CSV', 'OFX']);
 const bankStatus = z.enum(['PENDING', 'POSTED']);
@@ -64,19 +69,14 @@ export function reviewQuery(filters: ReviewFilters): string {
 }
 
 export const reviewPurchaseSchema = purchaseSchema.extend({
+  contract: z.never().optional(),
   components: purchaseSchema.shape.components.element
     .extend({ categoryId: nullableId.optional() })
     .array()
     .min(1)
     .max(100),
 });
-export const reviewApprovalSchema = approvalSchema.extend({
-  components: approvalSchema.shape.components.element
-    .extend({ categoryId: nullableId.optional() })
-    .array()
-    .min(1)
-    .max(100),
-});
+export const reviewApprovalSchema = obligationApprovalSchema;
 export const reviewPayloadSchema = z
   .strictObject({
     records: z
@@ -164,6 +164,8 @@ export function validateReviewPreview(input: unknown, value: unknown): ReviewPre
     if (requested.purchase) {
       if (!row.purchase || requested.purchase.total !== row.cents)
         throw new RangeError('A compra deve corresponder ao valor do movimento.');
+      if (row.purchase.contract)
+        throw new RangeError('Vincule à obrigação existente para usar o rateio da contratação.');
       const approved = approvePurchase(
         requested.purchase,
         row.purchase.incomeBasis ?? {

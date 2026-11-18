@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { notFound } from 'next/navigation';
 import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
-import { approvalSchema } from '@/domain/money/responsibility';
+import { obligationApprovalSchema } from '@/domain/money/responsibility';
 import { shellQuery } from '@/domain/navigation';
 import { CollectionState } from '@/components/collection-state';
 import { ManualEditor } from './manual-editor';
@@ -31,7 +31,7 @@ export default async function NewManualEntry({
           .maybeSingle()
       : null;
   if (row && !row.error && !row.data) notFound();
-  const approved = approvalSchema.safeParse(row?.data?.snapshot);
+  const approved = obligationApprovalSchema.safeParse(row?.data?.snapshot);
   const failed = row && (row.error || !approved.success);
   return (
     <section className="section-group stack">

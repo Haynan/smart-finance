@@ -64,6 +64,45 @@ export const approvalSchema = purchaseSchema.extend({
 });
 export type PurchaseApproval = z.infer<typeof approvalSchema>;
 
+export const obligationApprovalSchema = approvalSchema
+  .extend({
+    components: approvalSchema.shape.components.element
+      .extend({ categoryId: z.uuid().nullable().optional() })
+      .array()
+      .min(1)
+      .max(100),
+    contract: z
+      .strictObject({ kind: z.literal('CARD_PURCHASE'), contractDate: civilDate })
+      .optional(),
+  })
+  .superRefine(({ contract, components, incomeBasis, members }, ctx) => {
+    if (!contract) return;
+    if (components.length !== 1 || components[0].kind !== 'BASE') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['components'],
+        message: 'A parcela gerada exige um único componente de consumo.',
+      });
+      return;
+    }
+    if (!incomeBasis && components[0].policy.mode !== 'INCOME_RATIO') return;
+    const period = `${contract.contractDate.slice(0, 7)}-01`;
+    if (
+      !incomeBasis ||
+      incomeBasis.status !== 'confirmed' ||
+      incomeBasis.period !== period ||
+      incomeBasis.sourcePeriod !== period ||
+      incomeBasis.members[0] !== members[0] ||
+      incomeBasis.members[1] !== members[1]
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['incomeBasis'],
+        message: 'A parcela exige rendas confirmadas dos integrantes no mês da contratação.',
+      });
+  });
+export type ObligationApproval = z.infer<typeof obligationApprovalSchema>;
+
 export function approvePurchase(
   input: unknown,
   basis: IncomeBasis,
