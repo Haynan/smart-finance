@@ -189,7 +189,7 @@ test('US-08-02 @a11y: agrupa duas obrigações, associa o informe escolhido e co
 }) => {
   const client = await privateSession(context);
   try {
-    const fx = await bankFixture(client);
+    const fx = await bankFixture(client, '2017-08-15');
     const first = await fx.target('Primeira obrigação sintética', '40000');
     const second = await fx.target('Segunda obrigação sintética', '40000');
     const remainingTarget = await fx.target('Destino sintético do excedente', '10000');

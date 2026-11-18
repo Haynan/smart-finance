@@ -176,3 +176,33 @@ it('US-03-05: propriedades de soma zero, fracionamento, saldo e reversão usam s
     { seed: 20261106, numRuns: 1000 },
   );
 });
+
+it('exclui do acerto o pagamento e as cotas financiadas com a mesma origem', async () => {
+  const { fundedPaymentCredits } = await import('@/domain/money/contributions');
+  const gross = [120_000n, 0n] as const;
+  const approved = [84_000n, 36_000n] as const;
+  expect(
+    fundedPaymentCredits(gross, approved, {
+      contributions: ['120000', '0'],
+      responsibility: ['84000', '36000'],
+    }),
+  ).toEqual([0n, 0n]);
+  expect(
+    fundedPaymentCredits(gross, approved, {
+      contributions: ['60000', '0'],
+      responsibility: ['42000', '18000'],
+    }),
+  ).toEqual([18_000n, -18_000n]);
+  expect(() =>
+    fundedPaymentCredits(gross, approved, {
+      contributions: ['60001', '0'],
+      responsibility: ['42000', '18000'],
+    }),
+  ).toThrow(RangeError);
+  expect(() =>
+    fundedPaymentCredits(gross, approved, {
+      contributions: ['0', '60000'],
+      responsibility: ['42000', '18000'],
+    }),
+  ).toThrow(RangeError);
+});

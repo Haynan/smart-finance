@@ -595,3 +595,56 @@ it('preserva o rascunho e exige nova prévia quando o saldo muda durante a confi
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText('Justificativa')).toHaveValue(reason);
 });
+
+it.each([true, false])(
+  'discrimina os recursos próprios da conciliação com detalhamento por alocação: %s',
+  async (detailed) => {
+    start('40000');
+    fill('Valor aplicado em Energia sintética', '250,00');
+    fillContributions('200,00', '200,00');
+    fill('Parte financiada usada por Integrante A', '0,00');
+    preview.mockResolvedValueOnce({
+      ok: true,
+      version: 1,
+      correlationId: crypto.randomUUID(),
+      data: {
+        ...partial,
+        amountCents: '40000',
+        contributions: ['20000', '20000'],
+        pendingCents: '15000',
+        pendingContributions: ['7500', '7500'],
+        credits: ['6000', '-6000'],
+        funding: {
+          contributions: ['0', '10000'],
+          responsibility: ['6000', '4000'],
+          ...(detailed && { allocations: [{ obligationId: id, shares: ['6000', '4000'] }] }),
+        },
+      },
+    });
+
+    const { dialog } = await openPreview();
+    expect(preview).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        contributions: ['20000', '20000'],
+        borrowedContributionA: '0',
+      }),
+    );
+    expect(dialog.getAllByText('Contribuição própria aplicada')[1]).toHaveTextContent('R$ 25,00');
+    if (detailed) {
+      expect(
+        dialog.getByText('Responsabilidade com recursos próprios de Integrante B').parentElement,
+      ).toHaveTextContent('R$ 85,00');
+    } else {
+      expect(dialog.getAllByText('Responsabilidade com recursos próprios')[1]).toHaveTextContent(
+        'R$ 85,00',
+      );
+    }
+  },
+);
+
+it('permite declarar somente o novo financiamento quando há saldo disponível na geração registrada', () => {
+  start('40000', '25000', ['20000', '20000']);
+  expect(screen.getByLabelText('Contribuição de Integrante A')).toHaveAttribute('readonly');
+  expect(screen.getByLabelText('Parte financiada usada por Integrante A')).toHaveValue('');
+  expect(screen.getByText(/parte financiada das novas alocações/)).toBeVisible();
+});

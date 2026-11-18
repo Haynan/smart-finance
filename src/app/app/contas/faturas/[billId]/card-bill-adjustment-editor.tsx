@@ -6,6 +6,7 @@ import { CivilDateField, MoneyField, MoneyValue } from '@/components/financial-f
 import { ContentPanel } from '@/components/page-layout';
 import { PrivateLink } from '@/components/private-link';
 import { HiddenValues } from '@/components/privacy';
+import { visibilityHref } from '@/domain/navigation';
 import { responsibilityLabels } from '@/components/purchase-summary';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -475,12 +476,15 @@ export function CardBillAdjustmentEditor({
         <p>
           Versão {receipt.version} · Recibo {receipt.correlationId}
         </p>
-        <PrivateLink
+        <a
           className="action-link"
-          href={`/app/contas/faturas/${bill.id}?${query}#ajuste-${receipt.id}`}
+          href={visibilityHref(
+            `/app/contas/faturas/${bill.id}?${query}#ajuste-${receipt.id}`,
+            hidden,
+          )}
         >
           Consultar histórico
-        </PrivateLink>
+        </a>
       </ContentPanel>
     );
 

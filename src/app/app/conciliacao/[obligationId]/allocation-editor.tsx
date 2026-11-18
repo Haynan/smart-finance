@@ -55,6 +55,7 @@ export function AllocationEditor({
   const currentContributions = candidate.lockedContributions ?? null;
   const [recorded, setRecorded] = useState(currentContributions);
   const [contributions, setContributions] = useState<[string, string]>(['', '']);
+  const [borrowedDraft, setBorrowedDraft] = useState('');
   const [cashAcceptedVersion, setCashAcceptedVersion] = useState<number | null>(null);
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -87,6 +88,11 @@ export function AllocationEditor({
     0n,
   );
   const remaining = BigInt(candidate.availableCents) - allocated;
+  const parsedContributions = contributions.map((value) => moneyInput.safeParse(value));
+  const showBorrowed = recorded
+    ? recorded.every((cents) => cents !== '0')
+    : parsedContributions.every((parsed) => parsed.success && parsed.data !== '0');
+  const extendPayment = recorded && BigInt(candidate.availableCents) < BigInt(candidate.cents);
 
   function update(id: string, change: Partial<Pick<Entry, 'amount' | 'attachReport'>>) {
     setEntries((previous) =>
@@ -116,8 +122,7 @@ export function AllocationEditor({
     });
     const contributionCents =
       recorded ??
-      contributions.map((value, index) => {
-        const parsed = moneyInput.safeParse(value);
+      parsedContributions.map((parsed, index) => {
         if (parsed.success) return parsed.data;
         issues[`person${index}`] = 'Informe a contribuição em reais. Use zero quando aplicável.';
         return '';
@@ -127,6 +132,11 @@ export function AllocationEditor({
       BigInt(contributionCents[0]) + BigInt(contributionCents[1]) !== BigInt(candidate.cents)
     )
       issues.person0 = 'As contribuições precisam somar o valor do movimento.';
+    const borrowed =
+      showBorrowed && borrowedDraft.trim() ? moneyInput.safeParse(borrowedDraft) : null;
+    if (borrowed && !borrowed.success) issues.borrowed = borrowed.error.issues[0].message;
+    else if (borrowed && BigInt(borrowed.data) > BigInt(contributionCents[0]))
+      issues.borrowed = `A parte financiada supera a contribuição de ${members[0].name}.`;
     const trimmed = reason.trim();
     if (trimmed.length < 3 || trimmed.length > 500)
       issues.reason = 'Informe uma justificativa de 3 a 500 caracteres.';
@@ -143,6 +153,7 @@ export function AllocationEditor({
       transactionVersion: candidate.version,
       allocations,
       contributions: contributionCents,
+      ...(borrowed?.success && { borrowedContributionA: borrowed.data }),
       ...(confirmCash && { confirmCash: true }),
     });
     if (!payload.success) {
@@ -262,6 +273,7 @@ export function AllocationEditor({
             onClick={() => {
               setRecorded(currentContributions);
               setContributions(['', '']);
+              setBorrowedDraft('');
               setReview(null);
             }}
           >
@@ -352,6 +364,23 @@ export function AllocationEditor({
             }}
           />
         ))}
+        {showBorrowed && (
+          <div className="grid gap-1">
+            <MoneyField
+              id="allocation-borrowed-a"
+              label={`Parte financiada usada por ${members[0].name}`}
+              value={borrowedDraft}
+              error={errors.borrowed}
+              aria-details="allocation-borrowed-help"
+              onChange={(event) => setBorrowedDraft(event.currentTarget.value)}
+            />
+            <p id="allocation-borrowed-help" className="field-help">
+              {extendPayment && 'Informe só a parte financiada das novas alocações. '}A parte
+              financiada restante fica com {members[1].name}.
+              {!extendPayment && ' Se não houve empréstimo, deixe em branco.'}
+            </p>
+          </div>
+        )}
         {candidate.requiresCashConfirmation && (
           <div className="grid gap-1">
             <label className="flex min-h-11 items-center gap-2">

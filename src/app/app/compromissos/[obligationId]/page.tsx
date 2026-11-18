@@ -1,6 +1,6 @@
 import { Icon } from '@/components/ui/icon';
 import { MoneyValue } from '@/components/financial-fields';
-import { PageHeader } from '@/components/page-layout';
+import { ContentPanel, PageHeader } from '@/components/page-layout';
 import {
   financialEvidencePage,
   FinancialEvidenceSection,
@@ -14,6 +14,10 @@ import { readManualCatalog } from '@/server/manual-catalog';
 import { CollectionState } from '@/components/collection-state';
 import { PurchaseSummary } from '@/components/purchase-summary';
 import { shellQuery } from '@/domain/navigation';
+import { purchaseFundingSchema } from '@/domain/purchase-funding';
+import { parseResult } from '@/server/commands/result';
+import { PurchaseFundingEditor } from './purchase-funding-editor';
+import { previewPurchaseFunding, recordPurchaseFunding } from './purchase-funding-actions';
 
 export default async function PurchaseDetail({
   params,
@@ -53,6 +57,16 @@ export default async function PurchaseDetail({
     : null;
   const retired = record.data?.retired_by_occurrence_id;
   const kind = record.data?.commitment_kind;
+  const fundingResponse =
+    approved.success &&
+    record.data?.cancelled === false &&
+    !retired &&
+    (kind === 'ONE_OFF' || kind === 'RECURRENCE' || kind === 'CARD_PURCHASE')
+      ? await client.rpc('read_purchase_funding', { p_obligation_id: obligationId })
+      : null;
+  const funding = fundingResponse
+    ? parseResult(fundingResponse.error ? null : fundingResponse.data, purchaseFundingSchema)
+    : null;
   const loan = kind === 'CASH_LOAN';
   const repayment = kind === 'THIRD_PARTY_CARD';
   const acquisition = kind === 'THIRD_PARTY_ACQUISITION';
@@ -185,6 +199,19 @@ export default async function PurchaseDetail({
             loan={financing}
             thirdPartyAcquisition={acquisition}
           />
+          {funding?.ok && funding.data.id === obligationId && (
+            <PurchaseFundingEditor
+              source={funding.data}
+              names={names}
+              previewAction={previewPurchaseFunding}
+              recordAction={recordPurchaseFunding}
+            />
+          )}
+          {funding?.ok === false && funding.code !== 'FORBIDDEN' && (
+            <ContentPanel title="Origem do pagamento">
+              <CollectionState state="error" />
+            </ContentPanel>
+          )}
           {!financing && (
             <ul>
               {approved.data.components.map((component, index) => (

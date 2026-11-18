@@ -1501,7 +1501,7 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 **Aceite verificável:** E01 resulta em 430; fontes financiadas não geram dois adiantamentos; pagar em partes conserva resultado.
 
-**Cobertura da fundação (§11.1):** matemática de bases elegíveis em TS/SQL; pagamento manual por origem única, contribuições e alocações cumulativas persistidas; espécie confirmada, banco provisório, reversão e saldo inicial bilateral com aceite do outro integrante. E01 persistido gera 430. CT-37/54 e os resíduos desta camada são exercitados com sessões/banco reais locais. CT-09 completo com reembolso conciliado depende da Sprint 10; CT-27 completo depende da US-06-03 e CT-32 completo da US-09-05. Esses cenários integrais permanecem pendentes no relatório de validação, sem aprovação por mock.
+**Cobertura da fundação (§11.1):** matemática de bases elegíveis em TS/SQL; pagamento manual por origem única, contribuições e alocações cumulativas persistidas; espécie confirmada, banco provisório, reversão e saldo inicial bilateral com aceite do outro integrante. E01 persistido gera 430. CT-37/54 e os resíduos desta camada são exercitados com sessões/banco reais locais. CT-09 completo com reembolso conciliado depende da Sprint 10; CT-27 completo pertence à US-06-03. A US-09-05 validou CT-32 de ponta a ponta com dados sintéticos. Esses cenários integrais permanecem pendentes no relatório de validação, sem aprovação por mock.
 
 **Saída da sprint:** todas as histórias US-03-xx concluídas com evidências; dependências e limitações operacionais registradas.
 
@@ -1931,9 +1931,9 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 - [x] Criar terceiros/debt_terms e wizard de empréstimo com principal, recebimento e calendário.
 - [x] Vincular entrada real ao empréstimo; dívida anterior usa saldo remanescente sem entrada fictícia.
 - [x] Separar principal, encargos manuais e responsabilidade; calcular último vencimento.
-- [ ] **GREEN/REFACTOR:** executar CT-07, CT-32, CT-55; aplicar a Definition of Done e registrar evidências.
+- [x] **GREEN/REFACTOR:** executar CT-07, CT-32, CT-55; aplicar a Definition of Done e registrar evidências.
 
-**Validação parcial do CT-32:** recebimento, caixa e renda conferidos. Compra financiada e crédito único serão comprovados na US-09-05.
+**CT-32:** recebimento, consumo e renda conferidos. A compra financiada e a devolução geraram um único crédito de R$ 360 na US-09-05.
 
 **Aceite verificável:** Entrada de 1.200 não altera proporção de renda; dívida antiga não reaparece como dinheiro novo.
 
@@ -1983,15 +1983,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-09-05 — Origem financiada e prevenção de acerto duplo
 
-- [ ] **Entregar a história:** Como casal, queremos que dinheiro emprestado não distorça quem adiantou recursos.
+- [x] **Entregar a história:** Como casal, queremos que dinheiro emprestado não distorça quem adiantou recursos.
 
 **Depende de:** US-09-01, US-09-03, US-03-05. **Skills:** B0 + K03, K07.
 
-- [ ] **RED:** Escrever E06 com financiamento integral/parcial e pagamento do principal por pessoas diferentes.
-- [ ] Criar funding_links e editor explícito da parcela financiada da compra.
-- [ ] Desabilitar base duplicada de acerto na aquisição financiada; manter base no reembolso.
-- [ ] Validar responsabilidades incompatíveis e mostrar pendências de origem antes do fechamento.
-- [ ] **GREEN/REFACTOR:** executar CT-32, CT-47, CT-53; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Escrever E06 com financiamento integral/parcial e pagamento do principal por pessoas diferentes.
+- [x] Criar funding_links e editor explícito da parcela financiada da compra.
+- [x] Desabilitar base duplicada de acerto na aquisição financiada; manter base no reembolso.
+- [x] Validar responsabilidades incompatíveis e mostrar pendências de origem antes do fechamento.
+- [x] **GREEN/REFACTOR:** executar CT-32, CT-47, CT-53; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** A compra e a devolução de principal não geram dois créditos de 360; fonte não é inferida pela conta.
 

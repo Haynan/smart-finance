@@ -32,7 +32,7 @@ export function PaymentSummary({
         {paymentStatusLabels[status]}
         {cardPending
           ? ' · Fatura do cartão'
-          : value.pendingContributions
+          : (value.reconciliation ?? Boolean(value.pendingContributions))
             ? value.accountType === 'CASH'
               ? ' · Conciliação em espécie'
               : ' · Conciliação bancária'
@@ -77,10 +77,32 @@ export function PaymentSummary({
           <div key={id}>
             <dt>Contribuição própria de {names[index]}</dt>
             <dd>
-              <MoneyValue cents={value.contributions[index]} />
+              <MoneyValue
+                cents={
+                  value.funding || status === 'PROVISIONAL'
+                    ? (
+                        BigInt(value.contributions[index]) -
+                        BigInt(pending?.[index] ?? '0') -
+                        BigInt(value.funding?.contributions[index] ?? '0')
+                      ).toString()
+                    : value.contributions[index]
+                }
+              />
             </dd>
           </div>
         ))}
+        {value.funding && (
+          <div>
+            <dt>Pago com empréstimo</dt>
+            <dd>
+              <MoneyValue
+                cents={value.funding.contributions
+                  .reduce((sum, cents) => sum + BigInt(cents), 0n)
+                  .toString()}
+              />
+            </dd>
+          </div>
+        )}
       </dl>
       <dl className="purchase-totals summary-grid">
         {value.credits.map((cents, index) => (

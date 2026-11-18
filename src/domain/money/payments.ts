@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { civilDate } from '../dates/civil';
 import { incomeSchema } from './income';
-import { contributionCredits, fundedResponsibility, creditPairSchema } from './contributions';
+import {
+  creditPairSchema,
+  debtFundingSchema,
+  fundedPaymentCredits,
+  fundedResponsibility,
+} from './contributions';
 
 const cents = incomeSchema.shape.cents;
 const positive = cents.refine((value) => value !== '0');
@@ -14,6 +19,7 @@ export const paymentPayloadSchema = z.object({
   date: civilDate,
   confirmed: z.boolean(),
   contributions: pair,
+  borrowedContributionA: cents.optional(),
 });
 const allocation = z.object({
   obligationId: z.uuid(),
@@ -28,9 +34,19 @@ const breakdownSchema = z.object({
   accountType: z.enum(['BANK', 'CASH']),
   members,
   contributions: pair,
+  funding: debtFundingSchema.optional(),
   allocations: z.array(allocation).min(1).max(100),
 });
-const storedBreakdownSchema = breakdownSchema.extend({ pendingContributions: pair.optional() });
+const storedBreakdownSchema = breakdownSchema.extend({
+  pendingContributions: pair.optional(),
+  allocations: z.array(allocation).max(100),
+  reconciliation: z.boolean().optional(),
+});
+export const provisionalPaymentCreditSchema = z.object({
+  pending_contributions: pair,
+  funding: debtFundingSchema.nullable(),
+  credits: creditPairSchema,
+});
 export const paymentPreviewSchema = breakdownSchema.extend({
   transactionId: z.uuid(),
   transactionVersion: z.number().int().positive(),
@@ -76,9 +92,10 @@ export function buildPaymentBreakdown(input: unknown) {
   const [pendingA, pendingB] = (value.pendingContributions ?? ['0', '0']).map(BigInt);
   if (total + pendingA + pendingB !== BigInt(value.amount))
     throw new RangeError('Alocações e pendências precisam fechar o pagamento.');
-  const credits = contributionCredits(
+  const credits = fundedPaymentCredits(
     [BigInt(value.contributions[0]) - pendingA, BigInt(value.contributions[1]) - pendingB],
     responsibility,
+    value.funding,
   ).map(String) as [string, string];
   return { ...value, credits };
 }

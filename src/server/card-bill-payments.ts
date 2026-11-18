@@ -4,11 +4,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './db/database.types';
 import { transferLegSchema } from '@/domain/transfers';
 import { paymentStatusSchema } from '@/domain/money/payments';
-import { cardPaymentContributions } from '@/domain/money/card-payment-allocation';
 import { cardBillPaymentPreviewSchema } from '@/domain/money/card-bill-payments';
 import { incomeSchema } from '@/domain/money/income';
 import { civilDate } from '@/domain/dates/civil';
 import type { CardBill } from '@/domain/card-bills';
+import { readProvisionalPaymentCredit } from './payment-projection';
 
 const id = z.uuid();
 const version = z.number().int().positive();
@@ -84,7 +84,7 @@ export async function readCardBillPaymentDetail(
 ) {
   const { id, status } = payment;
   const generation = status === 'REVERSED' ? payment.version - 1 : payment.version;
-  const [snapshot, events, projected] = await Promise.all([
+  const [snapshot, events, projected, projection] = await Promise.all([
     readCardBillPaymentGeneration(client, householdId, id, generation),
     allRows((first, last) =>
       client
@@ -107,17 +107,20 @@ export async function readCardBillPaymentDetail(
             .range(first, last),
         )
       : [],
+    status === 'PROVISIONAL'
+      ? readProvisionalPaymentCredit(client, householdId, id, generation)
+      : null,
   ]);
   if (
     !snapshot ||
     !events ||
     !projected ||
+    (status === 'PROVISIONAL' && snapshot.allocations.length > 0 && !projection) ||
     snapshot.transactionId !== payment.transaction_id ||
     snapshot.amountCents !== payment.amount
   )
     return null;
 
-  const financed: [bigint, bigint] = [0n, 0n];
   const projectedByItem = new Map(projected.map((row) => [row.card_bill_item_id, row]));
   const centPair = z.tuple([incomeSchema.shape.cents, incomeSchema.shape.cents]);
   const allocations = [];
@@ -131,8 +134,6 @@ export async function readCardBillPaymentDetail(
     const amount = a + b;
     if (amount > BigInt(item.cents)) return null;
     if (amount === 0n) continue;
-    financed[0] += a;
-    financed[1] += b;
     allocations.push({
       obligationId: item.obligationId,
       itemId: item.itemId,
@@ -141,16 +142,10 @@ export async function readCardBillPaymentDetail(
       financed: pair.data,
     });
   }
-  const projection =
-    status === 'PROVISIONAL'
-      ? cardPaymentContributions(snapshot.contributions.map(BigInt) as [bigint, bigint], financed)
-      : null;
   return {
     snapshot,
     events,
-    pendingContributions: projection
-      ? (projection.pending.map(String) as [string, string])
-      : snapshot.pendingContributions,
+    pendingContributions: projection?.pending_contributions ?? snapshot.pendingContributions,
     breakdown: {
       amount: snapshot.amountCents,
       date: payment.posting_date,
@@ -158,8 +153,9 @@ export async function readCardBillPaymentDetail(
       accountType: snapshot.evidence.accountType,
       members: snapshot.members,
       contributions: snapshot.contributions,
+      funding: projection ? (projection.funding ?? undefined) : snapshot.funding,
       allocations,
-      credits: projection ? (projection.credits.map(String) as [string, string]) : snapshot.credits,
+      credits: projection?.credits ?? snapshot.credits,
     },
   };
 }
@@ -310,6 +306,7 @@ export async function readCardBillPaymentInputs(
         postingDate: snapshot.postingDate,
         amountCents: snapshot.amountCents,
         contributions: snapshot.contributions,
+        borrowedContributions: snapshot.funding?.contributions,
         pendingTargets: snapshot.pendingTargets.map((target) => ({
           itemId: target.itemId,
           cents: target.cents,

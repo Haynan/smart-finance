@@ -255,3 +255,13 @@ it('US-09-04: distingue as decisões do acordo e só volta ao histórico autoriz
   );
   expect(auditReturn(path + '/../../nova?periodo=2055-05')).toBe('/app/configuracoes');
 });
+
+it('US-09-05: histórico distingue vínculo, retirada e confirmação da origem própria', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  for (const [action, label] of [
+    ['funding.link', 'Origem financiada vinculada'],
+    ['funding.clear', 'Vínculo de financiamento retirado'],
+    ['funding.own_funds', 'Recursos próprios confirmados'],
+  ])
+    expect(auditLabel(auditQuery({ tipo: action }).action)).toBe(label);
+});

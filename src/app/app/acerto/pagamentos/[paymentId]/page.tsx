@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
 import { readCardBillPaymentDetail } from '@/server/card-bill-payments';
+import { readProvisionalPaymentCredit } from '@/server/payment-projection';
 import {
   buildPaymentBreakdown,
   paymentStatusSchema,
@@ -50,55 +51,76 @@ export default async function PaymentDetail({
   const status = paymentStatusSchema.safeParse(payment.status);
   const generation = payment.status === 'REVERSED' ? payment.version - 1 : payment.version;
   const cardPayment = payment.card_bill_id !== null;
-  const [catalog, source, contributions, allocations, identityDetail, card, latestReversal] =
-    await Promise.all([
-      readManualCatalog(client, membership.household_id),
-      cardPayment
-        ? null
-        : client
-            .from('review_transactions_history_read')
-            .select('account_id')
-            .eq('household_id', membership.household_id)
-            .eq('id', payment.transaction_id)
-            .maybeSingle(),
-      cardPayment
-        ? null
-        : client
-            .from('payment_contributions_read')
-            .select('member_id,cents,pending_cents')
-            .eq('household_id', membership.household_id)
-            .eq('payment_id', paymentId)
-            .eq('payment_version', generation),
-      cardPayment
-        ? null
-        : client
-            .from('payment_allocations_read')
-            .select('obligation_id,cents,financed_a,financed_b,basis')
-            .eq('household_id', membership.household_id)
-            .eq('payment_id', paymentId)
-            .eq('payment_version', generation)
-            .order('obligation_id'),
-      readTransactionIdentity(client, membership.household_id, payment.transaction_id),
-      cardPayment && status.success && payment.amount !== null
-        ? readCardBillPaymentDetail(client, membership.household_id, {
-            ...payment,
-            amount: payment.amount,
-            status: status.data,
-          })
-        : null,
-      payment.bank_reversal_version !== null
-        ? client
-            .from('audit_events')
-            .select('id')
-            .eq('household_id', membership.household_id)
-            .eq('entity_id', paymentId)
-            .in('action', ['reconciliation.reverse', 'reconciliation.cash_reverse'])
-            .order('created_at', { ascending: false })
-            .order('id', { ascending: false })
-            .limit(1)
-            .maybeSingle()
-        : null,
-    ]);
+  const [
+    catalog,
+    source,
+    contributions,
+    allocations,
+    identityDetail,
+    card,
+    funding,
+    latestReversal,
+    projection,
+  ] = await Promise.all([
+    readManualCatalog(client, membership.household_id),
+    cardPayment
+      ? null
+      : client
+          .from('review_transactions_history_read')
+          .select('account_id')
+          .eq('household_id', membership.household_id)
+          .eq('id', payment.transaction_id)
+          .maybeSingle(),
+    cardPayment
+      ? null
+      : client
+          .from('payment_contributions_read')
+          .select('member_id,cents,pending_cents')
+          .eq('household_id', membership.household_id)
+          .eq('payment_id', paymentId)
+          .eq('payment_version', generation),
+    cardPayment
+      ? null
+      : client
+          .from('payment_allocations_read')
+          .select('obligation_id,cents,financed_a,financed_b,basis,projected_cents')
+          .eq('household_id', membership.household_id)
+          .eq('payment_id', paymentId)
+          .eq('payment_version', generation)
+          .order('obligation_id'),
+    readTransactionIdentity(client, membership.household_id, payment.transaction_id),
+    cardPayment && status.success && payment.amount !== null
+      ? readCardBillPaymentDetail(client, membership.household_id, {
+          ...payment,
+          amount: payment.amount,
+          status: status.data,
+        })
+      : null,
+    cardPayment
+      ? null
+      : client
+          .from('payment_funding_read')
+          .select('basis')
+          .eq('household_id', membership.household_id)
+          .eq('payment_id', paymentId)
+          .eq('payment_version', generation)
+          .maybeSingle(),
+    payment.bank_reversal_version !== null
+      ? client
+          .from('audit_events')
+          .select('id')
+          .eq('household_id', membership.household_id)
+          .eq('entity_id', paymentId)
+          .in('action', ['reconciliation.reverse', 'reconciliation.cash_reverse'])
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : null,
+    !cardPayment && payment.status === 'PROVISIONAL'
+      ? readProvisionalPaymentCredit(client, membership.household_id, paymentId, generation)
+      : null,
+  ]);
   const reconciliation =
     allocations?.data?.some(({ basis }) => basis === 'BANK_RECONCILIATION') ?? false;
   const accountType = catalog?.accounts.find((a) => a.id === source?.data?.account_id)?.type;
@@ -135,9 +157,11 @@ export default async function PaymentDetail({
         !source ||
         !contributions ||
         !allocations ||
+        (payment.status === 'PROVISIONAL' && !projection) ||
         source.error ||
         contributions.error ||
         allocations.error ||
+        funding?.error ||
         labels?.error
       )
         throw new Error('PAYMENT_UNAVAILABLE');
@@ -146,21 +170,32 @@ export default async function PaymentDetail({
         date: payment.posting_date,
         paidOn: payment.bank_paid_on ?? payment.paid_on,
         accountType,
+        funding: projection ? (projection.funding ?? undefined) : funding?.data?.basis,
+        reconciliation,
         members: [payment.member_a, payment.member_b],
         contributions: [payment.member_a, payment.member_b].map(
           (id) => contributions.data?.find((c) => c.member_id === id)?.cents,
         ),
-        pendingContributions: reconciliation
-          ? [payment.member_a, payment.member_b].map(
-              (id) => contributions.data?.find((c) => c.member_id === id)?.pending_cents,
-            )
-          : undefined,
-        allocations: allocations.data?.map((a) => ({
-          obligationId: a.obligation_id,
-          description: labels?.data?.find((o) => o.id === a.obligation_id)?.description,
-          cents: a.cents,
-          financed: [a.financed_a, a.financed_b],
-        })),
+        pendingContributions:
+          projection?.pending_contributions ??
+          (reconciliation
+            ? [payment.member_a, payment.member_b].map(
+                (id) => contributions.data?.find((c) => c.member_id === id)?.pending_cents,
+              )
+            : undefined),
+        allocations: allocations.data?.flatMap((a) => {
+          const cents = projection ? a.projected_cents : a.cents;
+          return cents === '0'
+            ? []
+            : [
+                {
+                  obligationId: a.obligation_id,
+                  description: labels?.data?.find((o) => o.id === a.obligation_id)?.description,
+                  cents,
+                  financed: [a.financed_a, a.financed_b],
+                },
+              ];
+        }),
       });
     } catch {
       breakdown = null;

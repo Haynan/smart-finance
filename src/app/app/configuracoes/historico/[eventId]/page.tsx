@@ -43,6 +43,8 @@ import { cardPurchasePlanTermsSchema } from '@/domain/card-purchase-plans';
 import { cashLoanPreviewSchema } from '@/domain/cash-loans';
 import { thirdPartyCardPreviewSchema } from '@/domain/third-party-card';
 import { debtAgreementPreviewSchema } from '@/domain/debt-agreement';
+import { purchaseFundingPreviewSchema } from '@/domain/purchase-funding';
+import { PurchaseFundingImpact } from '@/app/app/compromissos/[obligationId]/purchase-funding-summary';
 import { recurrenceCents, recurrenceRevisionPreview, recurrenceSchema } from '@/domain/recurrences';
 import { RevisionPreview } from '@/app/app/compromissos/recorrencias/[id]/revision-preview';
 
@@ -122,6 +124,9 @@ export default async function AuditDetail({
       : null;
   const debtChange = ['debt.renegotiate', 'debt.forgive', 'debt.cancel'].includes(data.action)
     ? debtAgreementPreviewSchema.safeParse(changes.after)
+    : null;
+  const fundingChange = data.action.startsWith('funding.')
+    ? purchaseFundingPreviewSchema.safeParse(changes.after)
     : null;
   const recurrence = recurrenceSchema.strip().safeParse(changes.after);
   const revision = recurrenceRevisionPreview.safeParse(changes.after);
@@ -233,6 +238,7 @@ export default async function AuditDetail({
     data.action === 'recurrence.revise' ||
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
+    fundingChange?.success ||
     data.action.startsWith('payment.') ||
     allocationReversed ||
     data.action.startsWith('opening.') ||
@@ -509,6 +515,27 @@ export default async function AuditDetail({
           </div>
         ) : (
           <p role="alert">Não foi possível ler os dados do empréstimo.</p>
+        )
+      ) : fundingChange ? (
+        fundingChange.success ? (
+          <div className="stack">
+            <h2>{fundingChange.data.after.description}</h2>
+            <PurchaseFundingImpact
+              preview={fundingChange.data}
+              names={[
+                memberName(fundingChange.data.after.members[0]),
+                memberName(fundingChange.data.after.members[1]),
+              ]}
+            />
+            <Link
+              className="action-link"
+              href={`/app/compromissos/${fundingChange.data.after.id}?${shellQuery(search)}`}
+            >
+              Ver compra
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a alteração da origem financiada.</p>
         )
       ) : debtChange ? (
         debtChange.success ? (

@@ -84,6 +84,18 @@ const explicit = (targets: { itemId: string | null; cents: string }[]) => ({
 });
 
 describe('contrato de pagamentos da fatura', () => {
+  it('a prévia exclui somente a parcela emprestada que fecha entre aportes e responsabilidades', () => {
+    const funding = { contributions: ['2500', '0'], responsibility: ['0', '2500'] };
+    const financed = { ...preview, funding, credits: ['2500', '-2500'] };
+    expect(cardBillPaymentPreviewSchema.parse(financed)).toEqual(financed);
+    expect(
+      cardBillPaymentPreviewSchema.safeParse({
+        ...financed,
+        funding: { ...funding, responsibility: ['0', '2501'] },
+      }).success,
+    ).toBe(false);
+  });
+
   it('conserva o desembolso, o financiamento conhecido e a parte pendente da mesma saída', () => {
     expect(cardBillPaymentPreviewSchema.parse(preview)).toEqual(preview);
     expect(
@@ -250,7 +262,13 @@ it('mantém a geração aprovada e apresenta como pendente a parte provisória d
       select: () => query,
       eq: () => query,
       order: () => query,
-      maybeSingle: async () => ({ data: { snapshot: original }, error: null }),
+      maybeSingle: async () => ({
+        data:
+          table === 'payment_provisional_credits_read'
+            ? { pending_contributions: ['10000', '0'], credits: ['0', '0'], funding: null }
+            : { snapshot: original },
+        error: null,
+      }),
       range: async () => ({
         data:
           table === 'payment_allocations_read'

@@ -2,7 +2,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 import { formatCivil } from '../../src/domain/dates/civil';
-import { sourceDate } from '../../src/domain/dates/calendar';
 import { parseResult } from '../../src/server/commands/result';
 import { clearFixtureMfa, privateSession } from './local-auth';
 
@@ -15,10 +14,7 @@ test('US-07-03 @a11y: lista e calendário usam o mesmo vencimento e preservam a 
     const suffix = crypto.randomUUID().slice(0, 8);
     const description = 'Serviço sintético ' + suffix;
     const created = z.object({ id: z.uuid() });
-    const today = sourceDate(new Date().toISOString(), 'instant').civil;
-    const yesterday = new Date(today + 'T00:00:00Z');
-    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-    const due = yesterday.toISOString().slice(0, 10);
+    const due = '2017-09-12';
     const period = due.slice(0, 7);
     const member = await client.from('my_membership').select('member_id').single();
     const category = parseResult(

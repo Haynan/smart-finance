@@ -1,10 +1,11 @@
 'use client';
 import { useContext, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { paymentFields } from '@/domain/payment-fields';
+import { moneyInput } from '@/domain/purchase-fields';
 import { paymentPayloadSchema, type PaymentPreview } from '@/domain/money/payments';
 import { formatCivil } from '@/domain/dates/civil';
 import { formatBRL } from '@/domain/money/format';
@@ -38,6 +39,9 @@ export function PaymentEditor({
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
+  const [borrowedDraft, setBorrowedDraft] = useState('');
+  const [borrowedError, setBorrowedError] = useState('');
+  const borrowedField = useRef<HTMLInputElement>(null);
   const [review, setReview] = useState<{
     payload: z.infer<typeof paymentPayloadSchema>;
     preview: PaymentPreview;
@@ -56,6 +60,11 @@ export function PaymentEditor({
     },
   });
   const errors = form.formState.errors;
+  const contributions = useWatch({ control: form.control, name: 'contributions' });
+  const showBorrowed = contributions.every((value) => {
+    const parsed = moneyInput.safeParse(value);
+    return parsed.success && parsed.data !== '0';
+  });
   return (
     <section className="section-group stack">
       <h3>
@@ -68,10 +77,7 @@ export function PaymentEditor({
           ? 'Banco informado permanece provisório até evidência bancária.'
           : 'Confirme apenas o desembolso efetivo em espécie, com justificativa.'}
       </p>
-      <p>
-        Confira a contribuição própria de cada integrante. Titularidade e pagador relatado não
-        substituem essa confirmação.
-      </p>
+      <p>Confira quanto cada integrante desembolsou no movimento.</p>
       {hidden && (
         <p role="status">
           Mostre os valores para revisar o pagamento. Os campos foram preservados.
@@ -106,6 +112,26 @@ export function PaymentEditor({
               error={errors.contributions?.[index]?.message}
             />
           ))}
+          {!hidden && showBorrowed && (
+            <div className="grid gap-1">
+              <MoneyField
+                ref={borrowedField}
+                id="payment-borrowed-a"
+                label={`Parte financiada usada por ${names[0]}`}
+                value={borrowedDraft}
+                error={borrowedError || undefined}
+                aria-details="payment-borrowed-help"
+                onChange={(event) => {
+                  setBorrowedDraft(event.currentTarget.value);
+                  setBorrowedError('');
+                }}
+              />
+              <p id="payment-borrowed-help" className="field-help">
+                A parte financiada restante fica com {names[1]}. Se não houve empréstimo, deixe em
+                branco.
+              </p>
+            </div>
+          )}
           <div className="field">
             <label htmlFor="payment-reason">Motivo do pagamento</label>
             <input
@@ -132,13 +158,29 @@ export function PaymentEditor({
               sending.current = true;
               setPending(true);
               setError('');
+              setBorrowedError('');
               try {
                 const values = paymentFields.parse(form.getValues());
+                const borrowed =
+                  showBorrowed && borrowedDraft.trim() ? moneyInput.safeParse(borrowedDraft) : null;
+                if (
+                  borrowed &&
+                  (!borrowed.success || BigInt(borrowed.data) > BigInt(values.contributions[0]))
+                ) {
+                  setBorrowedError(
+                    borrowed.success
+                      ? `A parte financiada supera a contribuição de ${names[0]}.`
+                      : borrowed.error.issues[0].message,
+                  );
+                  borrowedField.current?.focus();
+                  return false;
+                }
                 const payload = paymentPayloadSchema.parse({
                   transactionId,
                   date: values.date,
                   contributions: values.contributions,
                   confirmed: accountType === 'CASH',
+                  ...(borrowed?.success && { borrowedContributionA: borrowed.data }),
                 });
                 const result = await previewPayment(payload);
                 if (!result.ok) {

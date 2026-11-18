@@ -636,6 +636,28 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"payment_funding_read": {
+                  Row: {
+                    "basis": NonNullable<Json>,"household_id": string,"payment_id": string,"payment_version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "basis"?: Json | null,"household_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                         }
+                        Update: {
+                           "basis"?: Json | null,"household_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"payment_provisional_credits_read": {
+                  Row: {
+                    "credits": Json | null,"funding": Json | null,"household_id": string | null,"payment_id": string | null,"payment_version": number | null,"pending_contributions": Json | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"payments_read": {
                   Row: {
                     "amount": string | null,"bank_paid_on": string | null,"bank_reversal_version": number | null,"card_bill_id": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"household_id": string,"id": string,"member_a": string,"member_b": string,"paid_on": string,"posting_date": string,"reported_by": string,"source": string,"status": string,"transaction_id": string,"transfer_link_id": string | null,"version": number
@@ -954,6 +976,9 @@ isOneToOne: false
 "list_financial_evidence":
 { Args: { "p_page"?: number,"p_target_id": string,"p_target_kind": string }; Returns: Json
                            },
+"list_purchase_funding_pending":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
+                           },
 "list_reconciliation_targets":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
@@ -1023,6 +1048,9 @@ isOneToOne: false
 "preview_payment_reversal":
 { Args: { "p_date": string,"p_id": string,"p_version": number }; Returns: Json
                            },
+"preview_purchase_funding":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_recurrence_revision":
 { Args: { "p_payload": Json }; Returns: Json
                            },
@@ -1071,6 +1099,9 @@ isOneToOne: false
 "read_payment_candidates":
 { Args: { "p_account_id"?: string,"p_from"?: string,"p_mode"?: string,"p_obligation_id": string,"p_page"?: number,"p_term"?: string,"p_to"?: string }; Returns: Json
                            },
+"read_purchase_funding":
+{ Args: { "p_obligation_id": string }; Returns: Json
+                           },
 "receive_pluggy_event":
 { Args: { "p_account_external_id"?: string,"p_created_at_from"?: string,"p_event": string,"p_event_id"?: string,"p_fingerprint"?: string,"p_item_id": string,"p_mode": string,"p_resource_ids"?: (string)[],"p_slot": string }; Returns: Json
                            },
@@ -1099,6 +1130,9 @@ isOneToOne: false
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "record_payment":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"record_purchase_funding":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "refresh_bank_connection":
