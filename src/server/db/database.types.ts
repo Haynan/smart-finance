@@ -230,6 +230,28 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"card_purchase_occurrences_read": {
+                  Row: {
+                    "commitment_id": string,"due_date": string,"effective_obligation_id": string,"household_id": string,"id": string,"original_obligation_id": string,"period": string,"sequence": number,"snapshot": NonNullable<Json>,"total_cents": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"card_purchase_plans_read": {
+                  Row: {
+                    "account_id": string | null,"approval": Json | null,"contract_date": string | null,"created_at": string,"description": string,"first_due_date": string | null,"first_period": string | null,"household_id": string,"id": string,"installment_count": number | null,"last_due_date": string | null,"last_period": string | null,"total_cents": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "account_id"?: string | null,"approval"?: Json | null,"contract_date"?: string | null,"created_at"?: string | null,"description"?: string | null,"first_due_date"?: string | null,"first_period"?: string | null,"household_id"?: string | null,"id"?: string | null,"installment_count"?: number | null,"last_due_date"?: never,"last_period"?: never,"total_cents"?: never,"version"?: number | null
+                         }
+                        Update: {
+                           "account_id"?: string | null,"approval"?: Json | null,"contract_date"?: string | null,"created_at"?: string | null,"description"?: string | null,"first_due_date"?: string | null,"first_period"?: string | null,"household_id"?: string | null,"id"?: string | null,"installment_count"?: number | null,"last_due_date"?: never,"last_period"?: never,"total_cents"?: never,"version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
                 },"categories_read": {
                   Row: {
                     "archived": boolean,"created_at": string,"household_id": string,"id": string,"kind": string,"name": string,"updated_at": string,"version": number
@@ -668,6 +690,9 @@ isOneToOne: false
 "commit_sync_batch":
 { Args: { "p_done": boolean,"p_job_id": string,"p_key": string,"p_lease_token": string,"p_next_cursor": Json,"p_payload": Json,"p_task_id": string,"p_version": number }; Returns: Json
                            },
+"create_card_purchase_plan":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "create_category":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -705,6 +730,9 @@ isOneToOne: false
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
 "preview_card_bill":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_card_purchase_plan":
 { Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_classification_rule_application":

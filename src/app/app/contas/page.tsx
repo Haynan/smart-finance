@@ -26,6 +26,9 @@ export default async function Accounts({
             <Button asChild variant="outline">
               <Link href={`/app/contas/faturas?${shell}`}>Faturas dos cartões</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href={`/app/contas/parcelamentos?${shell}`}>Compras parceladas</Link>
+            </Button>
             <Button
               asChild
               size="icon"
