@@ -181,3 +181,38 @@ it('US-07-04: histórico distingue limite mensal de receita prevista', async () 
     'Receita prevista registrada',
   );
 });
+
+it('US-08-01: filtra a aprovação de evidência sem rotular como pagamento', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'reconciliation.evidence_approve' });
+  expect(auditLabel(query.action)).toBe('Evidência de conciliação aprovada');
+});
+
+it('US-08-02: registra a confirmação da conciliação separada da evidência', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'reconciliation.record' }).action)).toBe(
+    'Conciliação bancária registrada',
+  );
+});
+
+it('US-08-03: histórico localiza revisão da diferença separadamente da baixa', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'reconciliation.explain', ocultar: '1' });
+  expect(auditLabel(query.action)).toBe('Explicação de conciliação registrada');
+  expect(query.shell).toBe('ocultar=1');
+});
+
+it('US-08-04: histórico diferencia o anexo confirmado da solicitação de remoção', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'evidence.confirm' }).action)).toBe('Comprovante anexado');
+  expect(auditLabel(auditQuery({ tipo: 'evidence.delete' }).action)).toBe(
+    'Remoção de comprovante solicitada',
+  );
+});
+
+it('US-08-05: histórico filtra a reversão de conciliação e mantém valores ocultos', async () => {
+  const { auditHref, auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'reconciliation.reverse', ocultar: '1' });
+  expect(auditLabel(query.action)).toBe('Conciliação bancária revertida');
+  expect(auditHref(query, 1)).toContain('ocultar=1&tipo=reconciliation.reverse');
+});

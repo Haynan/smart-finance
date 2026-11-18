@@ -30,6 +30,7 @@ const breakdownSchema = z.object({
   contributions: pair,
   allocations: z.array(allocation).min(1).max(100),
 });
+const storedBreakdownSchema = breakdownSchema.extend({ pendingContributions: pair.optional() });
 export const paymentPreviewSchema = breakdownSchema.extend({
   transactionId: z.uuid(),
   transactionVersion: z.number().int().positive(),
@@ -58,7 +59,7 @@ export const reversalPreviewSchema = z
 export type ReversalPreview = z.infer<typeof reversalPreviewSchema>;
 export type PaymentPreview = z.infer<typeof paymentPreviewSchema>;
 export function buildPaymentBreakdown(input: unknown) {
-  const value = breakdownSchema.parse(input);
+  const value = storedBreakdownSchema.parse(input);
   if (new Set(value.allocations.map((a) => a.obligationId)).size !== value.allocations.length)
     throw new RangeError('Uma obrigação aparece mais de uma vez.');
   const responsibility: [bigint, bigint] = [0n, 0n];
@@ -72,9 +73,11 @@ export function buildPaymentBreakdown(input: unknown) {
     responsibility[1] += b;
     total += BigInt(item.cents);
   }
-  if (total !== BigInt(value.amount)) throw new RangeError('Alocações não fecham o pagamento.');
+  const [pendingA, pendingB] = (value.pendingContributions ?? ['0', '0']).map(BigInt);
+  if (total + pendingA + pendingB !== BigInt(value.amount))
+    throw new RangeError('Alocações e pendências precisam fechar o pagamento.');
   const credits = contributionCredits(
-    [BigInt(value.contributions[0]), BigInt(value.contributions[1])],
+    [BigInt(value.contributions[0]) - pendingA, BigInt(value.contributions[1]) - pendingB],
     responsibility,
   ).map(String) as [string, string];
   return { ...value, credits };

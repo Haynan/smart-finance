@@ -21,7 +21,7 @@ select is((select count(*)::int from storage.objects where bucket_id='financial-
 select throws_ok($$insert into public.household_members(household_id,user_id,member_order,role) values('22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'member')$$,'42501',null,'Usuário não escolhe família');
 select set_config('request.jwt.claims','{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","aal":"aal2","role":"authenticated"}',true);
 select is((select count(*)::int from public.household_members),2,'B também vê o casal');
-select is((select count(*)::int from storage.objects where bucket_id='financial-evidence'),1,'B lê somente arquivo da própria família');
+select is((select count(*)::int from storage.objects where bucket_id='financial-evidence'),0,'AAL2 também exige autorização de download por comprovante');
 select throws_ok($$insert into storage.objects(bucket_id,name) values('financial-evidence','11111111-1111-4111-8111-111111111111/bypass.pdf')$$,'42501',null,'Upload não contorna futura validação de anexos');
 select is(private.storage_household('invalid/file.pdf'),null::uuid,'Caminho inválido falha fechado');
 select ok(not private.is_member(private.storage_household('22222222-2222-4222-8222-222222222222/file.pdf')),'Caminho estrangeiro negado');

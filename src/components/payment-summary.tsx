@@ -1,5 +1,6 @@
 import type { PaymentBreakdown, PaymentStatus } from '@/domain/money/payments';
 import { MoneyValue } from './financial-fields';
+import { PrivateLink } from './private-link';
 import { formatCivil } from '@/domain/dates/civil';
 
 export const paymentStatusLabels = {
@@ -13,13 +14,16 @@ export function PaymentSummary({
   status,
   preview = false,
   cardPending,
+  bankDifference,
 }: {
   value: PaymentBreakdown;
   names: [string, string];
   status: PaymentStatus;
   preview?: boolean;
   cardPending?: [string, string];
+  bankDifference?: { paymentId: string; query: string };
 }) {
+  const pending = cardPending ?? value.pendingContributions;
   return (
     <div className="purchase-summary surface stack" data-testid="payment-summary">
       <h3>{preview ? 'Efeito proposto do pagamento' : 'Pagamento registrado'}</h3>
@@ -28,9 +32,11 @@ export function PaymentSummary({
         {paymentStatusLabels[status]}
         {cardPending
           ? ' · Fatura do cartão'
-          : value.accountType === 'CASH'
-            ? ' · Espécie, origem manual'
-            : ' · Banco informado'}
+          : value.pendingContributions
+            ? ' · Conciliação bancária'
+            : value.accountType === 'CASH'
+              ? ' · Espécie, origem manual'
+              : ' · Banco informado'}
       </p>
       <dl className="purchase-totals summary-grid">
         <div>
@@ -50,11 +56,13 @@ export function PaymentSummary({
           <dd>{formatCivil(value.date)}</dd>
         </div>
       </dl>
-      {cardPending?.some((cents) => cents !== '0') && (
+      {pending?.some((cents) => cents !== '0') && (
         <dl className="purchase-totals summary-grid">
-          {cardPending.map((cents, index) => (
+          {pending.map((cents, index) => (
             <div key={index}>
-              <dt>Pendente de acerto · {names[index]}</dt>
+              <dt>
+                {cardPending ? 'Pendente de acerto' : 'Excedente sem alocação'} · {names[index]}
+              </dt>
               <dd>
                 <MoneyValue cents={cents} />
               </dd>
@@ -116,6 +124,15 @@ export function PaymentSummary({
                 </div>
               ))}
             </dl>
+            {bankDifference && (
+              <PrivateLink
+                className="action-link"
+                aria-label={`Explicar diferença em ${item.description}`}
+                href={`/app/conciliacao/${item.obligationId}/diferenca/${bankDifference.paymentId}?${bankDifference.query}`}
+              >
+                Explicar diferença
+              </PrivateLink>
+            )}
           </li>
         ))}
       </ul>

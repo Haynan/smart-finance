@@ -52,9 +52,12 @@ export default async function Calendar({
   const end = `${month}-${calendarMonth(month).days}`;
   const rows = client
     .from('calendar_occurrences_read')
-    .select('id,description,due_date,expected_cents,estimated_cents,calendar_payment_status', {
-      count: 'exact',
-    })
+    .select(
+      'id,description,due_date,expected_cents,estimated_cents,adjusted_due_cents,calendar_payment_status,reported_version,reported_payment_id',
+      {
+        count: 'exact',
+      },
+    )
     .eq('household_id', household);
   if (date) rows.eq('due_date', date);
   else rows.gte('due_date', period.data).lte('due_date', end);

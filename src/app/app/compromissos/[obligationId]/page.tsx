@@ -1,5 +1,9 @@
 import { Icon } from '@/components/ui/icon';
 import { PageHeader } from '@/components/page-layout';
+import {
+  financialEvidencePage,
+  FinancialEvidenceSection,
+} from '@/components/financial-evidence/financial-evidence-section';
 import { PrivateLink as Link } from '@/components/private-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -109,6 +113,16 @@ export default async function PurchaseDetail({
           </ul>
         </>
       )}
+      {record.data && (
+        <FinancialEvidenceSection
+          client={client}
+          target={{ kind: 'OBLIGATION', id: obligationId }}
+          pathname={'/app/compromissos/' + obligationId}
+          query={`${shell}&pagina=${page}`}
+          page={financialEvidencePage(search.comprovantesPagina)}
+          allowUpload={record.data.cancelled === false && !retired}
+        />
+      )}
       {approved.success && approved.data.contract && record.data?.commitment_id && (
         <Link
           className="action-link"
@@ -135,6 +149,17 @@ export default async function PurchaseDetail({
           <Icon name="plus" />
         </Link>
       )}
+      {approved.success &&
+        !approved.data.contract &&
+        record.data?.cancelled === false &&
+        !retired && (
+          <Link
+            className="action-link !inline-flex min-h-11 items-center"
+            href={`/app/conciliacao/${obligationId}?${shell}`}
+          >
+            Conferir pagamentos
+          </Link>
+        )}
     </section>
   );
 }

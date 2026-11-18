@@ -127,3 +127,22 @@ it('US-03-05: campos BRL/data aceitam zero e recusam diferença de centavo', asy
     '2044-03-15',
   );
 });
+
+it('US-08-02: histórico conserva entrada bancária completa e credita só a parte aplicada', async () => {
+  const { buildPaymentBreakdown } = await import('@/domain/money/payments');
+  const grouped = {
+    ...plan,
+    accountType: 'BANK',
+    amount: '90000',
+    contributions: ['80000', '10000'],
+    pendingContributions: ['10000', '0'],
+  };
+  expect(buildPaymentBreakdown(grouped)).toMatchObject({
+    amount: '90000',
+    pendingContributions: ['10000', '0'],
+    credits: ['14000', '-14000'],
+  });
+  expect(() =>
+    buildPaymentBreakdown({ ...grouped, pendingContributions: ['0', '10001'] }),
+  ).toThrow();
+});

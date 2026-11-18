@@ -78,7 +78,7 @@ update calendar_case set recurrence_id=(public.create_recurrence(payload,gen_ran
 update calendar_case c set occurrence_id=(select o.id from public.calendar_occurrences_read o
   where o.recurrence_id=c.recurrence_id and o.sequence=1);
 select is((select count(*) from calendar_case where occurrence_id is null),0::bigint,'Os casos partem do cadastro público');
-select is((select to_jsonb(c)-array['reported_paid_on','reported_cents','reported_version','calendar_payment_status']
+select is((select to_jsonb(c)-array['reported_paid_on','reported_cents','reported_version','calendar_payment_status','reported_payment_id','reported_payment_version']
     from public.calendar_occurrences_read c where c.id=o.id),to_jsonb(o),
   'A agenda preserva exatamente os valores, vencimentos e estados da base de recorrências')
   from public.recurrence_occurrences_read o join calendar_case c on c.occurrence_id=o.id and c.label='due';
@@ -190,9 +190,10 @@ begin
 end;
 $$;
 select is((select count(*) from calendar_payment where result->>'ok'='true'),3::bigint,'Confirmações e provisório usam os comandos reais da base');
-select is((select jsonb_build_array(o.reported_paid_on,o.reported_cents,o.paid_cents,o.payment_status)
+select is((select jsonb_build_array(o.reported_paid_on,o.reported_cents,o.paid_cents,o.payment_status,o.reported_payment_id)
     from public.calendar_occurrences_read o where o.id=c.occurrence_id),
-  '[null,null,"10000","SETTLED"]'::jsonb,'Liquidação resolve aviso pendente e conta uma única baixa') from calendar_case c where c.label='report';
+  jsonb_build_array(g.today,'10000'::text,'10000'::text,'SETTLED'::text,null),
+  'Liquidação sem vínculo conta uma única baixa e preserva o informe') from calendar_case c cross join calendar_case_context g where c.label='report';
 select is((select to_jsonb(o)->>'calendar_payment_status' from public.calendar_occurrences_read o where o.id=c.occurrence_id),
   'SETTLED','Estado canônico reconhece quitação confirmada') from calendar_case c where c.label='report';
 select is((select jsonb_build_array(to_jsonb(o)->>'calendar_payment_status',o.reported_cents,o.paid_cents)

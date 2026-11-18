@@ -30,7 +30,7 @@ export default async function CalendarOccurrence({
     client
       .from('calendar_occurrences_read')
       .select(
-        'id,description,recurrence_id,obligation_id,period,due_date,expected_cents,estimated_cents,calendar_payment_status,paid_cents,reported_paid_on,reported_cents,version',
+        'id,description,recurrence_id,obligation_id,period,due_date,expected_cents,estimated_cents,adjusted_due_cents,remaining_cents,calendar_payment_status,paid_cents,reported_paid_on,reported_cents,reported_version,reported_payment_id,version',
       )
       .eq('household_id', household)
       .eq('id', occurrenceId)
@@ -52,7 +52,7 @@ export default async function CalendarOccurrence({
   if (page > 1) query.set('pagina', String(page));
   if (noticesPage > 1) query.set('avisosPagina', String(noticesPage));
   const paid = row?.paid_cents && row.paid_cents !== '0' ? row.paid_cents : null;
-  const difference = paid && row?.expected_cents ? BigInt(row.expected_cents) - BigInt(paid) : null;
+  const remaining = paid && row?.remaining_cents !== '0' ? row?.remaining_cents : null;
   return (
     <section className="stack">
       <PageHeader
@@ -101,11 +101,11 @@ export default async function CalendarOccurrence({
                   </dd>
                 </div>
               )}
-              {difference !== null && difference > 0n && (
+              {remaining && (
                 <div>
                   <dt>Saldo a conciliar</dt>
                   <dd>
-                    <MoneyValue cents={difference.toString()} />
+                    <MoneyValue cents={remaining} />
                   </dd>
                 </div>
               )}
@@ -134,6 +134,20 @@ export default async function CalendarOccurrence({
                 <Button asChild variant="outline">
                   <PrivateLink href={`/app/compromissos/${row.obligation_id}?${scope}`}>
                     Ver compromisso
+                  </PrivateLink>
+                </Button>
+              )}
+              {row.reported_payment_id && (
+                <Button asChild variant="outline">
+                  <PrivateLink href={`/app/acerto/pagamentos/${row.reported_payment_id}?${scope}`}>
+                    Ver pagamento conciliado
+                  </PrivateLink>
+                </Button>
+              )}
+              {row.obligation_id && row.calendar_payment_status !== 'SETTLED' && (
+                <Button asChild variant="outline">
+                  <PrivateLink href={`/app/conciliacao/${row.obligation_id}?${scope}`}>
+                    Conferir pagamentos
                   </PrivateLink>
                 </Button>
               )}

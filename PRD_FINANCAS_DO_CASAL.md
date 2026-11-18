@@ -1843,71 +1843,71 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-08-01 — Sugestão explicável de correspondência
 
-- [ ] **Entregar a história:** Como integrante, quero localizar o pagamento provável de uma obrigação.
+- [x] **Entregar a história:** Como integrante, quero localizar o pagamento provável de uma obrigação.
 
 **Depende de:** US-05-01, US-07-02. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar pagamento com diferença, candidatos empatados e data fora da janela inicial.
-- [ ] Implementar score determinístico descrito na seção 12.1, até cinco sugestões e busca ampliada manual.
-- [ ] Exibir fatores da correspondência; não usar valor como identidade única.
-- [ ] Manter confirmação humana obrigatória; desabilitar candidato bancário ainda não liquidado.
-- [ ] **GREEN/REFACTOR:** executar CT-13, CT-15, CT-23; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar pagamento com diferença, candidatos empatados e data fora da janela inicial.
+- [x] Implementar score determinístico descrito na seção 12.1, até cinco sugestões e busca ampliada manual.
+- [x] Exibir fatores da correspondência; não usar valor como identidade única.
+- [x] Manter confirmação humana obrigatória; desabilitar candidato bancário ainda não liquidado.
+- [x] **GREEN/REFACTOR:** executar CT-13, CT-15, CT-23; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Pagamento com juros pode ser sugerido; ambiguidade permanece visível e não é baixada automaticamente.
 
 #### US-08-02 — Conciliação integral, parcial e agrupada
 
-- [ ] **Entregar a história:** Como integrante, quero associar pagamentos às contas sem perder saldos.
+- [x] **Entregar a história:** Como integrante, quero associar pagamentos às contas sem perder saldos.
 
 **Depende de:** US-08-01, US-03-05. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar 250+150 para 400, 800 para duas parcelas e concorrência.
-- [ ] Implementar prévia de alocações e confirmação atômica com idempotência.
-- [ ] Atualizar saldo/restante/estado e gerar postings somente sobre pagamento confirmado.
-- [ ] Impedir centavo alocado duas vezes; pagamento maior sem destino fica com excedente não alocado.
-- [ ] **GREEN/REFACTOR:** executar CT-21, CT-22, CT-37, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar 250+150 para 400, 800 para duas parcelas e concorrência.
+- [x] Implementar prévia de alocações e confirmação atômica com idempotência.
+- [x] Atualizar saldo/restante/estado e gerar postings somente sobre pagamento confirmado.
+- [x] Impedir centavo alocado duas vezes; pagamento maior sem destino fica com excedente não alocado.
+- [x] **GREEN/REFACTOR:** executar CT-21, CT-22, CT-37, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Parcial não vira desconto; agrupado não vira duas saídas; sobrealocação é rejeitada no banco.
 
 #### US-08-03 — Explicação de diferença e reajuste
 
-- [ ] **Entregar a história:** Como casal, queremos separar aumento contratual de custo evitável.
+- [x] **Entregar a história:** Como casal, queremos separar aumento contratual de custo evitável.
 
 **Depende de:** US-08-02, US-07-01. **Skills:** B0 + K06, K03, K07.
 
-- [ ] **RED:** Implementar E02/E03 como testes RED, incluindo motivo incompleto.
-- [ ] Criar componentes de juros, multa, desconto, reajuste, outro e a esclarecer; exigir fechamento da diferença.
-- [ ] Permitir rateio de encargo diferente do principal sem culpa automática.
-- [ ] Quando for reajuste, confirmar vigência e prévia de parcelas futuras; preservar base original.
-- [ ] **GREEN/REFACTOR:** executar CT-10, CT-11, CT-12, CT-23, CT-24, CT-47; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Implementar E02/E03 como testes RED, incluindo motivo incompleto.
+- [x] Criar componentes de juros, multa, desconto, reajuste, outro e a esclarecer; exigir fechamento da diferença.
+- [x] Permitir rateio de encargo diferente do principal sem culpa automática.
+- [x] Quando for reajuste, confirmar vigência e prévia de parcelas futuras; preservar base original.
+- [x] **GREEN/REFACTOR:** executar CT-10, CT-11, CT-12, CT-23, CT-24, CT-47; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** 2.680 pago não vira valor regular de 2.680; custo evitável inclui 55 somente após confirmação.
 
 #### US-08-04 — Comprovantes privados
 
-- [ ] **Entregar a história:** Como integrante, quero justificar o pagamento com um documento protegido.
+- [x] **Entregar a história:** Como integrante, quero justificar o pagamento com um documento protegido.
 
 **Depende de:** US-08-02, US-01-04. **Skills:** B0 + K03, K06, K02.
 
-- [ ] **RED:** Testar upload de outra família, MIME falso, tamanho e URL expirada.
-- [ ] Criar bucket privado, anexos, upload autorizado e validação do arquivo.
-- [ ] Associar documento à obrigação/pagamento/justificativa e controlar download.
-- [ ] Excluir arquivo somente com confirmação e auditoria; preservar metadados necessários; sem OCR.
-- [ ] **GREEN/REFACTOR:** executar CT-38, CT-41; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar upload de outra família, MIME falso, tamanho e URL expirada.
+- [x] Criar bucket privado, anexos, upload autorizado e validação do arquivo.
+- [x] Associar documento à obrigação/pagamento/justificativa e controlar download.
+- [x] Excluir arquivo somente com confirmação e auditoria; preservar metadados necessários; sem OCR.
+- [x] **GREEN/REFACTOR:** executar CT-38, CT-41; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Terceiro não acessa anexo por URL pública; arquivo malicioso não é executado.
 
 #### US-08-05 — Desfazer, reabrir revisão e preservar histórico
 
-- [ ] **Entregar a história:** Como integrante, quero corrigir conciliações erradas sem apagar o passado.
+- [x] **Entregar a história:** Como integrante, quero corrigir conciliações erradas sem apagar o passado.
 
 **Depende de:** US-08-03, US-08-04. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar desfazer parcial, alteração de provedor e mês fechado.
-- [ ] Criar reversão transacional de alocação/postings com motivo obrigatório.
-- [ ] Preservar movimento e evidências; abrir pendências nos objetos dependentes.
-- [ ] Mostrar o impacto no acerto e no saldo antes de confirmar; respeitar bloqueio de período.
-- [ ] **GREEN/REFACTOR:** executar CT-36, CT-44, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar desfazer parcial, alteração de provedor e mês fechado.
+- [x] Criar reversão transacional de alocação/postings com motivo obrigatório.
+- [x] Preservar movimento e evidências; abrir pendências nos objetos dependentes.
+- [x] Mostrar o impacto no acerto e no saldo antes de confirmar; respeitar bloqueio de período.
+- [x] **GREEN/REFACTOR:** executar CT-36, CT-44, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Desfazer devolve os saldos anteriores exatos; nunca elimina o registro bancário de origem.
 

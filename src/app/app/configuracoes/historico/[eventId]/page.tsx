@@ -1,10 +1,20 @@
 import { Icon } from '@/components/ui/icon';
 import { PageHeader } from '@/components/page-layout';
+import {
+  financialEvidencePage,
+  FinancialEvidenceSection,
+} from '@/components/financial-evidence/financial-evidence-section';
 import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { auditReturn } from '@/domain/audit';
+import { shellQuery } from '@/domain/navigation';
+import { bankReconciliationPreviewSchema } from '@/domain/bank-reconciliation';
+import { bankReconciliationReversalPreviewSchema } from '@/domain/bank-reconciliation-reversal';
+import { BankReconciliationReversalImpact } from '@/app/app/conciliacao/reversoes/[paymentId]/reversal-summary';
+import { bankDifferencePreviewSchema } from '@/domain/bank-difference';
+import { evidenceKindSchema, evidenceLabels } from '@/domain/payment-match';
 import type { Json } from '@/server/db/database.types';
 import { incomeDataSchema, incomeSchema } from '@/domain/money/income';
 import { civilDate, formatCivil, formatPeriod } from '@/domain/dates/civil';
@@ -43,10 +53,14 @@ export default async function AuditDetail({
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ voltar?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { client, membership } = await privatePage();
   const { eventId } = await params;
+  const search = await searchParams;
+  const historyReturn = auditReturn(search.voltar);
+  const evidenceQuery = new URLSearchParams(shellQuery(search));
+  if (typeof search.voltar === 'string') evidenceQuery.set('voltar', historyReturn);
   if (!z.uuid().safeParse(eventId).success) notFound();
   const { data, error } = await client
     .from('audit_events')
@@ -60,6 +74,33 @@ export default async function AuditDetail({
     data.changes && typeof data.changes === 'object' && !Array.isArray(data.changes)
       ? data.changes
       : {};
+  const evidence = z
+    .object({
+      obligationId: z.uuid(),
+      kind: evidenceKindSchema,
+      version: z.number().int().positive(),
+    })
+    .safeParse(changes.after);
+  const reconciled =
+    data.action === 'reconciliation.record'
+      ? bankReconciliationPreviewSchema.safeParse(changes.after)
+      : null;
+  const reconciledReversal =
+    data.action === 'reconciliation.reverse'
+      ? bankReconciliationReversalPreviewSchema.safeParse(changes.after)
+      : null;
+  const difference =
+    data.action === 'reconciliation.explain'
+      ? bankDifferencePreviewSchema.safeParse(changes.after)
+      : null;
+  const evidenceChange = z
+    .object({
+      targetKind: z.enum(['OBLIGATION', 'PAYMENT', 'JUSTIFICATION']),
+      targetId: z.uuid(),
+      version: z.number().int().positive(),
+      state: z.enum(['ACTIVE', 'DELETE_PENDING', 'DELETED']),
+    })
+    .safeParse(changes.after);
   const incomeAfter = incomeDataSchema.safeParse(changes.after);
   const incomeBefore = z
     .object({ cents: incomeSchema.shape.cents.nullable() })
@@ -177,6 +218,7 @@ export default async function AuditDetail({
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
     data.action.startsWith('payment.') ||
+    data.action === 'reconciliation.reverse' ||
     data.action.startsWith('opening.') ||
     data.action === 'connection.register'
       ? await client
@@ -188,6 +230,9 @@ export default async function AuditDetail({
   const person = incomeAfter.success
     ? people?.data?.find((item) => item.id === incomeAfter.data.memberId)
     : null;
+  const memberName = (id: string) =>
+    people?.data?.find((item) => item.id === id)?.profiles.display_name ??
+    'Integrante indisponível';
   return (
     <section className="section-group stack">
       <PageHeader title="Detalhe da alteração" />
@@ -491,6 +536,174 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler o registro de planejamento.</p>
         )
+      ) : data.action === 'evidence.confirm' || data.action === 'evidence.delete' ? (
+        evidenceChange.success ? (
+          <dl className="summary-grid">
+            <div>
+              <dt>Vínculo</dt>
+              <dd>
+                {evidenceChange.data.targetKind === 'OBLIGATION'
+                  ? 'Obrigação'
+                  : evidenceChange.data.targetKind === 'PAYMENT'
+                    ? 'Pagamento'
+                    : 'Justificativa de conciliação'}
+              </dd>
+            </div>
+            <div>
+              <dt>Versão</dt>
+              <dd>{evidenceChange.data.version}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p role="alert">Não foi possível ler a alteração do comprovante.</p>
+        )
+      ) : data.action === 'reconciliation.reverse' ? (
+        reconciledReversal?.success ? (
+          <div className="stack">
+            <h2>Conciliação bancária revertida</h2>
+            <BankReconciliationReversalImpact
+              preview={reconciledReversal.data}
+              names={[
+                memberName(reconciledReversal.data.members[0]),
+                memberName(reconciledReversal.data.members[1]),
+              ]}
+            />
+            <Link
+              className="action-link"
+              href={`/app/acerto/pagamentos/${reconciledReversal.data.payload.paymentId}?${shellQuery(search)}`}
+            >
+              Ver pagamento e comprovantes
+            </Link>
+            {data.reverses && (
+              <Link
+                className="action-link"
+                href={`/app/configuracoes/historico/${data.reverses}?${evidenceQuery}`}
+              >
+                Ver registro original
+              </Link>
+            )}
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a reversão registrada.</p>
+        )
+      ) : data.action === 'reconciliation.explain' ? (
+        difference?.success ? (
+          <div className="stack">
+            <p>
+              {difference.data.after.status === 'COMPLETE' ? 'Explicação completa' : 'A esclarecer'}
+            </p>
+            <dl className="summary-grid">
+              <div>
+                <dt>Valor previsto originalmente</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.originalCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Valor regular</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.regularCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Devido ajustado</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.adjustedDueCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Saldo restante</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.remainingCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Custo evitável</dt>
+                <dd>
+                  <MoneyValue cents={difference.data.after.avoidableCents} />
+                </dd>
+              </div>
+            </dl>
+            <Link href={'/app/acerto/pagamentos/' + difference.data.after.paymentId}>
+              Ver pagamento no acerto
+            </Link>
+            <FinancialEvidenceSection
+              client={client}
+              target={{ kind: 'JUSTIFICATION', id: eventId }}
+              pathname={'/app/configuracoes/historico/' + eventId}
+              query={evidenceQuery.toString()}
+              page={financialEvidencePage(search.comprovantesPagina)}
+            />
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a explicação registrada.</p>
+        )
+      ) : data.action === 'reconciliation.record' ? (
+        reconciled?.success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              <div>
+                <dt>Valor do movimento</dt>
+                <dd>
+                  <MoneyValue cents={reconciled.data.amountCents} />
+                </dd>
+              </div>
+              {reconciled.data.postingDate &&
+                reconciled.data.postingDate !== reconciled.data.paidOn && (
+                  <>
+                    <div>
+                      <dt>Data do pagamento</dt>
+                      <dd>{formatCivil(reconciled.data.paidOn)}</dd>
+                    </div>
+                    <div>
+                      <dt>Data contábil da aplicação</dt>
+                      <dd>{formatCivil(reconciled.data.postingDate)}</dd>
+                    </div>
+                  </>
+                )}
+              <div>
+                <dt>Excedente sem alocação</dt>
+                <dd>
+                  <MoneyValue cents={reconciled.data.pendingCents} />
+                </dd>
+              </div>
+            </dl>
+            <ul className="purchase-list">
+              {reconciled.data.allocations.map((allocation) => (
+                <li key={allocation.obligationId}>
+                  <p>{allocation.description}</p>
+                  <MoneyValue cents={allocation.cents} />
+                  {allocation.report && (
+                    <p>Informe conciliado · versão {allocation.report.version}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {z.uuid().safeParse(data.entity_id).success && (
+              <Link href={'/app/acerto/pagamentos/' + data.entity_id}>Ver pagamento no acerto</Link>
+            )}
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a conciliação registrada.</p>
+        )
+      ) : data.action === 'reconciliation.evidence_approve' ? (
+        evidence.success ? (
+          <div className="stack">
+            <dl className="summary-grid">
+              <div>
+                <dt>Evidência aprovada</dt>
+                <dd>{evidenceLabels[evidence.data.kind]}</dd>
+              </div>
+              <div>
+                <dt>Versão</dt>
+                <dd>{evidence.data.version}</dd>
+              </div>
+            </dl>
+            <Link href={'/app/compromissos/' + evidence.data.obligationId}>Ver obrigação</Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a evidência aprovada.</p>
+        )
       ) : data.action === 'recurrence.payment_report' ? (
         report.success && z.uuid().safeParse(data.entity_id).success ? (
           <div className="stack">
@@ -741,7 +954,7 @@ export default async function AuditDetail({
       )}
       <Link
         className="action-link icon-action"
-        href={auditReturn((await searchParams).voltar)}
+        href={historyReturn}
         aria-label="Voltar ao histórico"
         title="Voltar ao histórico"
       >
