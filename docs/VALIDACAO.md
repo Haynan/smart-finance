@@ -1,5 +1,11 @@
 # Evidências de validação
 
+## Sprint 09 — verificação integrada
+
+- `pnpm verify` exit 0 na árvore `038a9876f93d8f162159c0c6b776c64b7a099561`. Passaram **11 bootstrap**, **873 Vitest em 141 arquivos**, **2.904 asserções pgTAP em 92 arquivos** e **79 jornadas Chromium**. A suíte conferiu lint, formatação, tipos, cobertura, build otimizada e proteção dos artefatos. A inspeção passou em 78 arquivos cliente sem detectar segredos. Passaram as auditorias de produção e desenvolvimento. Log em `%TEMP%/smart-finance-sprint09-verify-merge.log`.
+- A rodada final passou nas regressões de calendário, recibo de fatura e navegação com ocultação. Na validação anterior, a fila de origens pendentes atrasou a navegação. A medição, a correção e o novo parecer **APPROVED** estão na US-09-05.
+- As migrações 038–043 foram aplicadas transacionalmente à stack local existente. Foram usados dados sintéticos e Pluggy em mock. O workflow manual da PR repete a suíte sobre a aplicação das migrações desde o banco vazio. A prova externa em sandbox e a homologação pessoal seguem os gates da Sprint 12.
+
 ## US-09-05 — origem financiada e acerto único
 
 - RED de **19 falhas em 26 contratos** antes do cadastro de origem. O RED de pagamento reproduziu quatro créditos calculados pelo bruto. Os REDs adicionais expuseram projeção acima do aporte físico, capacidade após estorno de cartão, reserva de principal esgotado e sete falhas na baixa antes de um segundo empréstimo. A interface reproduziu a ausência de atribuição em pagamentos mistos e a leitura incompleta da divergência de cotas.
@@ -37,7 +43,7 @@
 - GREEN de **447 asserções pgTAP em 13 arquivos**, com 60 nas suítes 256/257. A migração 038 foi aplicada transacionalmente à stack sintética local. Ela preserva a identidade do recebimento, exige confirmação explícita para espécie manual pendente e bloqueia reclassificação, desfazimento de importação e mesclagem da origem vinculada. Em um total de 120.101 centavos, uma prestação de 20.016 entrou inteira no caixa e somente o encargo de 17 entrou no gasto da competência. A agenda também conservou cinco parcelas de um centavo sob desconto elevado.
 - **46 Vitest em cinco arquivos** e `pnpm build` exit 0. A interface valida passos, mantém rascunho e motivo, protege valores no modo de ocultação e encaminha a parcela ao detalhe de financiamento com comprovantes.
 - **Duas jornadas Chromium** passaram. Uma entrada CSV de R$ 1.200 permaneceu única e foi classificada como recebimento de empréstimo. A base de renda 70/30 permaneceu intacta e o calendário teve seis parcelas de R$ 200. No CT-55, o saldo remanescente de R$ 1.600 teve quatro parcelas de R$ 400 com âncora de fim de mês. Os R$ 800 anteriores ficaram no histórico e nenhuma nova entrada foi criada. Teclado, axe e 360 px foram validados. Logs em `%TEMP%/smart-finance-us0901-build.log` e `%TEMP%/smart-finance-us0901-e2e.log`.
-- Revisão independente somente leitura **APPROVED** para o escopo da US-09-01. A parte do CT-32 sobre recebimento, caixa, orçamento e renda está comprovada. O CT-32 integral permanece dependente da US-09-05, que aplica a prevenção de crédito duplo na compra financiada.
+- Revisão independente somente leitura **APPROVED** para o escopo da US-09-01. A parte do CT-32 sobre recebimento, caixa, orçamento e renda está comprovada. O CT-32 integral ficou para a US-09-05, que comprovou o crédito único no fluxo completo.
 
 ## Sprint 08 — verificação integrada
 
