@@ -14,7 +14,7 @@ const catalogSchema = z.object({
 });
 export type ManualCatalog = z.infer<typeof catalogSchema>;
 
-async function completeCatalog<T extends { id: string | null }>(
+export async function completeCatalog<T extends { id: string | null }>(
   read: (
     from: number,
     to: number,
