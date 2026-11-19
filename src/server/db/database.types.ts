@@ -476,7 +476,7 @@ isOneToOne: false
                   ]
                 },"import_rows_read": {
                   Row: {
-                    "batch_id": string,"canonical": Json | null,"canonical_id": string | null,"created_at": string,"data": NonNullable<Json>,"external_id": string | null,"household_id": string,"id": string,"import_undone_at": string | null,"ordinal": number,"origin_transaction_id": string,"origin_version": number,"outcome": string,"transaction_id": string
+                    "batch_id": string,"canonical": Json | null,"canonical_id": string | null,"created_at": string,"data": Json | null,"external_id": string | null,"household_id": string,"id": string,"import_undone_at": string | null,"ordinal": number,"origin_transaction_id": string,"origin_version": number,"outcome": string,"transaction_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -899,6 +899,9 @@ isOneToOne: false
 "authorize_financial_evidence":
 { Args: { "p_id": string,"p_purpose"?: string }; Returns: Json
                            },
+"begin_daily_operation":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "calendar_month_day_counts":
 { Args: { "p_household": string,"p_month": string,"p_status"?: string }; Returns: {
               "due_date": string,"total": number
@@ -913,6 +916,9 @@ isOneToOne: false
 "classify_transactions":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"clean_operational_history":
+{ Args: { "p_limit": number }; Returns: Json
+                           },
 "close_period":
 { Args: { "p_acceptances": Json,"p_key": string,"p_period": string,"p_reason": string,"p_stamp": string,"p_version": number }; Returns: Json
                            },
@@ -921,6 +927,9 @@ isOneToOne: false
                            },
 "commit_sync_batch":
 { Args: { "p_done": boolean,"p_job_id": string,"p_key": string,"p_lease_token": string,"p_next_cursor": Json,"p_payload": Json,"p_task_id": string,"p_version": number }; Returns: Json
+                           },
+"confirm_operational_plan":
+{ Args: { "p_confirmed": boolean,"p_key": string,"p_platform": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "consume_financial_evidence_download":
 { Args: { "p_id": string,"p_token": string }; Returns: Json
@@ -957,6 +966,9 @@ isOneToOne: false
                            },
 "fingerprint_transaction_counterparties":
 { Args: { "p_connection_id": string,"p_documents": Json }; Returns: Json
+                           },
+"finish_daily_operation":
+{ Args: { "p_run_id": string,"p_success": boolean }; Returns: Json
                            },
 "finish_delete_financial_evidence":
 { Args: { "p_id": string,"p_version": number }; Returns: Json
@@ -1128,6 +1140,9 @@ isOneToOne: false
                            },
 "read_monthly_settlement":
 { Args: { "p_period": string }; Returns: Json
+                           },
+"read_operational_status":
+{ Args: { "p_page"?: number }; Returns: Json
                            },
 "read_payment_candidates":
 { Args: { "p_account_id"?: string,"p_from"?: string,"p_mode"?: string,"p_obligation_id": string,"p_page"?: number,"p_term"?: string,"p_to"?: string }; Returns: Json

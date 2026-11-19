@@ -10,6 +10,12 @@ const calendarResult = z.object({
   generated: z.number().int().nonnegative(),
   hasMore: z.boolean(),
 });
+const startResult = z.object({ runId: z.uuid() });
+const finishResult = z.object({ finished: z.literal(true) });
+const retentionResult = z.object({
+  removed: z.number().int().nonnegative(),
+  redacted: z.number().int().nonnegative(),
+});
 
 async function advanceCalendar(client: ReturnType<typeof createServiceClient>) {
   for (let batch = 0; batch < 10; batch += 1) {
@@ -46,7 +52,7 @@ async function cleanupEvidence(client: ReturnType<typeof createServiceClient>) {
     if (!claimed.ok) return false;
     const results = await Promise.allSettled(
       claimed.data.rows.map((row) =>
-        finishReadyFinancialEvidenceRemoval(client, row, AbortSignal.timeout(8000)),
+        finishReadyFinancialEvidenceRemoval(row, AbortSignal.timeout(8000)),
       ),
     );
     if (results.some((result) => result.status !== 'fulfilled' || !result.value.ok)) return false;
@@ -60,30 +66,52 @@ export async function GET(request: Request) {
   if (!secretMatches(authorization, env.CRON_SECRET ? 'Bearer ' + env.CRON_SECRET : undefined))
     return syncJson({ accepted: false }, 401);
   if (new URL(request.url).search) return syncJson({ accepted: false }, 400);
+  let runId: string | undefined;
   try {
     const client = createServiceClient();
-    const [sync, calendar, evidence] = await Promise.allSettled([
-      client
-        .rpc('enqueue_daily_sync', { p_mode: env.PLUGGY_MODE })
-        .abortSignal(AbortSignal.timeout(8000)),
-      advanceCalendar(client),
-      cleanupEvidence(client),
-    ]);
-    const scheduled = parseResult(
-      sync.status === 'fulfilled' && !sync.value.error ? sync.value.data : null,
-      z.object({ scheduled: z.number().int().nonnegative() }),
-    );
-    if (scheduled.ok) scheduleSync();
-    if (
-      !scheduled.ok ||
-      calendar.status !== 'fulfilled' ||
-      !calendar.value ||
-      evidence.status !== 'fulfilled' ||
-      !evidence.value
-    )
-      return syncJson({ accepted: false }, 503);
-    return syncJson({ accepted: true }, 202);
+    const start = await client.rpc('begin_daily_operation').abortSignal(AbortSignal.timeout(8000));
+    const started = parseResult(start.error ? null : start.data, startResult);
+    if (!started.ok) return syncJson({ accepted: false }, 503);
+    runId = started.data.runId;
+    let success = false;
+    try {
+      const [sync, calendar, evidence, retention] = await Promise.allSettled([
+        client
+          .rpc('enqueue_daily_sync', { p_mode: env.PLUGGY_MODE })
+          .abortSignal(AbortSignal.timeout(8000)),
+        advanceCalendar(client),
+        cleanupEvidence(client),
+        client
+          .rpc('clean_operational_history', { p_limit: 100 })
+          .abortSignal(AbortSignal.timeout(8000)),
+      ]);
+      const scheduled = parseResult(
+        sync.status === 'fulfilled' && !sync.value.error ? sync.value.data : null,
+        z.object({ scheduled: z.number().int().nonnegative() }),
+      );
+      const cleaned = parseResult(
+        retention.status === 'fulfilled' && !retention.value.error ? retention.value.data : null,
+        retentionResult,
+      );
+      if (scheduled.ok) scheduleSync();
+      success =
+        scheduled.ok &&
+        calendar.status === 'fulfilled' &&
+        calendar.value &&
+        evidence.status === 'fulfilled' &&
+        evidence.value &&
+        cleaned.ok;
+    } finally {
+      const finish = await client
+        .rpc('finish_daily_operation', { p_run_id: runId, p_success: success })
+        .abortSignal(AbortSignal.timeout(8000));
+      const finished = parseResult(finish.error ? null : finish.data, finishResult);
+      if (!finished.ok) throw new Error('DAILY_CHECKPOINT_FAILED');
+    }
+    if (!success) console.warn(JSON.stringify({ event: 'cron.daily', runId, state: 'PARTIAL' }));
+    return syncJson({ accepted: success }, success ? 202 : 503);
   } catch {
+    console.warn(JSON.stringify({ event: 'cron.daily', runId, code: 'PROVIDER_UNAVAILABLE' }));
     return syncJson({ accepted: false }, 503);
   }
 }

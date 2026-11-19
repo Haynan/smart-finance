@@ -6,6 +6,7 @@ import { GET as daily } from '@/app/api/cron/daily/route';
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  service: vi.fn(),
   after: vi.fn(),
   worker: vi.fn(),
   removeEvidence: vi.fn(),
@@ -13,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('next/server', () => ({ after: mocks.after }));
-vi.mock('@/server/db/service', () => ({ createServiceClient: () => ({ rpc: mocks.rpc }) }));
+vi.mock('@/server/db/service', () => ({ createServiceClient: mocks.service }));
 vi.mock('@/server/pluggy/worker', () => ({ runSyncSlice: mocks.worker }));
 vi.mock('@/server/evidence', () => ({ finishReadyFinancialEvidenceRemoval: mocks.removeEvidence }));
 vi.mock('@/server/auth/access', () => ({ requireAccess: mocks.access }));
@@ -22,6 +23,8 @@ vi.mock('@/lib/env/server', () => ({
     APP_ENV: 'test',
     PLUGGY_MODE: 'mock',
     APP_BASE_URL: 'http://127.0.0.1:3000',
+    NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+    SUPABASE_SECRET_KEY: 'synthetic-service-key',
     PLUGGY_A_WEBHOOK_SECRET: 'synthetic-private-webhook-A-123456789',
     PLUGGY_B_WEBHOOK_SECRET: 'synthetic-private-webhook-B-123456789',
     CRON_SECRET: 'synthetic-private-cron-123456789',
@@ -45,6 +48,7 @@ const payload = (value: unknown, headers: Record<string, string> = {}) =>
   });
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.service.mockImplementation(() => ({ rpc: mocks.rpc }));
   mocks.rpc.mockReturnValue({
     abortSignal: async () => envelope({ jobId: id, receiptId: id, duplicate: false }),
   });
@@ -166,15 +170,8 @@ test('US-04-04: cron valida Bearer e nunca aceita token na URL', async () => {
     ).status,
   ).toBe(401);
   expect(mocks.rpc).not.toHaveBeenCalled();
-  mocks.rpc.mockImplementation((name: string) => ({
-    abortSignal: async () =>
-      envelope(
-        name === 'enqueue_daily_sync'
-          ? { scheduled: 2 }
-          : name === 'claim_financial_evidence_cleanup'
-            ? { rows: [] }
-            : { generated: 3, hasMore: false },
-      ),
+  mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
+    abortSignal: async () => envelope(dailyWork[name]),
   }));
   expect(
     (
@@ -190,10 +187,9 @@ test('US-04-04: cron valida Bearer e nunca aceita token na URL', async () => {
 test('US-07-02: cron único drena lotes restantes mesmo sem novas linhas no primeiro lote', async () => {
   const remaining = [true, true, false];
   const calendar = vi.fn();
-  mocks.rpc.mockImplementation((name: string) => ({
+  mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
     abortSignal: async () => {
-      if (name === 'enqueue_daily_sync') return envelope({ scheduled: 2 });
-      if (name === 'claim_financial_evidence_cleanup') return envelope({ rows: [] });
+      if (name !== 'advance_recurrence_horizons') return envelope(dailyWork[name]);
       calendar();
       return envelope({ generated: 0, hasMore: remaining.shift() });
     },
@@ -212,25 +208,18 @@ test('US-07-02: cron avança os vencimentos e preserva a sincronização já age
     new Request('http://127.0.0.1:3000/api/cron/daily', {
       headers: { Authorization: 'Bearer synthetic-private-cron-123456789' },
     });
-  mocks.rpc.mockImplementation((name: string) => ({
-    abortSignal: async () =>
-      envelope(
-        name === 'enqueue_daily_sync'
-          ? { scheduled: 2 }
-          : name === 'claim_financial_evidence_cleanup'
-            ? { rows: [] }
-            : { generated: 3, hasMore: false },
-      ),
+  mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
+    abortSignal: async () => envelope(dailyWork[name]),
   }));
   expect((await daily(request())).status).toBe(202);
   expect(mocks.rpc).toHaveBeenCalledWith('advance_recurrence_horizons');
   expect(mocks.after).toHaveBeenCalledTimes(1);
 
-  mocks.rpc.mockImplementation((name: string) => ({
+  mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
     abortSignal: async () =>
-      name === 'enqueue_daily_sync'
-        ? envelope({ scheduled: 2 })
-        : { error: { code: 'TIMEOUT' }, data: null },
+      name === 'advance_recurrence_horizons'
+        ? { error: { code: 'TIMEOUT' }, data: null }
+        : envelope(dailyWork[name]),
   }));
   expect((await daily(request())).status).toBe(503);
   expect(mocks.after).toHaveBeenCalledTimes(2);
@@ -315,12 +304,9 @@ test('US-08-04: cron finaliza anexos reclamados e mantém sincronização se a r
     path: '22222222-2222-4222-8222-222222222222/' + id,
     version: 3,
   };
-  mocks.rpc.mockImplementation((name: string) => ({
-    abortSignal: async () => {
-      if (name === 'enqueue_daily_sync') return envelope({ scheduled: 2 });
-      if (name === 'advance_recurrence_horizons') return envelope({ generated: 0, hasMore: false });
-      return envelope({ rows: [queued] });
-    },
+  mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
+    abortSignal: async () =>
+      envelope(name === 'claim_financial_evidence_cleanup' ? { rows: [queued] } : dailyWork[name]),
   }));
   mocks.removeEvidence.mockResolvedValueOnce({
     ok: true,
@@ -330,11 +316,7 @@ test('US-08-04: cron finaliza anexos reclamados e mantém sincronização se a r
   });
   expect((await daily(request())).status).toBe(202);
   expect(mocks.rpc).toHaveBeenCalledWith('claim_financial_evidence_cleanup', { p_limit: 20 });
-  expect(mocks.removeEvidence).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ rpc: mocks.rpc }),
-    queued,
-    expect.any(AbortSignal),
-  );
+  expect(mocks.removeEvidence).toHaveBeenCalledExactlyOnceWith(queued, expect.any(AbortSignal));
   mocks.removeEvidence.mockResolvedValueOnce({
     ok: false,
     code: 'PROVIDER_UNAVAILABLE',
@@ -343,4 +325,119 @@ test('US-08-04: cron finaliza anexos reclamados e mantém sincronização se a r
   });
   expect((await daily(request())).status).toBe(503);
   expect(mocks.after).toHaveBeenCalledTimes(2);
+});
+
+const cronRequest = () =>
+  new Request('http://127.0.0.1:3000/api/cron/daily', {
+    headers: { Authorization: 'Bearer synthetic-private-cron-123456789' },
+  });
+const dailyWork = {
+  begin_daily_operation: { runId: id },
+  enqueue_daily_sync: { scheduled: 2 },
+  advance_recurrence_horizons: { generated: 0, hasMore: false },
+  claim_financial_evidence_cleanup: { rows: [] },
+  clean_operational_history: { removed: 2, redacted: 3 },
+  finish_daily_operation: { finished: true },
+};
+
+test('US-11-01: cron persiste início antes do trabalho e registra término para o mesmo run', async () => {
+  let begin: (value: unknown) => void = () => {};
+  mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
+    abortSignal: async () => {
+      if (name === 'begin_daily_operation') return new Promise((resolve) => (begin = resolve));
+      return envelope(dailyWork[name]);
+    },
+  }));
+  const pending = daily(cronRequest());
+  await vi.waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(1));
+  expect(mocks.rpc).toHaveBeenCalledWith('begin_daily_operation');
+  expect(mocks.after).not.toHaveBeenCalled();
+  begin(envelope(dailyWork.begin_daily_operation));
+  const response = await pending;
+  expect(response.status).toBe(202);
+  expect(await response.json()).toEqual({ accepted: true });
+  expect(mocks.rpc).toHaveBeenCalledWith('clean_operational_history', { p_limit: 100 });
+  expect(mocks.rpc).toHaveBeenLastCalledWith('finish_daily_operation', {
+    p_run_id: id,
+    p_success: true,
+  });
+});
+
+test.each([
+  ['begin_daily_operation', null],
+  ['clean_operational_history', false],
+  ['finish_daily_operation', true],
+] as const)(
+  'US-11-01 / CT-19, CT-40: %s indisponível não confirma rotina e não expõe detalhes',
+  async (failed, success) => {
+    using log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
+      abortSignal: async () => {
+        if (name === failed) throw new Error('internal-sensitive-detail');
+        return envelope(dailyWork[name]);
+      },
+    }));
+    const response = await daily(cronRequest());
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ accepted: false });
+    expect(JSON.stringify(log.mock.calls)).not.toContain('internal-sensitive-detail');
+    if (success === null) {
+      expect(mocks.rpc).toHaveBeenCalledTimes(1);
+      expect(mocks.after).not.toHaveBeenCalled();
+    } else {
+      expect(mocks.after).toHaveBeenCalledOnce();
+      expect(mocks.rpc).toHaveBeenLastCalledWith('finish_daily_operation', {
+        p_run_id: id,
+        p_success: success,
+      });
+    }
+  },
+);
+
+test('US-11-01: timeout real do fetch de Storage permite persistir a falha parcial', async () => {
+  const evidence = await vi.importActual<typeof import('@/server/evidence')>('@/server/evidence');
+  const db = await vi.importActual<typeof import('@/server/db/service')>('@/server/db/service');
+  const deadlines: AbortController[] = [];
+  using timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+    const controller = new AbortController();
+    deadlines.push(controller);
+    return controller.signal;
+  });
+  const fetchStorage = vi.fn<typeof fetch>((_input, init) => {
+    return new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
+    });
+  });
+  vi.stubGlobal('fetch', fetchStorage);
+  try {
+    mocks.service.mockImplementation((signal?: AbortSignal) => ({
+      rpc: mocks.rpc,
+      storage: db.createServiceClient(signal).storage,
+    }));
+    mocks.removeEvidence.mockImplementationOnce(evidence.finishReadyFinancialEvidenceRemoval);
+    const row = { id, path: id + '/' + id, version: 3 };
+    mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
+      abortSignal: async () =>
+        envelope(name === 'claim_financial_evidence_cleanup' ? { rows: [row] } : dailyWork[name]),
+    }));
+    const pending = daily(cronRequest());
+    await vi.waitFor(() => expect(fetchStorage).toHaveBeenCalledOnce());
+    const deadline = deadlines.find(
+      ({ signal }) => signal === fetchStorage.mock.calls[0][1]?.signal,
+    );
+    expect(deadline).toBeDefined();
+    deadline?.abort();
+    expect((await pending).status).toBe(503);
+    expect(mocks.rpc).not.toHaveBeenCalledWith(
+      'finish_delete_financial_evidence',
+      expect.anything(),
+    );
+    expect(mocks.rpc).toHaveBeenLastCalledWith('finish_daily_operation', {
+      p_run_id: id,
+      p_success: false,
+    });
+  } finally {
+    vi.unstubAllGlobals();
+    timeout.mockRestore();
+  }
 });

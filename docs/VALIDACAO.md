@@ -1,11 +1,20 @@
 # Evidências de validação
 
+## US-11-01 — painel técnico, quotas e rotina diária
+
+- Os REDs SQL registraram 28/30 falhas no painel e heartbeat, 4/11 nas quotas e 11/18 na retenção. Outro RED reproduziu a conexão ativa escondida por conexões pausadas. Os REDs de aplicação reproduziram quatro comportamentos ausentes da interface, quatro no cron e o retorno 503 no bloqueio da quota de anexos. A revisão trouxe um RED adicional que comprovou ausência do sinal no fetch real do Storage.
+- A migração 049 foi aplicada transacionalmente à stack sintética existente. Passaram **60 asserções nas suítes 279–281 e 612 em 16 suítes de regressão**. CT-19 e CT-20 cobriram muitos jobs, interrupção, controle da cota, espaço reservado para upload direto, retomada e replay no limite. A retenção preservou deduplicação, importações referenciadas e origens históricas. As fixtures de quota usaram metadados sintéticos e foram revertidas.
+- Passaram **45 Vitest de interface e auditoria**, **37 testes de integração em três arquivos**, TypeScript, lint, formatação e build otimizada. O teste do cliente real do Storage garantiu que a espera interrompida retorna 503 e registra a fase parcial com prazo independente. CT-40 conferiu saída redigida. A reserva bloqueada retornou 409 com aviso e sem solicitar autorização de upload.
+- Passaram **5 jornadas Chromium** de painel, comprovantes e sincronização. O painel verificou proprietário após MFA, restrição ao segundo integrante, 360 px, axe, teclado, foco, justificativa, trilha única e persistência após recarga. A primeira rodada passou 4/5 e encontrou a asserção de recarga sem o prefixo do plano Free. A rodada seguinte passou todas, com o seletor corrigido. O upload privado de 5 MiB e a regressão real da rota do cron passaram. Logs em `%TEMP%/smart-finance-us11-01-green-build.log` e `%TEMP%/smart-finance-us11-01-green-e2e-rerun.log`. Revisão independente somente leitura **APPROVED**.
+- Os limites internos e a recuperação de pausas estão em OPERACAO.md. Consumos e planos dos provedores dependem dos painéis administrativos e do registro manual de conferência. Dados sintéticos, Pluggy mock e nenhuma alteração de conta ou deploy nesta história.
+
 ## Sprint 10 — verificação integrada
 
 - O primeiro gate integrado passou por lint, formato, tipos, bootstrap e Vitest. A suíte de banco local falhou porque a fixture 050 tentava remover todos os fechamentos da família sintética, inclusive os protegidos pelo histórico. O teste passou a preparar somente as suas três competências dentro da transação. A correção `2e5cf96` passou nas 31 asserções da suíte de renda.
 - `pnpm verify` final, sessão `89948`, exit 0 no código `2e5cf96e070c5a2b9aa27088f5fac18d7a7bb1ea`, árvore `5eceabdc077a78a4c76382e03bff2c9a4fbded44`. Passaram **11 bootstrap**, **935 Vitest em 153 arquivos**, **3.191 asserções pgTAP em 103 arquivos** e **85 jornadas Chromium**. Cobertura de 97,06% das linhas e 92,11% das ramificações. Lint, formatação, tipos, build otimizada e proteção dos artefatos passaram. A inspeção encontrou zero segredos em 83 arquivos cliente. As auditorias de dependências também passaram.
 - A revisão independente integrada somente leitura retornou **APPROVED** para o código verificado. Conferiu os cinco critérios de aceite e as evidências por história, sem P1/P2 pendentes.
 - As migrações 044–048 foram aplicadas transacionalmente à stack local existente com dados sintéticos e Pluggy em mock. O gate final conservou o histórico sintético e repetiu as regressões de acerto, reembolso, fechamento, relatórios e exportação. Log em `%TEMP%/smart-finance-sprint10-verify-final.log`. A homologação externa segue os gates da Sprint 12.
+- O workflow Qualidade manual em `2479c2c24eb0b2150b693a94207ec2ad193ff0cd` passou com as migrações desde um banco vazio. O squash `fc134788bd79dceeadc48985e13467cbe99fdc83` corresponde à `main`. O diff contra o head aprovado foi vazio e a árvore é `e18ce8d57e049fbe9535419f58d7f696c53321a6` nos dois commits. [PR #11](https://github.com/Haynan/smart-finance/pull/11) · [CI manual](https://github.com/Haynan/smart-finance/actions/runs/44442233168)
 
 ## US-10-05 — exportação paginada
 

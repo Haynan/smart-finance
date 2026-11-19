@@ -174,6 +174,17 @@ test('nega sessões e origem externas, e valida tamanho e MIME antes de chamar S
   expect(mocks.service).not.toHaveBeenCalled();
 });
 
+test('US-11-01: quota de anexos impede a emissão de um token e mantém o aviso da reserva', async () => {
+  const blocked = failure('QUOTA_BLOCKED');
+  blocked.data.message = 'O limite de anexos foi atingido. Confira a capacidade em Operação.';
+  mocks.authRpc.mockReturnValueOnce(response(blocked));
+  const result = await prepare(request('prepare', reserveInput));
+  expect(result.status).toBe(409);
+  expect(result.headers.get('cache-control')).toBe('private, no-store');
+  expect(await result.json()).toEqual(blocked.data);
+  expect(mocks.service).not.toHaveBeenCalled();
+});
+
 test('nega vínculo estrangeiro e devolve reserva original após a janela de emissão', async () => {
   mocks.authRpc.mockReturnValueOnce(response(failure('FORBIDDEN')));
   expect((await prepare(request('prepare', reserveInput))).status).toBe(404);

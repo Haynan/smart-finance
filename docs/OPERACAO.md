@@ -119,3 +119,27 @@ Localizar a outra ponta por busca/conta/mês, com 50 registros por página; o m�
 Acerto exige declarar quem financia e quem recebe. Titularidade fica visível e eventual divergência tem aviso na prévia; uma conta conjunta não presume metade para cada integrante. Conferir a classificação e revisão após confirmar, as origens e o motivo. Conflito exige recarregar mantendo a edição e revisar novamente, sem sobrescrever o outro integrante.
 
 Desfazer vínculo exige motivo e prévia; mantém classificação, originais e memória. Fechamento e dependências podem impedir a reversão. Desfazer regra ou arquivo usado requer antes liberar o vínculo. O histórico mostra a base aprovada separadamente dos dados atuais; valor atual desconhecido continua Não disponível, preservando a base positiva aprovada e a pendência de revisão.
+
+## US-11-01 — operação e limites
+
+Em **Configurações → Operação**, o proprietário acompanha a rotina diária, os jobs, as conexões, a capacidade e a conferência dos planos. O painel usa a sessão com TOTP e o aceite vigente. As contagens de jobs incluem toda a família e a lista mostra 20 por página. Os erros usam códigos conhecidos, sem mensagens brutas do provedor.
+
+### Capacidade e conferência dos planos
+
+- **Anexos:** limite interno de 900 MiB por família e 5 MiB por arquivo. Reservas pendentes e remoções sem confirmação de arquivo ocupam o teto do upload direto. Anexos verificados ocupam o tamanho confirmado até a exclusão física. O painel mostra separadamente o total verificado. Ao atingir o limite, confira o acervo, aguarde remoções pendentes e só remova um anexo vinculado por decisão explícita. O preparo recusa a operação excedente antes de emitir autorização de upload.
+- **CSV e OFX:** até 2 MiB e 10.000 linhas por arquivo. O limite interno mensal de 50.000 linhas por família usa o mês de Fortaleza. O lote reserva suas linhas ao começar. Continuar ou repetir o mesmo lote usa a reserva original. Desfazer um lote conserva a cota consumida naquele mês e o histórico. Quando o limite é atingido, mantenha o arquivo e tente um novo lote no mês seguinte.
+- **Alertas internos:** o painel informa 70%, 85% e 95% das capacidades internas cadastradas. O tamanho do banco é exibido quando o projeto contém uma única família. Confira banco, egress, invocações e cobranças nos painéis administrativos. A confirmação manual registra a data e o motivo da conferência do plano. Revise o registro quando mudar o plano ou a franquia. A confirmação no aplicativo não aciona nenhuma mudança no fornecedor.
+
+As franquias publicadas do Supabase Free incluem 500 MB de banco, 1 GB de arquivos e 5 GB de egress. O projeto gratuito pode ser pausado depois de uma semana de inatividade. Se uma pausa interromper a rotina, restaure o projeto pelo painel administrativo e confira a última execução e os jobs pendentes. [Supabase Pricing](https://supabase.com/pricing)
+
+O Cron do Vercel Hobby tem uma execução diária dentro da hora agendada. Funções têm limite de 4,5 MB no corpo da requisição ou resposta. Comprovantes usam upload direto ao Storage com autorização de caminho e byte máximo do bucket. Verifique duração, limites e consumo efetivos no painel do projeto. [Vercel Cron](https://vercel.com/docs/cron-jobs/usage-and-pricing) · [Limites de Functions](https://vercel.com/docs/functions/limitations)
+
+Confira acesso e franquias da aplicação sintética nos controles da Pluggy, e o uso de CI na conta do GitHub. Use o workflow Qualidade manual já configurado. [Pluggy Sandbox](https://docs.pluggy.ai/en/docs/guides/sandbox) · [Cobrança do GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+
+### Rotina diária e recuperação
+
+O cron único consulta às 09h UTC, na janela das 06h em Fortaleza. O painel conserva início, término e último sucesso observados. Um início sem término fica interrompido após dez minutos. Um sucesso mais antigo que 26 horas indica atraso quando não há falha mais recente. A resposta de sucesso registra o enfileiramento e as fases síncronas da rotina. A conclusão do provedor é registrada pelos próprios jobs.
+
+- Em atraso ou falha parcial, confira a execução e as conexões. A rotina seguinte recupera trabalho persistido. O titular pode abrir a conexão e retomar um job elegível. Se o consentimento tiver vencido, use a jornada autorizada da conexão e revise a nova cobertura.
+- O processamento se limita a lotes pequenos por família. Recibos que ainda servem à deduplicação conservam sua identidade. Jobs pendentes, bloqueados e falhas sem resolução continuam disponíveis. Lançamentos, acordos, rateios, pagamentos, auditoria e comprovantes vinculados permanecem no histórico.
+- Registros seguros de erro usam evento e código fixos. Use o horário da execução e o estado no painel como evidência de diagnóstico. O agendamento opera dentro das franquias disponíveis e não oferece SLA.

@@ -2087,15 +2087,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-11-01 — Painel técnico e guardrails gratuitos
 
-- [ ] **Entregar a história:** Como proprietário, quero identificar integração parada e consumo excessivo.
+- [x] **Entregar a história:** Como proprietário, quero identificar integração parada e consumo excessivo.
 
 **Depende de:** US-04-05, US-10-04. **Skills:** B0 + K04, K02, K07.
 
-- [ ] **RED:** Simular quota interna atingida, muitos jobs e rotina interrompida.
-- [ ] Criar painel de jobs, contagens, erros redigidos, conexão e confirmação de plano gratuito.
-- [ ] Limitar anexos/retensão operacional/importação; limpar somente dados transitórios elegíveis.
-- [ ] Documentar pausa Supabase, limites Vercel e reprocessamento sem simular SLA.
-- [ ] **GREEN/REFACTOR:** executar CT-19, CT-20, CT-40; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Simular quota interna atingida, muitos jobs e rotina interrompida.
+- [x] Criar painel de jobs, contagens, erros redigidos, conexão e confirmação de plano gratuito.
+- [x] Limitar anexos/retensão operacional/importação; limpar somente dados transitórios elegíveis.
+- [x] Documentar pausa Supabase, limites Vercel e reprocessamento sem simular SLA.
+- [x] **GREEN/REFACTOR:** executar CT-19, CT-20, CT-40; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Limite interrompe a operação onerosa com aviso, não contrata upgrade; histórico financeiro permanece.
 

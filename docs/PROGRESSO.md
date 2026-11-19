@@ -1,17 +1,19 @@
 # Progresso
 
-**Objetivo vigente em 18/11/2026.** Concluir as Sprints 07–12 do PRD, com PR, merge na main e conferência da árvore integrada a cada sprint validada. As Sprints 07–09 estão integradas à `main`. A Sprint 10 segue na branch `codex/sprint-10-acerto`, no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`. Dados sintéticos, Pluggy em mock e CI de Qualidade manual nesta etapa. Sandbox externo, dados pessoais, migração remota e publicação seguem os gates e autorizações próprias.
+**Objetivo vigente em 18/11/2026.** Concluir as Sprints 07–12 do PRD, com PR, merge na main e conferência da árvore integrada a cada sprint validada. As Sprints 07–10 estão integradas à `main`. A Sprint 11 segue na branch `codex/sprint-11-operacao`, no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`. Dados sintéticos, Pluggy em mock e CI de Qualidade manual nesta etapa. Sandbox externo, dados pessoais, migração remota e publicação seguem os gates e autorizações próprias.
 
-| Sprint                                    | Estado                               | Próximo gate                                                    |
-| ----------------------------------------- | ------------------------------------ | --------------------------------------------------------------- |
-| 07 — recorrências, calendário e orçamento | Integrada na main.                   | Árvore integrada conferida em 0bafb95.                          |
-| 08 — conciliação, diferenças e evidências | Integrada na main.                   | Árvore integrada conferida em 0861547.                          |
-| 09 — empréstimos e cartões de terceiros   | Integrada na main.                   | Árvore integrada conferida em aefeeac.                          |
-| 10 — acertos, fechamento e relatórios     | Validação local e revisão aprovadas. | Abrir PR, executar CI manual e conferir a árvore na main.       |
-| 11 — operação, backup e endurecimento     | Pendente.                            | Esquema financeiro e relatórios validados.                      |
-| 12 — homologação e publicação             | Pendente.                            | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
+| Sprint                                    | Estado             | Próximo gate                                                    |
+| ----------------------------------------- | ------------------ | --------------------------------------------------------------- |
+| 07 — recorrências, calendário e orçamento | Integrada na main. | Árvore integrada conferida em 0bafb95.                          |
+| 08 — conciliação, diferenças e evidências | Integrada na main. | Árvore integrada conferida em 0861547.                          |
+| 09 — empréstimos e cartões de terceiros   | Integrada na main. | Árvore integrada conferida em aefeeac.                          |
+| 10 — acertos, fechamento e relatórios     | Integrada na main. | Árvore integrada conferida em fc13478.                          |
+| 11 — operação, backup e endurecimento     | US-11-01 validada. | Implementar e demonstrar backup e restauração local (US-11-02). |
+| 12 — homologação e publicação             | Pendente.          | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
+
+**Sprint 10 concluída.** `pnpm verify` passou com 935 Vitest, 3.191 pgTAP e 85 jornadas Chromium. Revisão independente `APPROVED`. O CI manual repetiu a suíte com as migrações desde um banco vazio. O merge `fc13478` e o head aprovado têm a mesma árvore `e18ce8d57e049fbe9535419f58d7f696c53321a6`. [PR #11](https://github.com/Haynan/smart-finance/pull/11) · [CI manual](https://github.com/Haynan/smart-finance/actions/runs/44442233168)
 
 **Sprint 09 concluída.** `pnpm verify` passou com 873 Vitest, 2.904 pgTAP e 79 jornadas Chromium. A revisão independente retornou `APPROVED`. O workflow manual aplicou as migrações desde o banco vazio e repetiu a suíte. A árvore `21c7ec5875cf3fd40db732e7326ee6c9757082ef` da `main` confere com o head aprovado. [PR #10](https://github.com/Haynan/smart-finance/pull/10) · [CI manual](https://github.com/Haynan/smart-finance/actions/runs/44425488954)
 

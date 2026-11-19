@@ -72,7 +72,6 @@ const storedInfo = z.object({
 });
 
 type Session = Awaited<ReturnType<typeof requireAccess>>;
-type ServiceClient = ReturnType<typeof createServiceClient>;
 type FailureCode = Extract<CommandResult<unknown>, { ok: false }>['code'];
 
 function json(value: unknown, status: number) {
@@ -133,6 +132,7 @@ function commandResponse(result: CommandResult<unknown>) {
     case 'VERSION_CONFLICT':
     case 'IDEMPOTENCY_CONFLICT':
     case 'CONSENT_EXPIRED':
+    case 'QUOTA_BLOCKED':
       return json(result, 409);
     default:
       return json(result, 503);
@@ -404,10 +404,10 @@ export function downloadFinancialEvidence(request: Request, rawId: string) {
 }
 
 export async function finishReadyFinancialEvidenceRemoval(
-  service: ServiceClient,
   object: { id: string; path: string; version: number },
   signal: AbortSignal,
 ) {
+  const service = createServiceClient(signal);
   const removed = await service.storage.from(bucket).remove([object.path]);
   if (removed.error && !isMissingObject(removed.error)) return parseResult(null, idResult);
   return fromRpc(
@@ -442,7 +442,6 @@ export function deleteFinancialEvidence(request: Request, rawId: string) {
     if (!path || !objectPath(membership.household_id, id, path)) return unavailable();
 
     const removed = await finishReadyFinancialEvidenceRemoval(
-      createServiceClient(),
       { id, path, version: result.version },
       signal,
     );
