@@ -1,17 +1,19 @@
 # Progresso
 
-**Objetivo vigente em 18/11/2026.** Concluir as Sprints 07–12 do PRD, com PR, merge na main e conferência da árvore integrada a cada sprint validada. As Sprints 07 e 08 estão integradas à `main` em `0bafb95` e `0861547`. A Sprint 09 segue na branch `codex/sprint-09-dividas`, no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`. Dados sintéticos, Pluggy em mock e CI de Qualidade manual nesta etapa. Sandbox externo, dados pessoais, migração remota e publicação seguem os gates e autorizações próprias. [PR #8](https://github.com/Haynan/smart-finance/pull/8) · [PR #9](https://github.com/Haynan/smart-finance/pull/9)
+**Objetivo vigente em 18/11/2026.** Concluir as Sprints 07–12 do PRD, com PR, merge na main e conferência da árvore integrada a cada sprint validada. As Sprints 07–09 estão integradas à `main`. A Sprint 10 segue na branch `codex/sprint-10-acerto`, no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`. Dados sintéticos, Pluggy em mock e CI de Qualidade manual nesta etapa. Sandbox externo, dados pessoais, migração remota e publicação seguem os gates e autorizações próprias.
 
-| Sprint                                    | Estado                                                     | Próximo gate                                                    |
-| ----------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------- |
-| 07 — recorrências, calendário e orçamento | Integrada na main.                                         | Árvore integrada conferida em 0bafb95.                          |
-| 08 — conciliação, diferenças e evidências | Integrada na main.                                         | Árvore integrada conferida em 0861547.                          |
-| 09 — empréstimos e cartões de terceiros   | US-09-01 a US-09-05 validadas e verify integrado aprovado. | CI manual e conferência do merge da Sprint 09.                  |
-| 10 — acertos, fechamento e relatórios     | Pendente.                                                  | Bases financeiras das Sprints 07–09 validadas.                  |
-| 11 — operação, backup e endurecimento     | Pendente.                                                  | Esquema financeiro e relatórios validados.                      |
-| 12 — homologação e publicação             | Pendente.                                                  | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
+| Sprint                                    | Estado             | Próximo gate                                                    |
+| ----------------------------------------- | ------------------ | --------------------------------------------------------------- |
+| 07 — recorrências, calendário e orçamento | Integrada na main. | Árvore integrada conferida em 0bafb95.                          |
+| 08 — conciliação, diferenças e evidências | Integrada na main. | Árvore integrada conferida em 0861547.                          |
+| 09 — empréstimos e cartões de terceiros   | Integrada na main. | Árvore integrada conferida em aefeeac.                          |
+| 10 — acertos, fechamento e relatórios     | US-10-01 validada. | US-10-02 em execução. Registrar o reembolso entre integrantes.  |
+| 11 — operação, backup e endurecimento     | Pendente.          | Esquema financeiro e relatórios validados.                      |
+| 12 — homologação e publicação             | Pendente.          | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
+
+**Sprint 09 concluída.** `pnpm verify` passou com 873 Vitest, 2.904 pgTAP e 79 jornadas Chromium. A revisão independente retornou `APPROVED`. O workflow manual aplicou as migrações desde o banco vazio e repetiu a suíte. A árvore `21c7ec5875cf3fd40db732e7326ee6c9757082ef` da `main` confere com o head aprovado. [PR #10](https://github.com/Haynan/smart-finance/pull/10) · [CI manual](https://github.com/Haynan/smart-finance/actions/runs/44425488954)
 
 **Sprint 08 concluída.** `pnpm verify` passou com 818 Vitest, 2.555 pgTAP e 69 jornadas Chromium. A revisão independente retornou `APPROVED`. O workflow manual passou com migrações desde um banco limpo. A árvore integrada `a966301416716a9bb604855bef7d785b89f8d490` confere com o head validado. [PR #9](https://github.com/Haynan/smart-finance/pull/9) · [CI manual](https://github.com/Haynan/smart-finance/actions/runs/44403555015)
 

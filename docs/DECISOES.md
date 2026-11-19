@@ -1,5 +1,9 @@
 # Decisões de implementação
 
+## Sprint 10 — acerto, fechamento e relatórios
+
+- **US-10-01.** O acerto usa a competência da data contábil. O saldo anterior soma os lançamentos anteriores ao mês. Aplicações, estornos e decisões de saldo inicial entram com a versão registrada. A data física aparece no detalhe. A composição desconta excedentes e recursos emprestados para explicar as cotas pagas com recursos próprios. Previsão, pagamentos provisórios e saldo externo aparecem em blocos próprios. A previsão calcula apenas o que falta pagar e conserva a indicação de rateio indisponível.
+
 ## Sprint 09 — empréstimos e cartões de terceiros
 
 - **US-09-01.** Recebimento novo usa uma entrada já registrada e aprovada na prévia. Uma entrada manual em espécie ainda pendente precisa de confirmação explícita, na mesma identidade. O valor recebido integra o caixa como empréstimo. A renda confirmada e o saldo de conta informado conservam suas fontes.

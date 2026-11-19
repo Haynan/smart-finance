@@ -1,10 +1,16 @@
 # Evidências de validação
 
+## US-10-01 — acerto por competência
+
+- O RED inicial teve 20 falhas esperadas em 28 asserções SQL. As regressões adicionais reproduziram compra paga na previsão, recuperação da versão errada após estorno e omissão do valor bancário ainda sem alocação. Os testes de TypeScript também reproduziram a perda do contexto de retorno e o detalhe histórico ausente.
+- Passaram **54 asserções pgTAP da história**, **398 em dez arquivos da regressão**, **9 Vitest** e a build otimizada. Na base da CT-09 (E01), o painel explicou R$ 430 pela diferença entre contribuições e cotas. A quitação pelo próprio reembolso segue na US-10-02. CT-28 manteve uma compra em cartão aberto como previsão. CT-29 e CT-30 mantiveram R$ 1.600 de dívida externa, com R$ 240 de crédito quando houve adiantamento para o parceiro e zero quando cada um pagou a própria parte. A migração 044 foi aplicada transacionalmente à stack local sintética.
+- Passaram **12 jornadas Chromium**. Em E01, a virada do mês preservou R$ 430 em março e mostrou R$ 130 após um estorno em abril. O detalhe abriu a versão 2 e recuperou a versão 1 original. Teclado, foco, ocultação, axe e 360 px foram validados. O teste passou a aguardar o retorno à aba Confirmadas antes de mudar a privacidade e passou em duas repetições e na regressão final. Log em `%TEMP%/smart-finance-us1001-chromium-final.log`. Revisão independente somente leitura **APPROVED** para a história.
+
 ## Sprint 09 — verificação integrada
 
 - `pnpm verify` exit 0 na árvore `038a9876f93d8f162159c0c6b776c64b7a099561`. Passaram **11 bootstrap**, **873 Vitest em 141 arquivos**, **2.904 asserções pgTAP em 92 arquivos** e **79 jornadas Chromium**. A suíte conferiu lint, formatação, tipos, cobertura, build otimizada e proteção dos artefatos. A inspeção passou em 78 arquivos cliente sem detectar segredos. Passaram as auditorias de produção e desenvolvimento. Log em `%TEMP%/smart-finance-sprint09-verify-merge.log`.
 - A rodada final passou nas regressões de calendário, recibo de fatura e navegação com ocultação. Na validação anterior, a fila de origens pendentes atrasou a navegação. A medição, a correção e o novo parecer **APPROVED** estão na US-09-05.
-- As migrações 038–043 foram aplicadas transacionalmente à stack local existente. Foram usados dados sintéticos e Pluggy em mock. O workflow manual da PR repete a suíte sobre a aplicação das migrações desde o banco vazio. A prova externa em sandbox e a homologação pessoal seguem os gates da Sprint 12.
+- As migrações 038–043 foram aplicadas transacionalmente à stack local existente. Foram usados dados sintéticos e Pluggy em mock. O workflow manual em `dc505e994b1b811058884ee096290537493a2081` passou com as migrações desde o banco vazio. O squash `aefeeac962422d65ae06551525d39b12251bb2e1` e o head conferem com a árvore `21c7ec5875cf3fd40db732e7326ee6c9757082ef` e diff vazio. A prova externa em sandbox e a homologação pessoal seguem os gates da Sprint 12. [PR #10](https://github.com/Haynan/smart-finance/pull/10) · [CI manual](https://github.com/Haynan/smart-finance/actions/runs/44425488954)
 
 ## US-09-05 — origem financiada e acerto único
 

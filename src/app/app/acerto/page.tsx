@@ -5,26 +5,25 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { paymentStatusSchema } from '@/domain/money/payments';
-import { incomeSchema } from '@/domain/money/income';
-import { civilDate } from '@/domain/dates/civil';
+import { incomePeriod, incomeSchema } from '@/domain/money/income';
+import { anchoredMonth, TIME_ZONE } from '@/domain/dates/calendar';
+import { civilDate, formatPeriod } from '@/domain/dates/civil';
+import {
+  monthlySettlementSchema,
+  settlementLinesSchemas,
+  type SettlementBlock,
+} from '@/domain/monthly-settlement';
 import { shellQuery } from '@/domain/navigation';
-import { MoneyValue } from '@/components/financial-fields';
 import { CollectionState } from '@/components/collection-state';
 import { openingSchema } from '@/domain/money/opening';
 import { OpeningSummary } from '@/components/opening-summary';
 import { OpeningProposal } from './opening-proposal';
 import { OpeningDecision } from './opening-decision';
 import { PageHeader, ContentPanel } from '@/components/page-layout';
-
-const balancesSchema = z
-  .array(
-    z.object({
-      member_id: z.uuid(),
-      confirmed: z.string().regex(/^(0|-?[1-9]\d*)$/),
-      provisional: z.string().regex(/^(0|-?[1-9]\d*)$/),
-    }),
-  )
-  .length(2);
+import { parseResult } from '@/server/commands/result';
+import { MonthlySettlementSummary } from './monthly-settlement-summary';
+import { MonthlySettlementLines } from './monthly-settlement-lines';
+import { settlementBasesQuery, settlementBlock, settlementPageNumber } from './settlement-query';
 const rowsSchema = z.array(
   z.object({
     id: z.uuid(),
@@ -34,6 +33,7 @@ const rowsSchema = z.array(
     status: paymentStatusSchema,
   }),
 );
+
 export default async function Settlement({
   searchParams,
 }: {
@@ -41,27 +41,59 @@ export default async function Settlement({
 }) {
   const { client, membership } = await privatePage();
   const search = await searchParams;
-  const shell = shellQuery(search);
-  const page =
-    typeof search.pagina === 'string' && /^[1-9]\d{0,4}$/.test(search.pagina)
-      ? Number(search.pagina)
-      : 1;
-  const href = (number: number) => `/app/acerto?${shell}&pagina=${number}`;
-  const [balances, people, payments, opening] = await Promise.all([
-    client
-      .from('settlement_balances_read')
-      .select('member_id,confirmed,provisional')
-      .eq('household_id', membership.household_id),
+  const month =
+    typeof search.periodo === 'string'
+      ? search.periodo
+      : new Intl.DateTimeFormat('sv-SE', {
+          year: 'numeric',
+          month: '2-digit',
+          timeZone: TIME_ZONE,
+        }).format(new Date());
+  const parsedPeriod = incomePeriod.safeParse(`${month}-01`);
+  if (!parsedPeriod.success) {
+    return (
+      <section className="stack">
+        <PageHeader title="Acerto do casal" />
+        <p role="alert">Use o campo Período para selecionar uma competência válida.</p>
+      </section>
+    );
+  }
+  const period = parsedPeriod.data;
+  const shell = shellQuery({ ...search, periodo: month });
+  const block = settlementBlock(search.bases);
+  const page = settlementPageNumber(search.pagina);
+  const basesPage = settlementPageNumber(search.basesPagina);
+  const href = (
+    paymentsPage: number,
+    linesPage: number,
+    linesBlock: SettlementBlock,
+    anchor = false,
+  ) =>
+    `/app/acerto?${shell}&pagina=${paymentsPage}${settlementBasesQuery(linesBlock, linesPage)}${anchor ? '#bases-do-acerto' : ''}`;
+  const paymentQuery = `${shell}&pagina=${page}`;
+  const paymentRows = client
+    .from('payments_read')
+    .select('id,amount,paid_on,bank_paid_on,status', { count: 'exact' })
+    .eq('household_id', membership.household_id)
+    .gte('posting_date', period);
+  const monthRows =
+    month === '9999-12'
+      ? paymentRows.lte('posting_date', '9999-12-31')
+      : paymentRows.lt('posting_date', anchoredMonth(period, 1));
+  const [report, detailResult, people, payments, opening] = await Promise.all([
+    client.rpc('read_monthly_settlement', { p_period: period }),
+    client.rpc('list_monthly_settlement_lines', {
+      p_period: period,
+      p_block: block,
+      p_page: basesPage,
+    }),
     client
       .from('household_members')
       .select('id,profiles!household_members_user_id_fkey(display_name)')
       .eq('household_id', membership.household_id)
       .eq('active', true)
       .order('member_order'),
-    client
-      .from('payments_read')
-      .select('id,amount,paid_on,bank_paid_on,status', { count: 'exact' })
-      .eq('household_id', membership.household_id)
+    monthRows
       .order('posting_date', { ascending: false })
       .order('id')
       .range((page - 1) * 20, page * 20 - 1),
@@ -72,10 +104,38 @@ export default async function Settlement({
       .neq('status', 'REVERSED')
       .maybeSingle(),
   ]);
+  const parsedReport = parseResult(report.data, monthlySettlementSchema);
+  const monthly =
+    !report.error && parsedReport.ok && parsedReport.data.period === period
+      ? parsedReport.data
+      : null;
+  const parsedDetails =
+    block === 'CONFIRMED'
+      ? parseResult(detailResult.data, settlementLinesSchemas.CONFIRMED)
+      : block === 'FORECAST'
+        ? parseResult(detailResult.data, settlementLinesSchemas.FORECAST)
+        : parseResult(detailResult.data, settlementLinesSchemas.PROVISIONAL);
+  const details =
+    !detailResult.error && parsedDetails.ok && parsedDetails.data.page === basesPage
+      ? parsedDetails.data
+      : null;
+  const [first, second] =
+    monthly?.members.map(
+      (id) => people.data?.find((person) => person.id === id)?.profiles.display_name,
+    ) ?? [];
+  const names: [string, string] | null =
+    !people.error && people.data?.length === 2 && first != null && second != null
+      ? [first, second]
+      : null;
   const last = Math.max(1, Math.ceil((payments.count ?? 0) / 20));
-  if (!payments.error && payments.count !== null && page > last) redirect(href(last));
-  const parsedBalances = balancesSchema.safeParse(balances.data),
-    rows = rowsSchema.safeParse(payments.data);
+  const lastBasesPage = details
+    ? Math.max(1, Math.ceil(details.total / details.pageSize))
+    : basesPage;
+  const validPage = !payments.error && payments.count !== null ? Math.min(page, last) : page;
+  const validBasesPage = Math.min(basesPage, lastBasesPage);
+  if (validPage !== page || validBasesPage !== basesPage)
+    redirect(href(validPage, validBasesPage, block, validBasesPage !== basesPage));
+  const rows = rowsSchema.safeParse(payments.data);
   const initial = opening.data
     ? openingSchema.safeParse({
         id: opening.data.id,
@@ -102,7 +162,7 @@ export default async function Settlement({
     <section className="stack">
       <PageHeader
         title="Acerto do casal"
-        description="Créditos e pagamentos de todos os períodos."
+        description={`Competência ${formatPeriod(month)}`}
         actions={
           <Link className="action-link" href={`/app/lancamentos?${shell}`}>
             Consultar movimentos de caixa
@@ -110,41 +170,28 @@ export default async function Settlement({
         }
       />
 
-      {balances.error ||
-      people.error ||
-      !parsedBalances.success ||
-      people.data?.length !== 2 ||
-      !people.data.every((m) => parsedBalances.data.some((b) => b.member_id === m.id)) ? (
-        <CollectionState state="error" />
+      {monthly && names ? (
+        <MonthlySettlementSummary data={monthly} names={names} shell={shell} />
       ) : (
-        <ul className="summary-grid">
-          {people.data.map((person) => {
-            const balance = parsedBalances.data.find((b) => b.member_id === person.id)!;
-            return (
-              <li className="surface stack" key={person.id} data-testid={`balance-${person.id}`}>
-                <h3>{person.profiles.display_name}</h3>
-                <dl className="purchase-totals">
-                  <div>
-                    <dt>Crédito confirmado</dt>
-                    <dd>
-                      <MoneyValue cents={balance.confirmed} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Crédito provisório</dt>
-                    <dd>
-                      <MoneyValue cents={balance.provisional} />
-                    </dd>
-                  </div>
-                </dl>
-                <p>
-                  Positivo: a receber. Negativo: a reembolsar. Provisório não altera o confirmado.
-                </p>
-              </li>
-            );
-          })}
-        </ul>
+        <CollectionState state="error" />
       )}
+
+      <MonthlySettlementLines
+        block={block}
+        data={details}
+        names={names}
+        links={{
+          filters: {
+            CONFIRMED: href(page, 1, 'CONFIRMED', true),
+            FORECAST: href(page, 1, 'FORECAST', true),
+            PROVISIONAL: href(page, 1, 'PROVISIONAL', true),
+          },
+          previous: basesPage > 1 ? href(page, basesPage - 1, block, true) : null,
+          next: basesPage < lastBasesPage ? href(page, basesPage + 1, block, true) : null,
+        }}
+        shell={shell}
+        paymentQuery={`${paymentQuery}&origem=bases${settlementBasesQuery(block, basesPage)}`}
+      />
       <FormPanel
         title={`Saldo inicial e decisões${initial?.success && initial.data.status === 'PENDING' ? ' · aguardando aceite' : ''}`}
         defaultOpen={Boolean(
@@ -210,13 +257,13 @@ export default async function Settlement({
                 ...row,
                 paid_on: bank_paid_on ?? paid_on,
               }))}
-              shell={`${shell}&pagina=${page}`}
+              shell={paymentQuery}
               pagination={{
                 page,
                 total: payments.count,
                 pageSize: 20,
-                previousHref: page > 1 ? href(page - 1) : null,
-                nextHref: page < last ? href(page + 1) : null,
+                previousHref: page > 1 ? href(page - 1, basesPage, block) : null,
+                nextHref: page < last ? href(page + 1, basesPage, block) : null,
               }}
             />
           </>

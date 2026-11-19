@@ -20,6 +20,7 @@ import { shellQuery } from '@/domain/navigation';
 import { PaymentSummary } from '@/components/payment-summary';
 import { CollectionState } from '@/components/collection-state';
 import { ReversalEditor } from '../../reversal-editor';
+import { settlementPaymentNavigation } from '../../settlement-query';
 import { readTransactionIdentity } from '@/server/transaction-duplicates';
 import { DuplicateIdentityNotice } from '../../../lancamentos/duplicate-summary';
 
@@ -203,8 +204,7 @@ export default async function PaymentDetail({
   const search = await searchParams;
   const shell = shellQuery(search);
   const reversalHistory = `/app/configuracoes?tipo=${reversalAction}&${shell}`;
-  const page =
-    typeof search.pagina === 'string' && /^[1-9]\d{0,4}$/.test(search.pagina) ? search.pagina : '1';
+  const { backHref, detailQuery } = settlementPaymentNavigation(shell, search);
   const names = [payment.member_a, payment.member_b].map(
     (id) => catalog?.members.find((m) => m.id === id)?.name ?? 'Integrante não disponível',
   ) as [string, string];
@@ -215,7 +215,7 @@ export default async function PaymentDetail({
         actions={
           <Link
             className="action-link icon-action"
-            href={`/app/acerto?${shell}&pagina=${page}`}
+            href={backHref}
             aria-label="Ver acerto do casal"
             title="Ver acerto do casal"
           >
@@ -306,7 +306,7 @@ export default async function PaymentDetail({
         client={client}
         target={{ kind: 'PAYMENT', id: paymentId }}
         pathname={'/app/acerto/pagamentos/' + paymentId}
-        query={`${shell}&pagina=${page}`}
+        query={detailQuery}
         page={financialEvidencePage(search.comprovantesPagina)}
       />
       <Link

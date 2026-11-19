@@ -2007,15 +2007,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-10-01 — Painel do acerto entre integrantes
 
-- [ ] **Entregar a história:** Como casal, queremos entender o saldo a acertar e sua origem.
+- [x] **Entregar a história:** Como casal, queremos entender o saldo a acertar e sua origem.
 
 **Depende de:** US-03-05, US-06-03, US-09-05. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar E01, compras ainda não pagas e mistura de dívidas externas.
-- [ ] Criar painel devido/pago/adiantado/reembolsado e detalhamento até cada base.
-- [ ] Separar previsão, confirmado e provisório; mostrar pendências que afetam o cálculo.
-- [ ] Permitir filtro por período sem transformar saldo anterior em despesa nova.
-- [ ] **GREEN/REFACTOR:** executar CT-09, CT-28, CT-29, CT-30; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar E01, compras ainda não pagas e mistura de dívidas externas.
+- [x] Criar painel devido/pago/adiantado/reembolsado e detalhamento até cada base.
+- [x] Separar previsão, confirmado e provisório; mostrar pendências que afetam o cálculo.
+- [x] Permitir filtro por período sem transformar saldo anterior em despesa nova.
+- [x] **GREEN/REFACTOR:** executar CT-09, CT-28, CT-29, CT-30; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** O painel explica 430 no E01 e não soma dívida ao amigo com dívida interna como obrigações duplicadas.
 

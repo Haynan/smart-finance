@@ -976,6 +976,9 @@ isOneToOne: false
 "list_financial_evidence":
 { Args: { "p_page"?: number,"p_target_id": string,"p_target_kind": string }; Returns: Json
                            },
+"list_monthly_settlement_lines":
+{ Args: { "p_block": string,"p_page"?: number,"p_period": string }; Returns: Json
+                           },
 "list_purchase_funding_pending":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
@@ -1096,11 +1099,17 @@ isOneToOne: false
 "read_monthly_plan":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
+"read_monthly_settlement":
+{ Args: { "p_period": string }; Returns: Json
+                           },
 "read_payment_candidates":
 { Args: { "p_account_id"?: string,"p_from"?: string,"p_mode"?: string,"p_obligation_id": string,"p_page"?: number,"p_term"?: string,"p_to"?: string }; Returns: Json
                            },
 "read_purchase_funding":
 { Args: { "p_obligation_id": string }; Returns: Json
+                           },
+"read_settlement_event":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "receive_pluggy_event":
 { Args: { "p_account_external_id"?: string,"p_created_at_from"?: string,"p_event": string,"p_event_id"?: string,"p_fingerprint"?: string,"p_item_id": string,"p_mode": string,"p_resource_ids"?: (string)[],"p_slot": string }; Returns: Json
