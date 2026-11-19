@@ -2,14 +2,14 @@
 
 **Objetivo vigente em 18/11/2026.** Concluir as Sprints 07–12 do PRD, com PR, merge na main e conferência da árvore integrada a cada sprint validada. As Sprints 07–09 estão integradas à `main`. A Sprint 10 segue na branch `codex/sprint-10-acerto`, no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`. Dados sintéticos, Pluggy em mock e CI de Qualidade manual nesta etapa. Sandbox externo, dados pessoais, migração remota e publicação seguem os gates e autorizações próprias.
 
-| Sprint                                    | Estado                         | Próximo gate                                                       |
-| ----------------------------------------- | ------------------------------ | ------------------------------------------------------------------ |
-| 07 — recorrências, calendário e orçamento | Integrada na main.             | Árvore integrada conferida em 0bafb95.                             |
-| 08 — conciliação, diferenças e evidências | Integrada na main.             | Árvore integrada conferida em 0861547.                             |
-| 09 — empréstimos e cartões de terceiros   | Integrada na main.             | Árvore integrada conferida em aefeeac.                             |
-| 10 — acertos, fechamento e relatórios     | US-10-01 e US-10-02 validadas. | US-10-03 em execução. Fechar e reabrir competências com histórico. |
-| 11 — operação, backup e endurecimento     | Pendente.                      | Esquema financeiro e relatórios validados.                         |
-| 12 — homologação e publicação             | Pendente.                      | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD.    |
+| Sprint                                    | Estado                         | Próximo gate                                                     |
+| ----------------------------------------- | ------------------------------ | ---------------------------------------------------------------- |
+| 07 — recorrências, calendário e orçamento | Integrada na main.             | Árvore integrada conferida em 0bafb95.                           |
+| 08 — conciliação, diferenças e evidências | Integrada na main.             | Árvore integrada conferida em 0861547.                           |
+| 09 — empréstimos e cartões de terceiros   | Integrada na main.             | Árvore integrada conferida em aefeeac.                           |
+| 10 — acertos, fechamento e relatórios     | US-10-01 a US-10-03 validadas. | US-10-04 em execução. Implementar a Visão geral e os relatórios. |
+| 11 — operação, backup e endurecimento     | Pendente.                      | Esquema financeiro e relatórios validados.                       |
+| 12 — homologação e publicação             | Pendente.                      | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD.  |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
 

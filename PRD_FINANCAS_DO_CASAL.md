@@ -2035,15 +2035,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-10-03 — Fechamento e reabertura de competência
 
-- [ ] **Entregar a história:** Como casal, queremos preservar meses revisados e conhecer exceções.
+- [x] **Entregar a história:** Como casal, queremos preservar meses revisados e conhecer exceções.
 
 **Depende de:** US-10-02, US-08-05. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar pendências, contas não pagas, erro de integridade e estorno tardio.
-- [ ] Criar checklist de revisão e snapshot de fechamento com exceções explícitas.
-- [ ] Bloquear fechamento de erro de integridade; manter compromissos pendentes sem fingir pagamento.
-- [ ] Implementar reabertura justificada e ajustes em período aberto para fatos tardios.
-- [ ] **GREEN/REFACTOR:** executar CT-08, CT-36, CT-48, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar pendências, contas não pagas, erro de integridade e estorno tardio.
+- [x] Criar checklist de revisão e snapshot de fechamento com exceções explícitas.
+- [x] Bloquear fechamento de erro de integridade; manter compromissos pendentes sem fingir pagamento.
+- [x] Implementar reabertura justificada e ajustes em período aberto para fatos tardios.
+- [x] **GREEN/REFACTOR:** executar CT-08, CT-36, CT-48, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Alterar renda atual não muda mês fechado; exceção preservada continua rastreável.
 

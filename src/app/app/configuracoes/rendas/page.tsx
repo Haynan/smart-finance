@@ -107,15 +107,18 @@ export default async function IncomePage({
           </div>
         }
       />
-      <IncomeSummary basis={basis.data} names={names} />
+      <IncomeSummary basis={basis.data} names={names} closed={!!closure.data} />
       <details className="disclosure">
         <summary>Como funciona</summary>
         <p>Renda bancária ou do onboarding não confirma o rateio. Revise cada integrante.</p>
       </details>
       {closure.data && (
-        <p role="status">
-          Competência fechada. Alterações exigem reabertura justificada no fluxo de fechamento.
-        </p>
+        <div className="stack">
+          <p role="status">Competência fechada. Alterações exigem reabertura justificada.</p>
+          <Link className="action-link" href={`/app/acerto/fechamento?periodo=${raw}`}>
+            Ver fechamento da competência
+          </Link>
+        </div>
       )}
       <div className="income-cards">
         {people.data.map((person, index) => (

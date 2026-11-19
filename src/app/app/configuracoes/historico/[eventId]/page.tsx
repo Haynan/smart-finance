@@ -52,6 +52,7 @@ import {
   reimbursementReversalSchema,
 } from '@/app/app/acerto/reembolsos/reimbursement-contract';
 import { SettlementAmount } from '@/app/app/acerto/monthly-settlement-summary';
+import { PeriodClosureAudit } from './period-closure-audit';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -303,6 +304,15 @@ export default async function AuditDetail({
         />
       ) : data.action.startsWith('transfer.') ? (
         <TransferAudit changes={data.changes} catalog={catalog} shell="" />
+      ) : data.action === 'period.close' || data.action === 'period.reopen' ? (
+        <PeriodClosureAudit
+          action={data.action}
+          after={changes.after}
+          client={client}
+          eventId={eventId}
+          reverses={data.reverses}
+          search={search}
+        />
       ) : reimbursement ? (
         reimbursement.success && reimbursement.data.id === data.entity_id ? (
           <section className="stack">

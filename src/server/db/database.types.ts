@@ -913,6 +913,9 @@ isOneToOne: false
 "classify_transactions":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"close_period":
+{ Args: { "p_acceptances": Json,"p_key": string,"p_period": string,"p_reason": string,"p_stamp": string,"p_version": number }; Returns: Json
+                           },
 "commit_file_import_batch":
 { Args: { "p_actor_user_id": string,"p_approved": Json,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
@@ -981,6 +984,9 @@ isOneToOne: false
                            },
 "list_monthly_settlement_lines":
 { Args: { "p_block": string,"p_page"?: number,"p_period": string }; Returns: Json
+                           },
+"list_period_closure_exceptions":
+{ Args: { "p_kind": string,"p_page"?: number,"p_period": string,"p_version": number }; Returns: Json
                            },
 "list_purchase_funding_pending":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
@@ -1117,6 +1123,9 @@ isOneToOne: false
 "read_payment_candidates":
 { Args: { "p_account_id"?: string,"p_from"?: string,"p_mode"?: string,"p_obligation_id": string,"p_page"?: number,"p_term"?: string,"p_to"?: string }; Returns: Json
                            },
+"read_period_closure":
+{ Args: { "p_period": string }; Returns: Json
+                           },
 "read_purchase_funding":
 { Args: { "p_obligation_id": string }; Returns: Json
                            },
@@ -1170,6 +1179,9 @@ isOneToOne: false
                            },
 "release_sync_job":
 { Args: { "p_error_code"?: string,"p_job_id": string,"p_lease_token": string,"p_retry_after_seconds"?: number,"p_version": number }; Returns: Json
+                           },
+"reopen_period":
+{ Args: { "p_key": string,"p_period": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "report_occurrence_payment":
 { Args: { "p_cents": string,"p_id": string,"p_key": string,"p_paid_on": string,"p_reason": string,"p_version": number }; Returns: Json

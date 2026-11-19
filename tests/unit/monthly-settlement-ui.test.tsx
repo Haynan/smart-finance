@@ -186,6 +186,7 @@ beforeEach(() => {
       ]);
     if (name === 'payments_read') return query([], 0);
     if (name === 'opening_balances_read') return query(null);
+    if (name === 'period_closures') return query(null);
     return query([
       { member_id: a, confirmed: '45000', provisional: '8000' },
       { member_id: b, confirmed: '-45000', provisional: '-8000' },
@@ -213,6 +214,19 @@ async function show(params: Record<string, string> = {}, hidden = false) {
     </HiddenValues>,
   );
 }
+
+test('US-10-03 reconhece a competência fechada e abre sua trilha sem perder a privacidade', async () => {
+  const current = mocks.from.getMockImplementation();
+  mocks.from.mockImplementation((name) =>
+    name === 'period_closures' ? query({ reopened_at: null }) : current?.(name),
+  );
+  await show({ ocultar: '1' }, true);
+  expect(screen.getByText(/Competência .*Fechada/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Fechamento da competência' })).toHaveAttribute(
+    'href',
+    '/app/acerto/fechamento?periodo=2044-03&ocultar=1',
+  );
+});
 
 test('explica o E01, saldo anterior e dívida externa em seções da mesma competência', async () => {
   await show();

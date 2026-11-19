@@ -80,7 +80,7 @@ export default async function Settlement({
     month === '9999-12'
       ? paymentRows.lte('posting_date', '9999-12-31')
       : paymentRows.lt('posting_date', anchoredMonth(period, 1));
-  const [report, detailResult, people, payments, opening] = await Promise.all([
+  const [report, detailResult, people, payments, opening, closure] = await Promise.all([
     client.rpc('read_monthly_settlement', { p_period: period }),
     client.rpc('list_monthly_settlement_lines', {
       p_period: period,
@@ -103,7 +103,18 @@ export default async function Settlement({
       .eq('household_id', membership.household_id)
       .neq('status', 'REVERSED')
       .maybeSingle(),
+    client
+      .from('period_closures')
+      .select('reopened_at')
+      .eq('household_id', membership.household_id)
+      .eq('period', period)
+      .maybeSingle(),
   ]);
+  const periodStatus = closure.data
+    ? closure.data.reopened_at
+      ? ' · Reaberta'
+      : ' · Fechada'
+    : '';
   const parsedReport = parseResult(report.data, monthlySettlementSchema);
   const monthly =
     !report.error && parsedReport.ok && parsedReport.data.period === period
@@ -162,11 +173,14 @@ export default async function Settlement({
     <section className="stack">
       <PageHeader
         title="Acerto do casal"
-        description={`Competência ${formatPeriod(month)}`}
+        description={`Competência ${formatPeriod(month)}${periodStatus}`}
         actions={
           <>
             <Link className="action-link" href={`/app/acerto/reembolsos?${shell}`}>
               Reembolsos
+            </Link>
+            <Link className="action-link" href={`/app/acerto/fechamento?${shell}`}>
+              Fechamento da competência
             </Link>
             <Link className="action-link" href={`/app/lancamentos?${shell}`}>
               Consultar movimentos de caixa

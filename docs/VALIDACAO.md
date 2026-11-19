@@ -1,5 +1,11 @@
 # Evidências de validação
 
+## US-10-03 — fechamento e reabertura
+
+- O RED inicial acumulou 41 falhas esperadas em 67 asserções SQL. Reproduziu projeção alterada depois do fechamento, estorno tardio modificando o mês anterior, fatura aberta fora do checklist e par de lançamentos incorreto apesar de soma zero. O RED de rastreabilidade registrou outras cinco falhas enquanto o leitor das exceções históricas estava ausente. Os testes de interface reproduziram checklist, foco, snapshot, histórico legado e repetição de comando.
+- Passaram **73 asserções pgTAP da história** e **470 em 14 arquivos de regressão**. CT-08 conservou renda e bases congeladas. CT-36 manteve março após compensação em abril. CT-48 exigiu aceitar a renda projetada e as obrigações abertas. No CT-56, a revisão do provedor preservou os lançamentos já aprovados. A fatura contribuiu só com seu saldo residual. A primeira exceção permaneceu consultável após pagar no mês reaberto e fechar novamente. A migração 046 foi aplicada transacionalmente à stack local sintética. Revisão independente somente leitura **APPROVED**.
+- Passaram **61 Vitest em seis arquivos**, TypeScript e build otimizada. As **10 jornadas Chromium de regressão** passaram. A nova jornada passou duas vezes depois de restringir a busca do alerta ao conteúdo principal. A interface exibiu R$ 7.000 projetados após alterar o mês-fonte para R$ 6.000, preservou R$ 50 no Acerto fechado, registrou o estorno de abril e rastreou a obrigação aceita de R$ 73,50. Teclado, foco, ocultação, axe e 360 px foram validados. Logs em `%TEMP%/smart-finance-us1003-vitest.log`, `%TEMP%/smart-finance-us1003-build-chromium.log` e `%TEMP%/smart-finance-us1003-chromium-final.log`.
+
 ## US-10-02 — reembolso do casal
 
 - O RED final teve 33 falhas esperadas em 43 asserções SQL. Reproduziu a ausência de baixa bilateral, de estorno e de proteção da mesma saída quando a contraparte chega depois ou quando o provedor altera a origem. Os REDs de TypeScript também detectaram pendências omitidas, histórico incompleto, confirmação sem destino e bloqueio indevido na interface ao anexar a entrada de uma saída fechada.
