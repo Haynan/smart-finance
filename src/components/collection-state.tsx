@@ -1,8 +1,13 @@
+import type { ComponentProps } from 'react';
+
 export function CollectionState({
   state,
+  message,
+  ...props
 }: {
   state: 'loading' | 'empty' | 'error' | 'stale' | 'missing';
-}) {
+  message?: string;
+} & Pick<ComponentProps<'p'>, 'ref' | 'tabIndex'>) {
   const messages = {
     loading: 'Carregando registros…',
     empty:
@@ -14,12 +19,13 @@ export function CollectionState({
   };
   return (
     <p
+      {...props}
       className="collection-state"
       data-state={state}
       role={state === 'error' ? 'alert' : 'status'}
       aria-busy={state === 'loading' ? true : undefined}
     >
-      {messages[state]}
+      {message ?? messages[state]}
     </p>
   );
 }

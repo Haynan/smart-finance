@@ -183,3 +183,23 @@ O download de comprovante usa uma solicitação POST de mesma origem, com MFA, a
 Para portabilidade, selecione os CSVs necessários em Relatórios e use o backup cifrado para preservar vínculos e comprovantes. Confira o pacote antes de excluir dados por decisão do casal. Para revogar acesso, siga o procedimento de identidade deste guia. A allowlist local controla consultas mesmo quando uma sessão emitida ainda aguarda expiração. O consentimento de cada conexão segue sua jornada no provedor.
 
 A matriz da Sprint 11 usa os controles aplicáveis de identidade, autorização, armazenamento, cache e registro do ASVS em uma stack sintética. As provas externas de OAuth, TLS do ambiente publicado e fluxo de contas pessoais seguem as fases previstas no PRD. [OWASP ASVS 5.0.0](https://asvs.owasp.org/)
+
+## US-11-04 — laboratório de desempenho
+
+1. Copie `supabase/config.toml`, `supabase/migrations` e `supabase/seed.sql` para outro diretório local. Na cópia, use `project_id = "smart-finance-performance-rfc"` e portas 55320–55324 no lugar de 54320–54324. Inicie essa stack com `pnpm exec supabase start --workdir <diretório-do-laboratório>`.
+2. Confira o nome do container e a API local em 127.0.0.1:55321. O comando abaixo gera dados sintéticos para março e abril de 2049. Execute exclusivamente nesse laboratório.
+
+```powershell
+Get-Content -Raw tests/fixtures/performance.sql | docker exec -i supabase_db_smart-finance-performance-rfc psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres
+```
+
+3. No mesmo terminal, configure a API e as chaves locais do laboratório, sem imprimir credenciais nem gravá-las no repositório. Use `APP_ENV=test`, `PLUGGY_MODE=mock` e `SMART_FINANCE_PERFORMANCE_LAB=1`. A porta 3000 deve estar livre.
+
+```powershell
+pnpm build
+pnpm exec playwright test -c playwright.performance.config.ts
+```
+
+O Playwright inicia o servidor da build otimizada e verifica paginação, filtros, teclado, contraste automatizado e a resposta privada em mobile e desktop. Compare os resultados pré e pós-ajuste com a mesma massa e as mesmas condições. LCP, INP e CLS registrados aqui são amostras locais em Chromium. [Core Web Vitals](https://web.dev/articles/vitals)
+
+Ao terminar, pare somente o laboratório com `pnpm exec supabase stop --project-id smart-finance-performance-rfc --workdir <diretório-do-laboratório>` para conservar os dados de teste.

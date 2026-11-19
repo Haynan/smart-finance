@@ -6,8 +6,20 @@ import { loadEnvFile } from 'node:process';
 import { createHmac } from 'node:crypto';
 import { assertLocalDatabase } from '../../scripts/local-database.mjs';
 
-if (existsSync('.env.local')) loadEnvFile('.env.local');
-assertLocalDatabase(process.env);
+if (process.env.SMART_FINANCE_PERFORMANCE_LAB === '1') {
+  if (
+    process.env.APP_ENV !== 'test' ||
+    process.env.PLUGGY_MODE !== 'mock' ||
+    process.env.SUPABASE_PROJECT_REF ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== 'http://127.0.0.1:55321' ||
+    !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    !process.env.SUPABASE_SECRET_KEY
+  )
+    throw new Error('Sessão do laboratório exige a API sintética 127.0.0.1:55321 e chaves locais.');
+} else {
+  if (existsSync('.env.local')) loadEnvFile('.env.local');
+  assertLocalDatabase(process.env);
+}
 
 const fixtures = {
   A: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'a@example.test' },

@@ -452,3 +452,41 @@ test('US-10-04 / E03: distingue consumo por competência, custos e movimentos de
     await clearFixtureMfa();
   }
 });
+
+test('US-11-04 / UX-06,16: intervalo do relatório segue para CSV e filtros locais não passam ao menu', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await privateSession(context);
+  try {
+    await page.goto(
+      '/app/relatorios?periodo=2049-03&perspectiva=b&ocultar=1&visao=caixa&pagina=2&inicio=2049-02&fim=2049-05',
+    );
+    const main = page.locator('main');
+    await expect(main.getByText(/O relatório exibe uma competência por vez/)).toBeVisible();
+    const mobile = page.getByRole('navigation', { name: 'Navegação mobile', exact: true });
+    await expect(mobile.getByRole('link', { name: 'Compromissos', exact: true })).toHaveAttribute(
+      'href',
+      '/app/compromissos?periodo=2049-03&perspectiva=b&ocultar=1',
+    );
+    const more = mobile.getByRole('button', { name: 'Mais', exact: true });
+    await more.press('Enter');
+    const menu = page.getByRole('dialog', { name: 'Mais opções', exact: true });
+    await expect(menu.getByRole('link', { name: 'Contas e cartões', exact: true })).toHaveAttribute(
+      'href',
+      '/app/contas?periodo=2049-03&perspectiva=b&ocultar=1',
+    );
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await main.getByRole('link', { name: 'Exportar intervalo em CSV', exact: true }).press('Enter');
+    await expect(page.getByLabel('Período inicial', exact)).toHaveValue('02/2049');
+    await expect(page.getByLabel('Período final', exact)).toHaveValue('05/2049');
+    await expect(page.getByRole('button', { name: 'Mostrar valores', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await clearFixtureMfa();
+  }
+});

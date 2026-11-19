@@ -2129,15 +2129,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-11-04 — Desempenho e auditoria de UX
 
-- [ ] **Entregar a história:** Como integrante, quero fluidez, legibilidade e acessibilidade nos dispositivos reais.
+- [x] **Entregar a história:** Como integrante, quero fluidez, legibilidade e acessibilidade nos dispositivos reais.
 
 **Depende de:** US-11-03. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Rodar E2E com 50.000 registros, teclado e viewports antes dos ajustes finais.
-- [ ] Conferir índices, paginação, carregamento de gráficos e ausência de chamadas em cascata desnecessárias.
-- [ ] Executar axe, conferir as alterações visuais e verificar teclado nos fluxos alterados, conforme §6.7; sem leitor de tela.
-- [ ] Corrigir todos os desvios UX-01–24 e registrar métricas de laboratório sem chamá-las de tráfego real.
-- [ ] **GREEN/REFACTOR:** executar CT-42, CT-50 e metas da seção 11.5; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Rodar E2E com 50.000 registros, teclado e viewports antes dos ajustes finais.
+- [x] Conferir índices, paginação, carregamento de gráficos e ausência de chamadas em cascata desnecessárias.
+- [x] Executar axe, conferir as alterações visuais e verificar teclado nos fluxos alterados, conforme §6.7; sem leitor de tela.
+- [x] Corrigir todos os desvios UX-01–24 e registrar métricas de laboratório sem chamá-las de tráfego real.
+- [x] **GREEN/REFACTOR:** executar CT-42, CT-50 e metas da seção 11.5; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Fluxos críticos funcionam em 360 px e teclado; nenhuma tabela baixa todo o histórico para o cliente.
 

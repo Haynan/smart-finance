@@ -62,6 +62,6 @@ select ok(coalesce(c.relrowsecurity
   format('%s só é acessada indiretamente pela RPC autorizada',v.table_name))
 from (values ('private.financial_export_rate_limits'),('private.financial_export_reservations')) v(table_name)
 left join pg_class c on c.oid=to_regclass(v.table_name) order by v.table_name;
-select is(private.backup_schema_version(),'202611190052','A série do backup identifica o novo esquema');
+select is(private.backup_schema_version(),'202611190053','A série do backup identifica o novo esquema');
 select * from finish();
 rollback;

@@ -1,5 +1,59 @@
 # Evidências de validação
 
+## US-11-04 — desempenho e auditoria de UX
+
+Os REDs de interface reproduziram o relatório mensal silencioso diante de um intervalo, links do menu global com parâmetros específicos de outra tela e falhas de leitura sem uma ação de recuperação. O Chromium reproduziu a ausência do aviso do relatório em 360 px na build de `d7a8093`. A primeira carga de 50 mil movimentos usou UUIDs que o validador rejeitou. A fixture passou a conferir versão e variante dos UUIDs e foi reaplicada em uma stack sintética nova. A linha de base do navegador usa essa massa corrigida, a build de `d7a8093` e o esquema 052.
+
+### Comparação no Chromium
+
+Chromium 158.0.8127.18, Windows, 12 processadores lógicos, loopback sem limitação de rede, cache HTTP do navegador desativado por interceptação e processo do servidor aquecido. Os integrantes B e A percorreram 360×800 e 1440×900, respectivamente. Cinco documentos por integrante na Visão geral e em Lançamentos, um por integrante nas demais rotas. O INP local usa Enter no controle de privacidade. São amostras de laboratório sem percentil de campo. [Core Web Vitals](https://web.dev/articles/vitals)
+
+| Rota                 | LCP 360 px antes → depois | LCP 1440 px antes → depois |
+| -------------------- | ------------------------: | -------------------------: |
+| Visão geral, mediana |            4.616 → 448 ms |             4.576 → 480 ms |
+| Lançamentos, mediana |              472 → 544 ms |               528 → 500 ms |
+| Conferir pagamentos  |            8.196 → 660 ms |             8.072 → 608 ms |
+| Relatórios           |            3.980 → 440 ms |             4.340 → 556 ms |
+| Acerto do casal      |            1.084 → 424 ms |             1.220 → 408 ms |
+| Calendário           |          1.212 → 1.536 ms |           1.248 → 1.708 ms |
+
+Na linha de base, o INP ficou entre 8 e 32 ms e o CLS em 0. Lançamentos devolveu 50 linhas por página, com 45.000 resultados em março e 5.000 em abril. As quatro respostas JSON ocuparam de 41.899 a 43.133 bytes decodificados. Os valores iniciais de Conferir pagamentos refletem o estado de erro do servidor. PostgreSQL e PostgREST registraram quatro cancelamentos 57014 no RPC de candidatos. Depois de registrar as métricas, o harness atingiu seu timeout ao localizar o campo Conta em Lançamentos. Logs em `%TEMP%/smart-finance-us1104-browser-rfc-baseline.log`.
+
+Na rodada final, **2/2 jornadas de carga** passaram. O INP ficou entre 8 e 104 ms, o CLS em 0 e o maior LCP em 1.708 ms. O calendário teve uma amostra por viewport. O maior HTML foi de 306.065 bytes e o maior RSC de 65.590 bytes, decodificados. As duas sessões confirmaram navegação por teclado, axe sem violações nas checagens, ausência de rolagem horizontal, dados paginados, filtros por conta e categoria, gráfico e controle de privacidade. A busca filtrada encontrou o pagamento sintético conhecido. Um primeiro GREEN mediu as seis rotas, mas parou em outro seletor de Conta. O seletor foi corrigido no harness. A jornada adicional de intervalo e menu a 360 px passou. TypeScript e 40 Vitest focados passaram. Logs em `%TEMP%/smart-finance-us1104-browser-rfc-final.log` e `%TEMP%/smart-finance-us1104-ux-green.log`.
+
+### Comparação no PostgreSQL
+
+As leituras 052 e 053 usaram a mesma família sintética, competência 03/2049 e papel autenticado AAL2. O SHA-256 da chave `data` do JSONB foi idêntico nas sete respostas. A consulta ampla conservou 33.567 candidatos e a consulta da primeira conta, 1.889. Ambas devolvem até 20 resultados por página. A sugestão inicial manteve o mesmo candidato conhecido.
+
+| Leitura                         | Esquema 052 | Esquema 053 |
+| ------------------------------- | ----------: | ----------: |
+| Relatório                       |    4.745 ms |      524 ms |
+| Detalhe de categoria            |      337 ms |       58 ms |
+| Acerto                          |      849 ms |       82 ms |
+| Orçamento                       |    2.767 ms |      114 ms |
+| Conciliação ampla               |   21.313 ms |      354 ms |
+| Conciliação filtrada por conta  |    1.100 ms |       48 ms |
+| Sugestão inicial de conciliação |   45.483 ms |      549 ms |
+
+A migração reúne as exceções por competência antes de compor orçamento, despesas e pendências. A conciliação avalia em conjunto as origens simples e preserva as validações anteriores para identidades compostas, pagamentos com histórico e devoluções. As regras de confirmação de pagamento continuam no fluxo que grava a decisão. As medidas são do laboratório local.
+
+O RED pgTAP 284 passou cinco asserções e falhou na consulta que exigia o novo conjunto de origens em revisão. Depois da migração, passaram 766 asserções em 27 suítes, incluindo fechamento, reabertura, fatura mista, pagamentos provisórios e reentrada. A função privada recusa execução aos papéis da API. Os planos usaram os índices existentes. Lançamentos devolveu duas páginas distintas de 50 linhas. O detalhe da categoria devolveu 20 de 10.441 origens na amostra. Planos, comparação e regressões em `%TEMP%/smart-finance-1104-*-rfc-052.log`, `%TEMP%/smart-finance-1104-*-rfc-053.log` e `%TEMP%/smart-finance-1104-sql-green-rfc.log`.
+
+A migração 053 foi aplicada transacionalmente ao banco sintético de desenvolvimento. `pnpm db:types` conferiu o contrato público. O ensaio revertido da captura 053 chegou a `rows-end` com 56.005 registros e validou o catálogo do backup. O laboratório foi parado com os volumes preservados.
+
+### Auditoria UX-01–24
+
+| Regras            | Evidência                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UX-01, 02, 05, 12 | `design-system.spec.ts` verifica alvos mobile, valor integral e descrições extensas a 360 px. `history.spec.ts` confere equivalência entre lista mobile e tabela desktop. O laboratório verifica axe e largura do documento nos fluxos críticos.                                                                                                                              |
+| UX-03, 21         | `sync.spec.ts` e `reconnection.spec.ts` verificam estados da sincronização, origem e manutenção do histórico local ao recuperar uma conexão. A interface usa o último sucesso observado.                                                                                                                                                                                      |
+| UX-04, 18         | A Visão geral mostra quatro indicadores. `financial-reports.spec.ts` verifica o gráfico e a tabela equivalente, valores, vínculos de origem e as bases de competência e caixa.                                                                                                                                                                                                |
+| UX-06, 16, 17     | `product.spec.ts`, `navigation-context.spec.ts` e `history.spec.ts` verificam teclado, retorno de foco, privacidade e filtros. A jornada nova verifica Escape no menu, a manutenção de período, perspectiva e ocultação, e a retirada de parâmetros locais ao trocar de módulo. O intervalo de várias competências segue para a exportação paginada com os meses preenchidos. |
+| UX-07, 10, 22     | As mensagens financeiras e de recuperação são em português. `financial-report-ui.test.tsx` verifica os estados de leitura e os atalhos de recuperação com o contexto correto. `monthly-plan.spec.ts` e `purchase-funding.spec.ts` distinguem previsão, valor confirmado e origem pendente. A jornada de identidade verifica acesso negado e TOTP.                             |
+| UX-08, 09, 11, 19 | `bank-reconciliation.spec.ts`, `debt-repayments.spec.ts` e `period-closure.spec.ts` verificam prévia, motivo, efeito financeiro, responsabilidade pactuada e proteção contra confirmação concorrente. `payment-match.spec.ts` verifica que sugestões não dão baixa.                                                                                                           |
+| UX-13, 14, 15     | `product.spec.ts` e `transaction-review.spec.ts` verificam rascunho após conflito. `onboarding.spec.ts` verifica retomada das etapas. `calendar.spec.ts` confere a mesma data e o mesmo estado financeiro na lista e no calendário. Os períodos usam America/Fortaleza.                                                                                                       |
+| UX-20, 23, 24     | `transaction-review.spec.ts` verifica que o recibo permanece com a lista vazia. `product.spec.ts` cobre desfazer e histórico. `pwa.spec.ts`, `financial-export.spec.ts` e `security-matrix.spec.ts` exercitam CT-50, bloqueio offline, logout, troca de família e ausência de extrato em cache.                                                                               |
+
 ## US-11-03 — segurança e privacidade
 
 - Os REDs reproduziram a ausência da cota persistida, resposta HTTP 503 no lugar de 429, mensagem sem prazo para nova tentativa e ticket de comprovante como URL. No Chromium, o GET antigo retornou 404 e a nova jornada esperava 405. A revisão também reproduziu a possibilidade de perder o débito ao reverter a leitura na mesma transação.

@@ -6,7 +6,14 @@ import { HiddenValues } from '@/components/privacy';
 import { FinancialReportView } from '@/app/app/relatorios/financial-report-view';
 import ReportsPage from '@/app/app/relatorios/page';
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+import ReportExportPage from '@/app/app/relatorios/exportar/page';
+import ReconciliationPage from '@/app/app/conciliacao/page';
+
+const { rpc, redirect } = vi.hoisted(() => ({ rpc: vi.fn(), redirect: vi.fn() }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  redirect,
+}));
 vi.mock('@/server/auth/access', () => ({
   privatePage: async () => ({ client: { rpc }, membership: { household_id: a } }),
 }));
@@ -276,3 +283,125 @@ test('consulta as origens paginadas da categoria certa e mantém período e priv
   );
   expect(table.queryByText(/180,00/)).not.toBeInTheDocument();
 });
+
+test('encaminha o intervalo de vários meses ao CSV sem mostrar subtotal de um mês', async () => {
+  rpc.mockResolvedValueOnce({ data: null, error: null });
+  const search = {
+    periodo: '2047-03',
+    perspectiva: 'b',
+    ocultar: '1',
+    visao: 'caixa',
+    inicio: '2047-02',
+    fim: '2047-05',
+  };
+  const report = await ReportsPage({ searchParams: Promise.resolve(search) });
+  render(<HiddenValues value>{report}</HiddenValues>);
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'O relatório exibe uma competência por vez.',
+  );
+  expect(screen.getByText('02/2047 a 05/2047')).toBeVisible();
+  expect(rpc).not.toHaveBeenCalled();
+  const exportLink = screen.getByRole('link', { name: 'Exportar intervalo em CSV' });
+  const exportUrl = new URL(exportLink.getAttribute('href')!, window.location.origin);
+  expect(exportUrl.pathname).toBe('/app/relatorios/exportar');
+  expect(Object.fromEntries(exportUrl.searchParams)).toEqual(search);
+  expect(screen.getByRole('link', { name: 'Ver competência' })).toHaveAttribute(
+    'href',
+    '/app/relatorios?periodo=2047-03&perspectiva=b&ocultar=1&visao=caixa',
+  );
+
+  cleanup();
+  const exportPage = await ReportExportPage({
+    searchParams: Promise.resolve(Object.fromEntries(exportUrl.searchParams)),
+  });
+  render(<HiddenValues value>{exportPage}</HiddenValues>);
+  expect(screen.getByLabelText('Período inicial')).toHaveValue('02/2047');
+  expect(screen.getByLabelText('Período final')).toHaveValue('05/2047');
+  expect(screen.getByRole('button', { name: 'Exportar CSV' })).toBeDisabled();
+  expect(screen.getByRole('link', { name: 'Voltar aos relatórios' })).toHaveAttribute(
+    'href',
+    '/app/relatorios?periodo=2047-03&perspectiva=b&ocultar=1&visao=caixa&inicio=2047-02&fim=2047-05',
+  );
+});
+
+test.each([
+  ['2047-13', '2047-05'],
+  ['2047-05', '2047-04'],
+  ['2047-03', undefined],
+])(
+  'mostra intervalo inválido sem consultar os dados do relatório (%s / %s)',
+  async (inicio, fim) => {
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    render(
+      await ReportsPage({
+        searchParams: Promise.resolve({ periodo: '2047-03', visao: 'caixa', inicio, fim }),
+      }),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/intervalo/i);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Ver competência' })).toBeVisible();
+  },
+);
+
+test('um intervalo de um mês normaliza a URL e o filtro global à mesma competência', async () => {
+  rpc.mockResolvedValueOnce({ data: null, error: null });
+  redirect.mockImplementationOnce(() => {
+    throw new Error('redirecionamento sintético');
+  });
+  await expect(
+    ReportsPage({
+      searchParams: Promise.resolve({
+        periodo: '2047-03',
+        visao: 'caixa',
+        inicio: '2047-05',
+        fim: '2047-05',
+      }),
+    }),
+  ).rejects.toThrow('redirecionamento sintético');
+  expect(redirect).toHaveBeenCalledExactlyOnceWith('/app/relatorios?periodo=2047-05&visao=caixa');
+  expect(rpc).not.toHaveBeenCalled();
+});
+test.each([
+  {
+    page: ReportsPage,
+    filters: { visao: 'caixa' },
+    href: '/app/relatorios?periodo=2047-03&perspectiva=b&ocultar=1&visao=caixa',
+    message: 'Não foi possível consultar o relatório desta competência.',
+  },
+  {
+    page: ReportsPage,
+    filters: { categoria: housing, pagina: '2', origensPagina: '3' },
+    href:
+      '/app/relatorios?periodo=2047-03&perspectiva=b&ocultar=1&pagina=2&categoria=' +
+      housing +
+      '&origensPagina=3',
+    message: 'Não foi possível consultar os gastos desta categoria.',
+  },
+  {
+    page: ReconciliationPage,
+    filters: { pagina: '2' },
+    href: '/app/conciliacao?periodo=2047-03&perspectiva=b&ocultar=1&pagina=2',
+    message: 'Não foi possível consultar as obrigações para conferir.',
+  },
+])(
+  'permite repetir a leitura no mesmo filtro após focar um erro contextual',
+  async ({ page, filters, href, message }) => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'detalhe interno não exibido' } });
+    const result = await page({
+      searchParams: Promise.resolve({
+        periodo: '2047-03',
+        perspectiva: 'b',
+        ocultar: '1',
+        ...filters,
+      }),
+    });
+    render(<HiddenValues value>{result}</HiddenValues>);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(message);
+    expect(alert).toHaveFocus();
+    expect(screen.queryByText('detalhe interno não exibido')).toBeNull();
+    const retry = screen.getByRole('link', { name: 'Tentar novamente' });
+    expect(retry).toHaveAttribute('href', href);
+    expect(retry).not.toHaveAttribute('aria-disabled');
+  },
+);

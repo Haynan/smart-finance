@@ -9,6 +9,7 @@ import { useHydrated } from '@/components/use-hydrated';
 import { formatPeriod, parsePeriod } from '@/domain/dates/civil';
 import { exportDatasets, exportFiltersSchema, type ExportFilters } from '@/domain/financial-export';
 import { collectFinancialExport } from '../export-client';
+import type { ReportInterval } from '../report-navigation';
 
 const origins: Record<string, string> = {
   MANUAL: 'Manual',
@@ -76,12 +77,18 @@ function downloadCsv(blob: Blob, filename: string) {
   }
 }
 
-export function ExportEditor({ period }: { period: string }) {
+export function ExportEditor({
+  period,
+  initialRange,
+}: {
+  period: string;
+  initialRange?: ReportInterval;
+}) {
   const hidden = useContext(HiddenValues);
   const hydrated = useHydrated();
   const [dataset, setDataset] = useState<ExportFilters['dataset'] | ''>('');
-  const [from, setFrom] = useState(() => formatPeriod(period.slice(0, 7)));
-  const [to, setTo] = useState(from);
+  const [from, setFrom] = useState(() => formatPeriod((initialRange?.from ?? period).slice(0, 7)));
+  const [to, setTo] = useState(() => formatPeriod((initialRange?.to ?? period).slice(0, 7)));
   const [status, setStatus] = useState('');
   const [origin, setOrigin] = useState('');
   const [state, setState] = useState<State>({ kind: 'idle' });
