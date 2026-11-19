@@ -23,7 +23,7 @@ select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa
 select is((select count(*)::int from public.audit_events),0,'AAL1 não lê histórico financeiro');
 select is(public.update_household_name('Outro','Correção de nome',3,'10000000-0000-4000-8000-000000000004')->>'code','MFA_REQUIRED','Endpoint direto exige AAL2');
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
-select is((select count(*)::int from public.audit_events),0,'Família estrangeira não lê histórico');
+select is((select count(*)::int from public.audit_events where household_id='11111111-1111-4111-8111-111111111111'),0,'Família estrangeira não lê histórico de A e B');
 reset role;
 select throws_ok($$insert into public.audit_events(household_id,actor_id,action,entity_id,changes,reason,correlation_id) values('11111111-1111-4111-8111-111111111111',(select id from public.household_members where user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'),'rename','11111111-1111-4111-8111-111111111111','{}','Teste',gen_random_uuid())$$,'23503',null,'FK composta recusa ator estrangeiro');
 select * from finish();

@@ -1,5 +1,9 @@
 # Evidências de validação
 
+## Sprint 11 — verificação integrada
+
+O primeiro `pnpm verify` passou em lint, formatação, tipos, bootstrap e Vitest. O diagnóstico direto do pgTAP encontrou uma asserção antiga que supunha que C não tinha eventos próprios. Na stack retida, C lia um evento da própria família e zero da família de A e B. O teste passou a contar somente os eventos da família que C deve ser impedido de ler. A política de acesso e o histórico foram preservados.
+
 ## US-11-04 — desempenho e auditoria de UX
 
 Os REDs de interface reproduziram o relatório mensal silencioso diante de um intervalo, links do menu global com parâmetros específicos de outra tela e falhas de leitura sem uma ação de recuperação. O Chromium reproduziu a ausência do aviso do relatório em 360 px na build de `d7a8093`. A primeira carga de 50 mil movimentos usou UUIDs que o validador rejeitou. A fixture passou a conferir versão e variante dos UUIDs e foi reaplicada em uma stack sintética nova. A linha de base do navegador usa essa massa corrigida, a build de `d7a8093` e o esquema 052.
@@ -23,7 +27,7 @@ Na rodada final, **2/2 jornadas de carga** passaram. O INP ficou entre 8 e 104 m
 
 ### Comparação no PostgreSQL
 
-As leituras 052 e 053 usaram a mesma família sintética, competência 03/2049 e papel autenticado AAL2. O SHA-256 da chave `data` do JSONB foi idêntico nas sete respostas. A consulta ampla conservou 33.567 candidatos e a consulta da primeira conta, 1.889. Ambas devolvem até 20 resultados por página. A sugestão inicial manteve o mesmo candidato conhecido.
+As leituras 052 e 053 usaram a mesma família sintética, competência 03/2049 e papel autenticado AAL2. O MD5 da chave `data` do JSONB foi idêntico nas sete respostas. A consulta ampla conservou 33.567 candidatos e a consulta da primeira conta, 1.889. Ambas devolvem até 20 resultados por página. A sugestão inicial manteve o mesmo candidato conhecido.
 
 | Leitura                         | Esquema 052 | Esquema 053 |
 | ------------------------------- | ----------: | ----------: |
