@@ -6,6 +6,8 @@ O primeiro `pnpm verify` passou em lint, formatação, tipos, bootstrap e Vitest
 
 A segunda rodada passou as 3.319 asserções de banco e parou em duas das 91 jornadas Chromium. Na navegação, duas capturas da página inteira de contas ocuparam 14 MB e 10 MB antes do timeout na segunda checagem axe. O teste agora captura a área visível nas mesmas larguras e mantém as duas checagens completas de axe, o teclado e o timeout. Na rotina diária, 268 recorrências estavam elegíveis e 89 ficaram pendentes após os dez lotes. O cron respondeu 503 com execução parcial registrada. Em transação revertida, cinco chamadas adicionais concluíram a conferência sem criar ocorrências. A jornada verifica o estado gravado e exige que a rotina conclua no retry. A integração cobre o teto de dez lotes e a retomada com zero ocorrências novas. As duas jornadas focalizadas passaram e a suíte da rota passou 17/17. Logs em `%TEMP%/smart-finance-sprint11-verify-final.log` e `%TEMP%/smart-finance-sprint11-e2e-recovery.log`.
 
+A rodada seguinte encontrou 103 chamadas de autorização na consulta unitária de histórico, acima do limite de 100 da suíte 190. O plano percorria 10.835 origens para filtrar a identidade canônica. A migração 053 passou a consultar as origens diretas pela própria chave e as sombras pela associação ativa. A contagem caiu a 3 chamadas e as 19 asserções da suíte passaram, incluindo os testes pontuais de zero e uma chamada. O JSONB de um grupo com duas sombras, o detalhe físico e a página de 50 registros conferiram para A e B em AAL2. AAL1 e outra família receberam zero linhas. Em cinco amostras SQL, a mediana da página densa foi de 78,7 para 75,8 ms. O gate focado na origem passou 84 asserções. Os tipos regenerados refletem os campos que o gerador considera anuláveis após a união das consultas. Os leitores usam esses tipos e suas validações existentes. Logs em `%TEMP%/smart-finance-sprint11-pgtap-diagnostic-02.log` e `%TEMP%/smart-finance-sprint11-190-final-source.log`.
+
 ## US-11-04 — desempenho e auditoria de UX
 
 Os REDs de interface reproduziram o relatório mensal silencioso diante de um intervalo, links do menu global com parâmetros específicos de outra tela e falhas de leitura sem uma ação de recuperação. O Chromium reproduziu a ausência do aviso do relatório em 360 px na build de `d7a8093`. A primeira carga de 50 mil movimentos usou UUIDs que o validador rejeitou. A fixture passou a conferir versão e variante dos UUIDs e foi reaplicada em uma stack sintética nova. A linha de base do navegador usa essa massa corrigida, a build de `d7a8093` e o esquema 052.
@@ -16,16 +18,16 @@ Chromium 158.0.8127.18, Windows, 12 processadores lógicos, loopback sem limita�
 
 | Rota                 | LCP 360 px antes → depois | LCP 1440 px antes → depois |
 | -------------------- | ------------------------: | -------------------------: |
-| Visão geral, mediana |            4.616 → 448 ms |             4.576 → 480 ms |
-| Lançamentos, mediana |              472 → 544 ms |               528 → 500 ms |
-| Conferir pagamentos  |            8.196 → 660 ms |             8.072 → 608 ms |
-| Relatórios           |            3.980 → 440 ms |             4.340 → 556 ms |
-| Acerto do casal      |            1.084 → 424 ms |             1.220 → 408 ms |
-| Calendário           |          1.212 → 1.536 ms |           1.248 → 1.708 ms |
+| Visão geral, mediana |            4.616 → 480 ms |             4.576 → 436 ms |
+| Lançamentos, mediana |              472 → 576 ms |               528 → 548 ms |
+| Conferir pagamentos  |            8.196 → 592 ms |             8.072 → 588 ms |
+| Relatórios           |            3.980 → 416 ms |             4.340 → 416 ms |
+| Acerto do casal      |            1.084 → 420 ms |             1.220 → 432 ms |
+| Calendário           |          1.212 → 1.548 ms |           1.248 → 1.524 ms |
 
 Na linha de base, o INP ficou entre 8 e 32 ms e o CLS em 0. Lançamentos devolveu 50 linhas por página, com 45.000 resultados em março e 5.000 em abril. As quatro respostas JSON ocuparam de 41.899 a 43.133 bytes decodificados. Os valores iniciais de Conferir pagamentos refletem o estado de erro do servidor. PostgreSQL e PostgREST registraram quatro cancelamentos 57014 no RPC de candidatos. Depois de registrar as métricas, o harness atingiu seu timeout ao localizar o campo Conta em Lançamentos. Logs em `%TEMP%/smart-finance-us1104-browser-rfc-baseline.log`.
 
-Na rodada final, **2/2 jornadas de carga** passaram. O INP ficou entre 8 e 104 ms, o CLS em 0 e o maior LCP em 1.708 ms. O calendário teve uma amostra por viewport. O maior HTML foi de 306.065 bytes e o maior RSC de 65.590 bytes, decodificados. As duas sessões confirmaram navegação por teclado, axe sem violações nas checagens, ausência de rolagem horizontal, dados paginados, filtros por conta e categoria, gráfico e controle de privacidade. A busca filtrada encontrou o pagamento sintético conhecido. Um primeiro GREEN mediu as seis rotas, mas parou em outro seletor de Conta. O seletor foi corrigido no harness. A jornada adicional de intervalo e menu a 360 px passou. TypeScript e 40 Vitest focados passaram. Logs em `%TEMP%/smart-finance-us1104-browser-rfc-final.log` e `%TEMP%/smart-finance-us1104-ux-green.log`.
+Na rodada final com as views otimizadas, **2/2 jornadas de carga** passaram. O INP ficou entre 8 e 96 ms, o CLS em 0 e o maior LCP em 1.548 ms. O calendário teve uma amostra por viewport. O maior HTML foi de 306.065 bytes e o maior RSC de 65.590 bytes, decodificados. As duas sessões confirmaram navegação por teclado, axe sem violações nas checagens, ausência de rolagem horizontal, dados paginados, filtros por conta e categoria, gráfico e controle de privacidade. A busca filtrada encontrou o pagamento sintético conhecido. Um primeiro GREEN mediu as seis rotas, mas parou em outro seletor de Conta. O seletor foi corrigido no harness. A jornada adicional de intervalo e menu a 360 px passou. TypeScript e 40 Vitest focados passaram. Logs em `%TEMP%/smart-finance-us1104-history-candidate.log` e `%TEMP%/smart-finance-us1104-ux-green.log`.
 
 ### Comparação no PostgreSQL
 

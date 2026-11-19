@@ -47,8 +47,8 @@ export default async function NewRule({
             context
               ? {
                   ...context,
-                  description: row?.data?.description,
-                  accountId: row?.data?.account_id,
+                  description: row?.data?.description ?? undefined,
+                  accountId: row?.data?.account_id ?? undefined,
                 }
               : undefined
           }

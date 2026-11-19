@@ -543,3 +543,36 @@ create or replace function private.backup_schema_version() returns text
 language sql immutable set search_path='' as $$
   select '202611190053'::text;
 $$;
+
+-- As duas chaves pesquisáveis permitem ler uma identidade sem varrer todo o histórico da família.
+create or replace view public.review_transactions_history_read with(security_invoker=true) as
+ select t.id,t.household_id,t.account_id,t.source,t.source_date_raw,t.date_semantic,t.civil_date,t.period,t.original_description as description,
+ t.cents::text as cents,t.direction,t.currency,t.economic_type,t.status,t.category_id,t.payer_id,t.operational_member_id,t.reported_by,t.confirmed_by,t.confirmed_at,
+ t.version,t.created_at,t.updated_at,t.import_undone_at,t.original_cents::text as original_cents,t.original_currency,
+ to_char(t.source_instant at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as source_instant,
+ t.review_state,t.reviewed_by,t.reviewed_at,a.name as account_name,a.type as account_type,a.ownership,a.owner_id,
+ private.classification_origin_pending(t.movement) as needs_review,links.total>0 as has_obligation,case when links.total=1 then links.id end as obligation_id,
+ case when links.total=1 then links.version end as obligation_version,coalesce(responsibility.value,'UNASSIGNED') as responsibility,
+ private.effective_counterparty(t.household_id,t.id) is not null as has_counterparty,
+ t.canonical_id,t.merge_id,t.merge_version
+ from (
+   select src.*,src as movement,src.id as canonical_id,null::uuid as merge_id,null::integer as merge_version
+   from private.bank_transactions src
+   where not exists(select from private.transaction_duplicate_merges m
+     where m.household_id=src.household_id and m.shadow_id=src.id and m.state='ACTIVE' offset 0)
+   union all
+   select src.*,src,m.canonical_id,m.id,m.version
+   from private.transaction_duplicate_merges m
+   join private.bank_transactions src on src.household_id=m.household_id and src.id=m.shadow_id
+   where m.state='ACTIVE'
+ ) t join private.accounts a on a.id=t.account_id
+ left join lateral(select count(*) as total,min(l.obligation_id::text)::uuid as id,min(o.version) as version from private.active_transaction_obligation_links l
+   join private.obligations o on o.id=l.obligation_id and o.household_id=t.household_id where l.household_id=t.household_id and l.transaction_id=t.id) links on true
+ left join lateral(select case when count(distinct mode)>1 then 'MIXED' else min(mode) end as value from(
+  select case when c.snapshot->'snapshot'->'weights'->>1='0' then 'PERSONAL_A' when c.snapshot->'snapshot'->'weights'->>0='0' then 'PERSONAL_B' else 'SHARED' end as mode
+  from private.active_transaction_obligation_links l join private.obligation_components c on c.household_id=t.household_id and c.obligation_id=l.obligation_id
+  where l.household_id=t.household_id and l.transaction_id=t.id and c.kind<>'DISCOUNT') policies) responsibility on true;
+
+
+create or replace view public.review_transactions_read with(security_invoker=true) as
+  select * from public.review_transactions_history_read where merge_id is null;
