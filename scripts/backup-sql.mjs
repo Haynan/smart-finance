@@ -243,10 +243,13 @@ const sourceAliases = new Map(backupTables.map((name, index) => [name, `backup_s
 const alias = (name) => sourceAliases.get(name);
 
 const insertAuth = `
-insert into auth.users(instance_id,id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+insert into auth.users(
+  instance_id,id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,
+  confirmation_token,recovery_token,email_change,email_change_token_new
+)
   select '00000000-0000-0000-0000-000000000000',user_id,'authenticated','authenticated',
     email,statement_timestamp(),'{"provider":"email","providers":["email"]}','{}',
-    statement_timestamp(),statement_timestamp() from backup_identity_map;`;
+    statement_timestamp(),statement_timestamp(),'','','','' from backup_identity_map;`;
 
 function loadDomain(name) {
   const clauses = {

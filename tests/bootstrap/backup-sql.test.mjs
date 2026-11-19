@@ -106,6 +106,24 @@ test('stages archived rows through COPY and leaves successful restore pending co
   );
 });
 
+test('restores readable Auth identities with empty pending tokens and no password', () => {
+  const counts = Object.fromEntries(backupSql.backupTables.map((table) => [table, 0]));
+  const { afterRows } = backupSql.restoreSql(householdId, migration, identities, counts);
+  const insert = afterRows.match(
+    /insert into auth[.]users\(([^)]+)\)\s*select ([\s\S]*?) from backup_identity_map;/,
+  );
+  assert.ok(insert, 'Expected an Auth insert from the local identity map');
+  const columns = insert[1].split(',').map((column) => column.trim());
+  assert.deepEqual(columns.slice(-4), [
+    'confirmation_token',
+    'recovery_token',
+    'email_change',
+    'email_change_token_new',
+  ]);
+  assert.match(insert[2], /,\s*'',\s*'',\s*'',\s*''\s*$/);
+  assert.ok(!columns.includes('encrypted_password'));
+});
+
 test('loads existing history without the two admission quotas, keeping other guards active', () => {
   const counts = Object.fromEntries(backupSql.backupTables.map((table) => [table, 0]));
   const { afterRows } = backupSql.restoreSql(householdId, migration, identities, counts);
