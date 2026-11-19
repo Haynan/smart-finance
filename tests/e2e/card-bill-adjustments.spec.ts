@@ -12,6 +12,7 @@ import type { Database } from '../../src/server/db/database.types';
 import { privateSession, clearFixtureMfa } from './local-auth';
 
 const created = z.object({ id: z.uuid() });
+const movementIdentity = created.extend({ version: z.number().int().positive() });
 const reason = 'Conferência sintética de ajustes da fatura';
 const command = () => ({ p_version: 0, p_key: crypto.randomUUID(), p_reason: reason });
 const path = (billId: string) => `/app/contas/faturas/${billId}?periodo=2068-02`;
@@ -85,13 +86,15 @@ test('US-06-04: estorna a compra, confirma um encargo e transporta o saldo sem n
       `18/01/2068;${creditDescription};20,00`,
     ]);
     const movement = async (description: string) =>
-      read(
-        await client
-          .from('review_transactions_read')
-          .select('id,version,description')
-          .eq('account_id', card)
-          .eq('description', description)
-          .single(),
+      movementIdentity.parse(
+        read(
+          await client
+            .from('review_transactions_read')
+            .select('id,version')
+            .eq('account_id', card)
+            .eq('description', description)
+            .single(),
+        ),
       );
     const purchase = await movement(originalDescription);
     const credit = await movement(creditDescription);

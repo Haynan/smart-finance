@@ -6,9 +6,10 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { AppShell } from '@/components/app-shell';
 
 const replace = vi.fn();
+const query = vi.fn(() => new URLSearchParams('periodo=2050-11&perspectiva=b'));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/app/lancamentos',
-  useSearchParams: () => new URLSearchParams('periodo=2050-11&perspectiva=b'),
+  useSearchParams: () => query(),
   useRouter: () => ({ replace }),
 }));
 afterEach(() => {
@@ -74,6 +75,28 @@ it('deixa o h1 para a tarefa e preserva nove destinos, contexto e privacidade', 
   privacy.mockRestore();
 });
 
+it('carrega só período, perspectiva e privacidade para outra seção do app', () => {
+  const current = 'periodo=2050-11&perspectiva=b&ocultar=1&pagina=2&conta=selecionada';
+  query.mockReturnValueOnce(new URLSearchParams(current));
+  window.history.replaceState(null, '', '/app/lancamentos?' + current);
+  render(
+    <AppShell displayName="Pessoa sintética B" period="2050-11" synthetic>
+      <h1>Revisar lançamentos</h1>
+    </AppShell>,
+  );
+  const mobile = within(screen.getByRole('navigation', { name: 'Navegação mobile' }));
+  expect(mobile.getByRole('link', { name: 'Compromissos' })).toHaveAttribute(
+    'href',
+    '/app/compromissos?periodo=2050-11&perspectiva=b&ocultar=1',
+  );
+  fireEvent.click(mobile.getByRole('button', { name: 'Mais' }));
+  const more = within(screen.getByRole('dialog', { name: 'Mais opções' }));
+  expect(more.getByRole('link', { name: 'Relatórios' })).toHaveAttribute(
+    'href',
+    '/app/relatorios?periodo=2050-11&perspectiva=b&ocultar=1',
+  );
+  expect(window.location.search).toBe('?' + current);
+});
 it('mantém erro de período visível e não navega com um mês inválido', () => {
   render(
     <AppShell displayName="Pessoa sintética B" period="2050-11" synthetic>

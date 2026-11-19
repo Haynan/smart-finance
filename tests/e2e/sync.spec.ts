@@ -309,9 +309,26 @@ test('US-04-04: origens, sessão, segredos por slot, cron e retomada respeitam o
       (await ingress('/api/cron/daily?source=synthetic', { method: 'GET', headers })).status,
     ).toBe(400);
     expect((await ingress('/api/cron/daily', { method: 'POST', headers })).status).toBe(405);
-    const cron = await ingress('/api/cron/daily', { method: 'GET', headers });
-    expect(cron.status).toBe(202);
-    expect(await cron.json()).toEqual({ accepted: true });
+    // A base retida pode ter mais recorrências do que cabem em uma execução.
+    await expect
+      .poll(async () => {
+        const cron = await ingress('/api/cron/daily', { method: 'GET', headers });
+        expect([202, 503]).toContain(cron.status);
+        expect(await cron.json()).toEqual({ accepted: cron.status === 202 });
+        const status = await client.rpc('read_operational_status', { p_page: 1 });
+        expect(status.error).toBeNull();
+        expect(status.data).toMatchObject({
+          ok: true,
+          data: {
+            cron: {
+              state: cron.status === 202 ? 'SUCCEEDED' : 'PARTIAL',
+              finishedAt: expect.any(String),
+            },
+          },
+        });
+        return cron.status;
+      })
+      .toBe(202);
     const job = await completeJob(client, connection.id!);
     const resumePath = `/api/sync/jobs/${job.id}/resume`;
     const stale = await context.request.post(resumePath, {

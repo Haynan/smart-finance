@@ -10,6 +10,7 @@ import { shellQuery } from '@/domain/navigation';
 import { candidatesSchema } from '@/domain/payment-match';
 import { privatePage } from '@/server/auth/access';
 import { parseResult } from '@/server/commands/result';
+import { completeCatalog } from '@/server/manual-catalog';
 import { queueHref, readHistory, readPage, targetHref, type Search } from '../reconciliation-query';
 import { ReconciliationCandidates } from './reconciliation-candidates';
 
@@ -52,13 +53,16 @@ export default async function ReconciliationDetail({
   const mode = expanded && filters ? 'EXPANDED' : 'INITIAL';
   const [response, accounts, people] = await Promise.all([
     candidates(mode),
-    client
-      .from('accounts_read')
-      .select('id,name,type', { count: 'exact' })
-      .eq('household_id', membership.household_id)
-      .in('type', ['BANK', 'CASH'])
-      .order('name')
-      .order('id'),
+    completeCatalog((from, to) =>
+      client
+        .from('accounts_read')
+        .select('id,name,type', { count: 'exact' })
+        .eq('household_id', membership.household_id)
+        .in('type', ['BANK', 'CASH'])
+        .order('name')
+        .order('id')
+        .range(from, to),
+    ),
     client
       .from('household_members')
       .select('id,profiles!household_members_user_id_fkey(display_name)')
@@ -86,10 +90,9 @@ export default async function ReconciliationDetail({
     return `${url.pathname}${url.search}`;
   };
   if (found && historyPage > last) redirect(searchHref(last));
-  const options =
-    !accounts.error && accounts.count === accounts.data?.length
-      ? accounts.data?.filter((account) => data?.obligation.targetKind || account.type === 'BANK')
-      : null;
+  const options = accounts?.filter(
+    (account) => data?.obligation.targetKind || account.type === 'BANK',
+  );
   const searchKey = JSON.stringify([historyPage, history.values]);
   const members = people.data;
   const selectedPeriod = incomePeriod.safeParse(`${new URLSearchParams(shell).get('periodo')}-01`);

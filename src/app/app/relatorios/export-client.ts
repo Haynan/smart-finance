@@ -43,6 +43,17 @@ export async function collectFinancialExport(
     if (response.status === 409) throw new Error(changed);
     if (response.status === 401 || response.status === 403)
       throw new Error('Confirme seu acesso e tente exportar novamente.');
+    if (response.status === 429) {
+      const seconds = Number(response.headers.get('Retry-After'));
+      if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600)
+        throw new Error('Limite de exportações atingido. Aguarde antes de tentar novamente.');
+      const remaining = new Intl.NumberFormat('pt-BR', {
+        style: 'unit',
+        unit: 'minute',
+        unitDisplay: 'long',
+      }).format(Math.ceil(seconds / 60));
+      throw new Error('Limite de exportações atingido. Tente novamente em ' + remaining + '.');
+    }
     if (!response.ok) throw new Error('Não foi possível exportar. Tente novamente.');
     const result = parseResult(await response.json().catch(() => null), exportPageSchema);
     if (!result.ok) throw new Error('Não foi possível conferir os dados da exportação.');

@@ -25,6 +25,8 @@
     "db:start": "node --env-file-if-exists=.env.local scripts/local-database.mjs start",
     "db:reset:local": "node --env-file-if-exists=.env.local scripts/local-database.mjs reset",
     "db:types": "node --env-file-if-exists=.env.local scripts/local-database.mjs types",
+    "backup:export": "node --env-file-if-exists=.env.local scripts/local-backup.mjs export",
+    "backup:restore:local": "node --env-file-if-exists=.env.local scripts/local-backup.mjs restore",
     "test:e2e": "playwright test",
     "test:artifacts": "node --env-file-if-exists=.env.local scripts/check-auth-artifacts.mjs",
     "test:a11y": "playwright test --grep @a11y",

@@ -77,6 +77,46 @@ update duplicate_work set seen=(select count(*)::int from public.review_transact
 update duplicate_work set authorizations=coalesce((select calls from pg_stat_xact_user_functions where funcid='private.financial_member(uuid)'::regprocedure),0)-before_authorizations;
 select is(seen,1,'A história de uma origem unitária devolve a mesma identidade') from duplicate_work;
 select cmp_ok(authorizations,'<=',100::bigint,format('Histórico unitário evita reautorizar cada movimento: %s chamadas',authorizations)) from duplicate_work;
+
+reset role;
+create temp table card_page_probe as
+  select '11111111-1111-4111-8111-111111111111'::uuid household_id,a actor,
+    gen_random_uuid() account_id,gen_random_uuid() bill_id from merge_case;
+insert into private.accounts(id,household_id,name,type,ownership,owner_id)
+select account_id,household_id,'Cartão sintético para isolar leitura de itens','CREDIT_CARD','INDIVIDUAL',actor from card_page_probe;
+insert into private.card_bills(id,household_id,account_id,total_cents,confirmed_by)
+select bill_id,household_id,account_id,5100,actor from card_page_probe;
+insert into private.card_bill_items(household_id,bill_id,kind,description,cents,approved_basis,created_by)
+select p.household_id,p.bill_id,'ADJUSTMENT','Ajuste manual sintético '||n,100,'{}',p.actor
+from card_page_probe p cross join generate_series(1,51) n;
+grant select on card_page_probe to authenticated;
+create function pg_temp.card_items_history_scans(p_household uuid,p_bill uuid,p_offset integer) returns bigint
+language plpgsql set plan_cache_mode='force_generic_plan' set jit=off as $$
+declare plan jsonb;
+begin
+  execute format('explain (analyze, timing off, format json) execute card_items_history_probe(%L,%L,50,%s)',
+    p_household,p_bill,p_offset) into plan;
+  return (with recursive nodes(node) as (
+    select plan#>'{0,Plan}'
+    union all
+    select children.value from nodes n cross join lateral jsonb_array_elements(coalesce(n.node->'Plans','[]')) children
+  ) select coalesce(sum((node->>'Actual Loops')::bigint),0)::bigint from nodes where node->>'Relation Name'='bank_transactions');
+end;$$;
+set local role authenticated;
+prepare card_items_history_probe(uuid,uuid,integer,integer) as
+with page as (
+  select * from public.card_bill_items_read
+  where household_id=$1 and bill_id=$2 and removed_at is null order by created_at,id limit $3 offset $4
+), total as (
+  select 1 from public.card_bill_items_read where household_id=$1 and bill_id=$2 and removed_at is null
+)
+select (select count(*) from total),coalesce(jsonb_agg(to_jsonb(page)),'[]') from page;
+select is(pg_temp.card_items_history_scans(p.household_id,p.bill_id,0),0::bigint,
+  'Página 1 da fatura com 51 ajustes não executa leituras de movimentos') from card_page_probe p;
+select is(pg_temp.card_items_history_scans(p.household_id,p.bill_id,50),0::bigint,
+  'Página 2 da fatura com 51 ajustes não executa leituras de movimentos') from card_page_probe p;
+deallocate card_items_history_probe;
+
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 select is((select count(*)::int from private.bank_transactions where account_id=(select account_id from merge_case)),0,'AAL1 não lê movimentos');
 reset role;

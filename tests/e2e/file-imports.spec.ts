@@ -167,7 +167,7 @@ test('US-04-06 / CT-14,15,41: CSV sintético preserva repetidas, processa dois b
     await page.getByRole('button', { name: 'Mostrar valores', exact: true }).click();
     await page
       .locator('summary')
-      .filter({ hasText: /^Gerenciar importação$/ })
+      .filter({ hasText: /^Gerenciar importação$/, visible: true })
       .click();
     const undo = page.getByRole('form', { name: 'Desfazer importação' }).filter({ visible: true });
     await expect(undo).toBeVisible();
@@ -269,7 +269,7 @@ test('US-04-06 / CT-16,49: OFX sobreposto mantém FITID por conta e datas da ori
     await page.goto(`/app/importacoes/${initial.id}`);
     await page
       .locator('summary')
-      .filter({ hasText: /^Gerenciar importação$/ })
+      .filter({ hasText: /^Gerenciar importação$/, visible: true })
       .click();
     await expect(page.getByRole('form', { name: 'Desfazer importação' })).toBeVisible();
     await page

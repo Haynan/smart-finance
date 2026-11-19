@@ -2,7 +2,10 @@ import { test, expect } from '@playwright/test';
 import { privateSession, clearFixtureMfa } from './local-auth';
 import AxeBuilder from '@axe-core/playwright';
 
-test('US-02-01: navegação desktop/mobile, teclado e retorno de foco', async ({ page, context }) => {
+test('US-02-01: navegação desktop/mobile, teclado e retorno de foco', async ({
+  page,
+  context,
+}, testInfo) => {
   await page.goto('/app/lancamentos');
   await expect(page).toHaveURL(/\/login\?error=access/);
   await privateSession(context);
@@ -83,7 +86,10 @@ test('US-02-01: navegação desktop/mobile, teclado e retorno de foco', async ({
       true,
     );
     if (width === 390 || width === 1440)
-      await page.screenshot({ path: `test-results/sprint02-shell-${width}.png`, fullPage: true });
+      await page.screenshot({
+        path: testInfo.outputPath(`sprint02-shell-${width}.png`),
+        fullPage: false,
+      });
   }
   await page.setViewportSize({ width: 713, height: 394 });
   await more.click();

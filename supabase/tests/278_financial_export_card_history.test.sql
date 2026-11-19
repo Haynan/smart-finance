@@ -2,6 +2,21 @@ begin;
 set local search_path=public,extensions;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
+
+-- Apenas a fixture coordena as duas sessões da exportação.
+create function pg_temp.export(p_filters jsonb,p_cursor jsonb default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare claims text:=current_setting('request.jwt.claims');admission jsonb;result jsonb;
+begin
+  admission:=public.reserve_financial_export(p_filters,p_cursor);
+  if not coalesce((admission->>'ok')::boolean,false) then return admission;end if;
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  result:=public.read_reserved_financial_export((claims::jsonb->>'sub')::uuid,claims::jsonb->>'aal',
+    (admission#>>'{data,reservationId}')::uuid);
+  perform set_config('request.jwt.claims',claims,true);
+  return result;
+end;$$;
+
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
 create temp table card_export as
   select household_id,id as actor,gen_random_uuid() bank,gen_random_uuid() card,gen_random_uuid() debit,
@@ -63,7 +78,7 @@ update card_export set transfer_b=pg_temp.card_transfer(debit);
 select is(pg_temp.settle_card(bill_b,transfer_b,payment_id,2,'2048-12-12')#>>'{data,id}',payment_id::text,
   'Fixture reaplica mesma saída para outra fatura') from card_export;
 select is((select jsonb_agg(jsonb_build_array(j->1,j->3,j->7,j->8) order by (j->>1)::integer)
-  from jsonb_array_elements(public.read_financial_export('{"dataset":"RECONCILIATIONS","from":"2048-12-01","to":"2048-12-01","origin":"CARD"}')#>'{data,rows}') j
+  from jsonb_array_elements(pg_temp.export('{"dataset":"RECONCILIATIONS","from":"2048-12-01","to":"2048-12-01","origin":"CARD"}')#>'{data,rows}') j
   where j->>0=c.payment_id::text),jsonb_build_array(
   jsonb_build_array('1','CONFIRMED',c.bill_a,c.transfer_a),jsonb_build_array('2','REVERSED',c.bill_a,c.transfer_a),
   jsonb_build_array('3','CONFIRMED',c.bill_b,c.transfer_b)),

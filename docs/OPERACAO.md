@@ -49,7 +49,7 @@ QA para uso pessoal: validar os fluxos alterados em Chromium, com teclado, foco 
 
 PWA: Chrome/Edge oferecem instalação pelo menu do navegador; Safari em iPhone/iPad usa Compartilhar → Adicionar à Tela de Início. No ambiente local, manter o servidor em 127.0.0.1:3000 disponível. A instalação não disponibiliza finanças sem rede. O worker guarda somente offline-v1.html e ícones finance-v1; trocar os nomes/versionamento ao alterar esses recursos e atualizar a allowlist. Nunca adicionar rotas /app, /auth, /api, RSC, anexos ou respostas autenticadas ao cache. Logout limpa storage/cache da origem, e o próximo acesso pode recriar somente o cache público. Se o navegador bloquear service worker, o acesso online continua disponível e a interface informa a indisponibilidade da instalação offline.
 
-GS depende de aplicação de desenvolvimento Pluggy e smoke externo; essa falta não bloqueia a fundação. G1/G2 e produção não foram autorizados. Backup cifrado, restauração, OAuth e webhooks externos serão implementados nas histórias próprias; não declarar operação de produção pronta.
+GS depende de aplicação de desenvolvimento Pluggy e smoke externo; essa falta não bloqueia a fundação. G1/G2 e produção não foram autorizados. O procedimento local de backup e restauração está na US-11-02 deste guia. OAuth e webhooks externos seguem os gates próprios.
 
 ## US-04-01 — configurar conexões sintéticas
 
@@ -108,7 +108,7 @@ Automação é opt-in para novos registros elegíveis, somente de classificaçã
 
 Para aplicar a registros anteriores, abrir a regra, escolher a aplicação explícita, selecionar somente os lançamentos desejados e conferir a prévia. Desligar a regra afeta somente o futuro. No detalhe de uma aplicação, desfazer exige motivo e nova prévia; edições posteriores, fechamento ou pagamento ativo podem impedir a ação. A compra gerada fica inativa, conservando sua composição e os detalhes históricos, inclusive de pagamentos já revertidos. Para corrigir uma decisão posterior, revisar as dependências indicadas; não apagar evidências.
 
-Identificação da contraparte usa HMAC com chave aleatória privada por família; documento bruto é transitório no servidor e não entra em auditoria, UI ou DTO de persistência. A futura implementação de backup/restauração da Sprint 11 deverá preservar essa chave privada com proteção adequada para manter a continuidade dos critérios. Isso não implementa nem valida backup nesta sprint.
+Identificação da contraparte usa HMAC com chave aleatória privada por família; documento bruto é transitório no servidor e não entra em auditoria, UI ou DTO de persistência. O pacote cifrado da US-11-02 preserva a chave privada para manter a continuidade dos critérios.
 
 ## US-05-03 — identificar operação e contraparte
 
@@ -119,3 +119,87 @@ Localizar a outra ponta por busca/conta/mês, com 50 registros por página; o m�
 Acerto exige declarar quem financia e quem recebe. Titularidade fica visível e eventual divergência tem aviso na prévia; uma conta conjunta não presume metade para cada integrante. Conferir a classificação e revisão após confirmar, as origens e o motivo. Conflito exige recarregar mantendo a edição e revisar novamente, sem sobrescrever o outro integrante.
 
 Desfazer vínculo exige motivo e prévia; mantém classificação, originais e memória. Fechamento e dependências podem impedir a reversão. Desfazer regra ou arquivo usado requer antes liberar o vínculo. O histórico mostra a base aprovada separadamente dos dados atuais; valor atual desconhecido continua Não disponível, preservando a base positiva aprovada e a pendência de revisão.
+
+## US-11-01 — operação e limites
+
+Em **Configurações → Operação**, o proprietário acompanha a rotina diária, os jobs, as conexões, a capacidade e a conferência dos planos. O painel usa a sessão com TOTP e o aceite vigente. As contagens de jobs incluem toda a família e a lista mostra 20 por página. Os erros usam códigos conhecidos, sem mensagens brutas do provedor.
+
+### Capacidade e conferência dos planos
+
+- **Anexos:** limite interno de 900 MiB por família e 5 MiB por arquivo. Reservas pendentes e remoções sem confirmação de arquivo ocupam o teto do upload direto. Anexos verificados ocupam o tamanho confirmado até a exclusão física. O painel mostra separadamente o total verificado. Ao atingir o limite, confira o acervo, aguarde remoções pendentes e só remova um anexo vinculado por decisão explícita. O preparo recusa a operação excedente antes de emitir autorização de upload.
+- **CSV e OFX:** até 2 MiB e 10.000 linhas por arquivo. O limite interno mensal de 50.000 linhas por família usa o mês de Fortaleza. O lote reserva suas linhas ao começar. Continuar ou repetir o mesmo lote usa a reserva original. Desfazer um lote conserva a cota consumida naquele mês e o histórico. Quando o limite é atingido, mantenha o arquivo e tente um novo lote no mês seguinte.
+- **Alertas internos:** o painel informa 70%, 85% e 95% das capacidades internas cadastradas. O tamanho do banco é exibido quando o projeto contém uma única família. Confira banco, egress, invocações e cobranças nos painéis administrativos. A confirmação manual registra a data e o motivo da conferência do plano. Revise o registro quando mudar o plano ou a franquia. A confirmação no aplicativo não aciona nenhuma mudança no fornecedor.
+
+As franquias publicadas do Supabase Free incluem 500 MB de banco, 1 GB de arquivos e 5 GB de egress. O projeto gratuito pode ser pausado depois de uma semana de inatividade. Se uma pausa interromper a rotina, restaure o projeto pelo painel administrativo e confira a última execução e os jobs pendentes. [Supabase Pricing](https://supabase.com/pricing)
+
+O Cron do Vercel Hobby tem uma execução diária dentro da hora agendada. Funções têm limite de 4,5 MB no corpo da requisição ou resposta. Comprovantes usam upload direto ao Storage com autorização de caminho e byte máximo do bucket. Verifique duração, limites e consumo efetivos no painel do projeto. [Vercel Cron](https://vercel.com/docs/cron-jobs/usage-and-pricing) · [Limites de Functions](https://vercel.com/docs/functions/limitations)
+
+Confira acesso e franquias da aplicação sintética nos controles da Pluggy, e o uso de CI na conta do GitHub. Use o workflow Qualidade manual já configurado. [Pluggy Sandbox](https://docs.pluggy.ai/en/docs/guides/sandbox) · [Cobrança do GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+
+### Rotina diária e recuperação
+
+O cron único consulta às 09h UTC, na janela das 06h em Fortaleza. O painel conserva início, término e último sucesso observados. Um início sem término fica interrompido após dez minutos. Um sucesso mais antigo que 26 horas indica atraso quando não há falha mais recente. A resposta de sucesso registra o enfileiramento e as fases síncronas da rotina. A conclusão do provedor é registrada pelos próprios jobs.
+
+- Em atraso ou falha parcial, confira a execução e as conexões. A rotina seguinte recupera trabalho persistido. O titular pode abrir a conexão e retomar um job elegível. Se o consentimento tiver vencido, use a jornada autorizada da conexão e revise a nova cobertura.
+- O processamento se limita a lotes pequenos por família. Recibos que ainda servem à deduplicação conservam sua identidade. Jobs pendentes, bloqueados e falhas sem resolução continuam disponíveis. Lançamentos, acordos, rateios, pagamentos, auditoria e comprovantes vinculados permanecem no histórico.
+- Registros seguros de erro usam evento e código fixos. Use o horário da execução e o estado no painel como evidência de diagnóstico. O agendamento opera dentro das franquias disponíveis e não oferece SLA.
+
+## US-11-02 — backup criptografado e restauração local
+
+Execute o backup no terminal com Docker, a stack local em mock e o [age v1.3.2 oficial](https://github.com/FiloSottile/age/releases/tag/v1.3.2). Confira o SHA-256 publicado da distribuição antes de instalar. Deixe o executável no PATH ou informe seu caminho em BACKUP_AGE_BIN. A senha é digitada no prompt protegido do age e deve ser guardada separadamente do arquivo.
+
+```powershell
+pnpm backup:export <uuid-da-familia-sintetica> 'C:\Backups\financas.jsonl.gz.age'
+```
+
+Confira a origem e a família que aparecem no terminal. A captura começa depois da confirmação da senha. Use um diretório privado, fora do repositório, em um sistema de arquivos que permita publicação atômica por hard link. Escolha um nome livre e mantenha uma cópia cifrada fora do serviço que hospeda o banco. Faça backup ao concluir um fechamento mensal e antes de aplicar migrações que alterem dados.
+
+A captura mantém o domínio e os metadados do Storage estáveis por uma transação de até cinco minutos. As mutações retomam quando a transação termina. Se houver sincronização em andamento ou o banco estiver ocupado, espere a execução terminar e tente novamente. Eventos novos continuam enfileirados durante a captura. [Travas do PostgreSQL 17](https://www.postgresql.org/docs/17/explicit-locking.html)
+
+O manifesto reúne versão, migração, contagens, totais em centavos, relações de integrantes e SHA-256. O pacote inclui origens financeiras, histórico, fechamentos e bytes dos comprovantes ativos. Metadados de anexos pendentes ou com remoção registrada são preservados. A chave de identificação de contrapartes permanece dentro do pacote cifrado. Sessões, senhas, fatores, Client Secrets, chaves de download e leases da sincronização ficam fora do pacote.
+
+### Preparar o destino isolado
+
+1. Em outro diretório local, copie apenas supabase/config.toml e supabase/migrations do mesmo commit. Use project_id iniciado por smart-finance-restore-, sem vínculo remoto. Em db.seed, defina enabled como false. Não copie supabase/seed.sql ou .env.local.
+2. Configure API 55321, banco 55322, shadow 55320, Studio 55323 e SMTP local 55324. Use um origin de teste distinto se for abrir um aplicativo contra esse banco. Inicie com pnpm exec supabase start --workdir <diretório-do-destino>. Evite registrar a saída de credenciais locais.
+3. Execute o comando abaixo em terminal interativo. Confira projeto, família e versão antes de confirmar. O comando exige o destino Supabase isolado com a migração do arquivo e as tabelas de domínio vazias.
+
+```powershell
+pnpm backup:restore:local 'C:\Backups\financas.jsonl.gz.age' 'C:\Backups\ct43-local'
+```
+
+A restauração decifra todo o arquivo e verifica a integridade do manifesto, os centavos, o esquema e os hashes antes de gravar o domínio. Depois remapeia as identidades de teste, conserva IDs financeiros, verifica novamente cada comprovante no Storage e confirma a transação. Conexões restauradas ficam pausadas e o histórico continua disponível sem Pluggy. Para um novo teste, use outra stack vazia. Se a mesma tentativa for interrompida após um upload, o script reaproveita apenas o objeto cujo caminho e SHA-256 correspondam ao pacote.
+
+O cancelamento normal encerra a captura ou restauração e remove os temporários. Em encerramento forçado ou queda do computador, confira o diretório privado de temporários antes de entregar ou compartilhar a máquina. Backups cifrados intactos já publicados permanecem utilizáveis. A rotina manual cobre somente alterações presentes no último arquivo verificado.
+
+Para parar somente o destino e conservar seu estado, use pnpm exec supabase stop --project-id <projeto-do-destino> --workdir <diretório-do-destino>. Origem, contas pessoais e ambientes remotos ficam fora desse procedimento.
+
+## US-11-03 — privacidade e limites da exportação
+
+Cada integrante tem orçamento persistido no PostgreSQL por hora UTC para consultas do CSV. O limite por integrante é de 2.400 páginas e 24 verificações completas da seleção. Uma exportação paginada usa uma verificação no início e outra no fim. A cota é reservada antes da leitura e permanece debitada se a solicitação for cancelada. Quando o orçamento se esgota, a API retorna 429 e informa o prazo em Retry-After. O aplicativo mantém os filtros e só oferece o CSV depois de verificar todas as linhas e a assinatura da seleção. [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.html#section-4) · [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after)
+
+O download de comprovante usa uma solicitação POST de mesma origem, com MFA, aceite vigente e conferência da família e do objeto. A autorização de curta validade é assinada e conferida no servidor. O navegador recebe um arquivo privado sem credencial no endereço. Downloads são gravados somente quando iniciados pelo usuário. Mantenha seus arquivos e backups fora de pastas compartilhadas.
+
+Para portabilidade, selecione os CSVs necessários em Relatórios e use o backup cifrado para preservar vínculos e comprovantes. Confira o pacote antes de excluir dados por decisão do casal. Para revogar acesso, siga o procedimento de identidade deste guia. A allowlist local controla consultas mesmo quando uma sessão emitida ainda aguarda expiração. O consentimento de cada conexão segue sua jornada no provedor.
+
+A matriz da Sprint 11 usa os controles aplicáveis de identidade, autorização, armazenamento, cache e registro do ASVS em uma stack sintética. As provas externas de OAuth, TLS do ambiente publicado e fluxo de contas pessoais seguem as fases previstas no PRD. [OWASP ASVS 5.0.0](https://asvs.owasp.org/)
+
+## US-11-04 — laboratório de desempenho
+
+1. Copie `supabase/config.toml`, `supabase/migrations` e `supabase/seed.sql` para outro diretório local. Na cópia, use `project_id = "smart-finance-performance-rfc"` e portas 55320–55324 no lugar de 54320–54324. Inicie essa stack com `pnpm exec supabase start --workdir <diretório-do-laboratório>`.
+2. Confira o nome do container e a API local em 127.0.0.1:55321. O comando abaixo gera dados sintéticos para março e abril de 2049. Execute exclusivamente nesse laboratório.
+
+```powershell
+Get-Content -Raw tests/fixtures/performance.sql | docker exec -i supabase_db_smart-finance-performance-rfc psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres
+```
+
+3. No mesmo terminal, configure a API e as chaves locais do laboratório, sem imprimir credenciais nem gravá-las no repositório. Use `APP_ENV=test`, `PLUGGY_MODE=mock` e `SMART_FINANCE_PERFORMANCE_LAB=1`. A porta 3000 deve estar livre.
+
+```powershell
+pnpm build
+pnpm exec playwright test -c playwright.performance.config.ts
+```
+
+O Playwright inicia o servidor da build otimizada e verifica paginação, filtros, teclado, contraste automatizado e a resposta privada em mobile e desktop. Compare os resultados pré e pós-ajuste com a mesma massa e as mesmas condições. LCP, INP e CLS registrados aqui são amostras locais em Chromium. [Core Web Vitals](https://web.dev/articles/vitals)
+
+Ao terminar, pare somente o laboratório com `pnpm exec supabase stop --project-id smart-finance-performance-rfc --workdir <diretório-do-laboratório>` para conservar os dados de teste.

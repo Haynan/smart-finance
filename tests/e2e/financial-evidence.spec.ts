@@ -32,7 +32,7 @@ function syntheticPdf(size: number) {
   return Buffer.from(body + ' '.repeat(xref - body.length) + trailer(xref));
 }
 
-test('US-08-04 @a11y: comprova acesso privado, PDF de 5 MiB e remoção confirmada', async ({
+test('US-08-04 US-11-03 @a11y: baixa PDF privado de 5 MiB por POST e confirma remoção', async ({
   page,
   request,
   context,
@@ -115,18 +115,28 @@ test('US-08-04 @a11y: comprova acesso privado, PDF de 5 MiB e remoção confirma
     );
     expect(publicFile.ok()).toBe(false);
 
-    const issued = await page.request.post(accessPath, { headers: { Origin: app } });
-    expect(issued.status()).toBe(200);
-    const ticket = parseResult(await issued.json(), z.object({ url: z.string() }));
-    if (!ticket.ok) throw new Error('Autorização sintética de download indisponível.');
-    const guest = await request.get(ticket.data.url);
-    expect(guest.ok()).toBe(false);
+    expect((await page.request.get(accessPath)).status()).toBe(405);
+    const guest = await request.post(accessPath, { headers: { Origin: app } });
+    expect(guest.status()).toBe(401);
 
     const downloadEvent = page.waitForEvent('download');
+    const downloadResponse = page.waitForResponse(
+      (response) => response.url() === app + accessPath && response.request().method() === 'POST',
+    );
     await downloadButton.focus();
     await page.keyboard.press('Enter');
+    const streamed = await downloadResponse;
+    expect(streamed.status()).toBe(200);
+    expect(streamed.headers()).toMatchObject({
+      'content-type': 'application/octet-stream',
+      'content-disposition': "attachment; filename*=UTF-8''" + fileName,
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    });
+    expect(streamed.headers().location).toBeUndefined();
     const download = await downloadEvent;
     expect(download.suggestedFilename()).toBe(fileName);
+    await expect(downloadButton).toBeFocused();
     const stream = await download.createReadStream();
     const hash = createHash('sha256');
     let size = 0;
@@ -158,8 +168,8 @@ test('US-08-04 @a11y: comprova acesso privado, PDF de 5 MiB e remoção confirma
     await expect(
       panel.getByText('Remoção pendente. Acesso suspenso.', { exact: true }),
     ).toBeVisible();
-    const revoked = await page.request.get(ticket.data.url);
-    expect(revoked.ok()).toBe(false);
+    const revoked = await page.request.post(accessPath, { headers: { Origin: app } });
+    expect(revoked.status()).toBe(404);
     await expect(downloadButton).toHaveCount(0);
   } finally {
     await clearFixtureMfa();

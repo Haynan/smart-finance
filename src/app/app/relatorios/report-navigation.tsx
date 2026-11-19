@@ -1,6 +1,20 @@
 import { PrivateLink } from '@/components/private-link';
 import { Button } from '@/components/ui/button';
 
+import { incomePeriod } from '@/domain/money/income';
+
+export type ReportInterval = { from: string; to: string };
+
+export function reportInterval(search: { inicio?: unknown; fim?: unknown }) {
+  if (search.inicio === undefined && search.fim === undefined) return null;
+  const from = incomePeriod.safeParse(
+    typeof search.inicio === 'string' ? search.inicio + '-01' : null,
+  );
+  const to = incomePeriod.safeParse(typeof search.fim === 'string' ? search.fim + '-01' : null);
+  if (!from.success || !to.success || from.data > to.data) return 'invalid';
+  return { from: from.data, to: to.data };
+}
+
 export type ReportMode = 'competencia' | 'caixa';
 
 export function reportPageNumber(value: unknown) {
@@ -14,6 +28,8 @@ export function reportHref(
     page?: number;
     category?: string;
     categoryPage?: number;
+    interval?: ReportInterval;
+    exportCsv?: boolean;
   } = {},
 ) {
   const query = new URLSearchParams(shell);
@@ -22,7 +38,12 @@ export function reportHref(
   if (options.category) query.set('categoria', options.category);
   if (options.categoryPage && options.categoryPage > 1)
     query.set('origensPagina', String(options.categoryPage));
-  return `/app/relatorios${query.size ? `?${query}` : ''}`;
+  if (options.interval) {
+    query.set('inicio', options.interval.from.slice(0, 7));
+    query.set('fim', options.interval.to.slice(0, 7));
+  }
+  const route = options.exportCsv ? '/app/relatorios/exportar' : '/app/relatorios';
+  return query.size ? route + '?' + query : route;
 }
 
 export function ReportNavigation({ mode, shell }: { mode: ReportMode; shell: string }) {

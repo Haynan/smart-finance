@@ -1038,7 +1038,7 @@ Usar OWASP ASVS como checklist de segurança aplicável, sem afirmar certificaç
 
 Bucket privado `financial-evidence`. Tipos: PDF, JPEG e PNG. Máximo 5 MB por arquivo; verificar MIME/assinatura e tamanho. Não aceitar HTML, SVG, executáveis e links que o servidor precise baixar. Nome físico UUID; nome original sanitizado somente para exibição. RLS por família/entidade.
 
-Upload direto ao Supabase por autorização limitada, evitando transportar 5 MB pelo limite de payload das Functions. Download por URL assinada de curta validade, somente após autorização. Preview de PDF não executa scripts; oferecer download controlado. Não há OCR nem análise automática na primeira versão.
+Upload direto ao Supabase por autorização limitada, evitando transportar 5 MB pelo limite de payload das Functions. Download com autorização assinada de curta validade verificada no servidor. A solicitação privada exige sessão autorizada e entrega os bytes em fluxo, sem credencial na URL do navegador. Preview de PDF não executa scripts; oferecer download controlado. Não há OCR nem análise automática na primeira versão.
 
 Arquivos não são protegidos por backup SQL automaticamente; procedimento de backup inclui seus bytes e hashes. [S05]
 
@@ -2087,57 +2087,57 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-11-01 — Painel técnico e guardrails gratuitos
 
-- [ ] **Entregar a história:** Como proprietário, quero identificar integração parada e consumo excessivo.
+- [x] **Entregar a história:** Como proprietário, quero identificar integração parada e consumo excessivo.
 
 **Depende de:** US-04-05, US-10-04. **Skills:** B0 + K04, K02, K07.
 
-- [ ] **RED:** Simular quota interna atingida, muitos jobs e rotina interrompida.
-- [ ] Criar painel de jobs, contagens, erros redigidos, conexão e confirmação de plano gratuito.
-- [ ] Limitar anexos/retensão operacional/importação; limpar somente dados transitórios elegíveis.
-- [ ] Documentar pausa Supabase, limites Vercel e reprocessamento sem simular SLA.
-- [ ] **GREEN/REFACTOR:** executar CT-19, CT-20, CT-40; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Simular quota interna atingida, muitos jobs e rotina interrompida.
+- [x] Criar painel de jobs, contagens, erros redigidos, conexão e confirmação de plano gratuito.
+- [x] Limitar anexos/retensão operacional/importação; limpar somente dados transitórios elegíveis.
+- [x] Documentar pausa Supabase, limites Vercel e reprocessamento sem simular SLA.
+- [x] **GREEN/REFACTOR:** executar CT-19, CT-20, CT-40; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Limite interrompe a operação onerosa com aviso, não contrata upgrade; histórico financeiro permanece.
 
 #### US-11-02 — Backup criptografado e restauração demonstrada
 
-- [ ] **Entregar a história:** Como proprietário, quero recuperar classificações, acordos e documentos sem depender da Pluggy.
+- [x] **Entregar a história:** Como proprietário, quero recuperar classificações, acordos e documentos sem depender da Pluggy.
 
 **Depende de:** US-10-05, US-08-04. **Skills:** B0 + K03, K02, K07.
 
-- [ ] **RED:** Exportar fixture, restaurar em banco vazio e comparar totais/IDs/hashes.
-- [ ] Criar scripts locais backup:export e backup:restore:local com manifest, schema_version, hashes e criptografia autenticada.
-- [ ] Incluir tabelas financeiras e bytes dos anexos; excluir tokens/Client Secrets e credenciais OAuth.
-- [ ] Restaurar com validação, remapeamento controlado de identidades e rejeição de versão incompatível; proteger destino.
-- [ ] **GREEN/REFACTOR:** executar CT-43, CT-38, CT-40; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Exportar fixture, restaurar em banco vazio e comparar totais/IDs/hashes.
+- [x] Criar scripts locais backup:export e backup:restore:local com manifest, schema_version, hashes e criptografia autenticada.
+- [x] Incluir tabelas financeiras e bytes dos anexos; excluir tokens/Client Secrets e credenciais OAuth.
+- [x] Restaurar com validação, remapeamento controlado de identidades e rejeição de versão incompatível; proteger destino.
+- [x] **GREEN/REFACTOR:** executar CT-43, CT-38, CT-40; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** CT-43 passa de ponta a ponta; SQL isolado não é considerado backup dos anexos.
 
 #### US-11-03 — Revisão de segurança e privacidade
 
-- [ ] **Entregar a história:** Como casal, queremos que os dados não vazem por rotas, cache e artefatos.
+- [x] **Entregar a história:** Como casal, queremos que os dados não vazem por rotas, cache e artefatos.
 
 **Depende de:** US-11-01, US-11-02. **Skills:** B0 + K02, K05, K07.
 
-- [ ] **RED:** Executar matriz de ataques de autorização, CSRF, XSS, segredo, upload e cache.
-- [ ] Conferir CSP, headers, RLS, funções definer, service key e allowlist; testar endpoints diretos.
-- [ ] Inspecionar bundles, logs, imagens de teste e exports; corrigir dependências com vulnerabilidade explorável.
-- [ ] Rever dados mínimos, revogação local, exclusão/portabilidade e documentação de recuperação.
-- [ ] **GREEN/REFACTOR:** executar CT-38, CT-39, CT-40, CT-41, CT-50; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Executar matriz de ataques de autorização, CSRF, XSS, segredo, upload e cache.
+- [x] Conferir CSP, headers, RLS, funções definer, service key e allowlist; testar endpoints diretos.
+- [x] Inspecionar bundles, logs, imagens de teste e exports; corrigir dependências com vulnerabilidade explorável.
+- [x] Rever dados mínimos, revogação local, exclusão/portabilidade e documentação de recuperação.
+- [x] **GREEN/REFACTOR:** executar CT-38, CT-39, CT-40, CT-41, CT-50; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Nenhum achado crítico/alto de segurança fica sem correção antes de dados reais; matriz negativa passa.
 
 #### US-11-04 — Desempenho e auditoria de UX
 
-- [ ] **Entregar a história:** Como integrante, quero fluidez, legibilidade e acessibilidade nos dispositivos reais.
+- [x] **Entregar a história:** Como integrante, quero fluidez, legibilidade e acessibilidade nos dispositivos reais.
 
 **Depende de:** US-11-03. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Rodar E2E com 50.000 registros, teclado e viewports antes dos ajustes finais.
-- [ ] Conferir índices, paginação, carregamento de gráficos e ausência de chamadas em cascata desnecessárias.
-- [ ] Executar axe, conferir as alterações visuais e verificar teclado nos fluxos alterados, conforme §6.7; sem leitor de tela.
-- [ ] Corrigir todos os desvios UX-01–24 e registrar métricas de laboratório sem chamá-las de tráfego real.
-- [ ] **GREEN/REFACTOR:** executar CT-42, CT-50 e metas da seção 11.5; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Rodar E2E com 50.000 registros, teclado e viewports antes dos ajustes finais.
+- [x] Conferir índices, paginação, carregamento de gráficos e ausência de chamadas em cascata desnecessárias.
+- [x] Executar axe, conferir as alterações visuais e verificar teclado nos fluxos alterados, conforme §6.7; sem leitor de tela.
+- [x] Corrigir todos os desvios UX-01–24 e registrar métricas de laboratório sem chamá-las de tráfego real.
+- [x] **GREEN/REFACTOR:** executar CT-42, CT-50 e metas da seção 11.5; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Fluxos críticos funcionam em 360 px e teclado; nenhuma tabela baixa todo o histórico para o cliente.
 

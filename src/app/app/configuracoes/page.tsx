@@ -67,6 +67,14 @@ export default async function Settings({
         >
           Segurança
         </Link>
+        {membership.role === 'owner' && (
+          <Link
+            className="action-link text-sm"
+            href={`/app/configuracoes/operacao${query.shell ? `?${query.shell}` : ''}`}
+          >
+            Operação
+          </Link>
+        )}
       </nav>
       <ContentPanel flush>
         <form method="get" className="history-filters">

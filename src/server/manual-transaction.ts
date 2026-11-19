@@ -8,7 +8,7 @@ const recordSchema = manualEntrySchema.extend({
   status: z.enum(['PENDING', 'POSTED']),
 });
 export function manualTransaction(
-  row: Tables<'transactions_read'>,
+  row: Tables<'review_transactions_history_read'>,
   obligationId: string | null = null,
 ) {
   return recordSchema.safeParse({

@@ -18,6 +18,8 @@ import { navigation } from './navigation';
 import { PeriodField } from './financial-fields';
 import { formatPeriod, parsePeriod } from '@/domain/dates/civil';
 
+import { shellQuery } from '@/domain/navigation';
+
 const mobileIcons: Record<string, IconName> = {
   '': 'home',
   lancamentos: 'transactions',
@@ -62,7 +64,12 @@ export function AppShell({
     if (key === 'ocultar') window.history.replaceState(null, '', url);
     else startTransition(() => router.replace(url, { scroll: false }));
   }
-  const href = (url: string) => `${url}${query.size ? `?${query.toString()}` : ''}`;
+  const globalQuery = shellQuery({
+    periodo: query.get('periodo') ?? undefined,
+    perspectiva: query.get('perspectiva') ?? undefined,
+    ocultar: hidden ? '1' : undefined,
+  });
+  const href = (url: string) => (globalQuery ? url + '?' + globalQuery : url);
   const navLink = (item: (typeof navigation)[number], mobile = false) => (
     <Link
       key={item.href}

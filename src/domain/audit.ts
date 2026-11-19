@@ -40,6 +40,7 @@ export const auditActions: Readonly<Record<string, string>> = {
   'reimbursement.record': 'Reembolso do casal confirmado',
   'reimbursement.reverse': 'Reembolso do casal revertido',
   'period.close': 'Competência fechada',
+  'operation.plan': 'Conferência manual de plano',
   'period.reopen': 'Competência reaberta',
   'classification_rule.save': 'Regra de classificação salva',
   'classification_rule.active': 'Regra de classificação ativada / desligada',

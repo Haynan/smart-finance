@@ -136,42 +136,112 @@ it('repete a mesma reserva quando a resposta cai e confirma sem reenviar com tok
   expect(request.mock.calls[2][0]).toBe('/api/attachments/' + id + '/confirm');
 });
 
-it.each([
-  'https://privado-exemplo.invalid' + downloadEndpoint + '?token=abc',
-  '/api/attachments/' + obligationId + '/download?token=abc',
-  downloadEndpoint + '?token=abc&token=outro',
-])('recusa endereço de download inesperado %s', async (url) => {
-  request.mockResolvedValueOnce(success({ url }, 2));
-  const open = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-  render(view([attachment]));
-  expect(request).not.toHaveBeenCalled();
-  click('Baixar ' + doc.name);
-  expect(await screen.findByRole('alert')).toHaveTextContent(/download/i);
-  expect(open).not.toHaveBeenCalled();
-});
+function downloaded(contents: BodyInit = 'fixture') {
+  return new Response(contents, {
+    headers: { 'content-type': 'application/octet-stream' },
+  });
+}
 
-it('só emite link de download da mesma origem e anexo após ação humana', async () => {
-  const url = downloadEndpoint + '?token=assinado';
-  request.mockResolvedValueOnce(success({ url }, 2));
+function spyDownload() {
+  const create = vi.fn(() => 'blob:' + location.origin + '/comprovante-sintetico');
+  const revoke = vi.fn();
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL = create;
+      static revokeObjectURL = revoke;
+    },
+  );
   const open = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
     this: HTMLAnchorElement,
   ) {
-    expect(this.getAttribute('download')).toBe('');
+    expect(this.getAttribute('download')).toBe(doc.name);
     expect(this.rel).toBe('noreferrer');
-    expect(this.href).toBe(new URL(url, location.origin).href);
+    expect(this.href).toBe('blob:' + location.origin + '/comprovante-sintetico');
   });
+  return { create, revoke, open };
+}
+
+it('baixa por POST binário só após ação humana e revoga o URL temporário', async () => {
+  request.mockResolvedValueOnce(downloaded());
+  const { create, revoke, open } = spyDownload();
   render(view([attachment]));
+  const trigger = screen.getByRole('button', { name: 'Baixar ' + doc.name });
+  trigger.focus();
   expect(screen.queryByRole('link')).toBeNull();
   expect(request).not.toHaveBeenCalled();
-  click('Baixar ' + doc.name);
+  fireEvent.click(trigger);
   await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
-  expect(request).toHaveBeenCalledWith(
+  expect(request).toHaveBeenCalledExactlyOnceWith(
     downloadEndpoint,
-    expect.objectContaining({ method: 'POST' }),
+    expect.objectContaining({
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: expect.any(AbortSignal),
+    }),
   );
+  expect(create.mock.calls[0]).toEqual([expect.objectContaining({ size: doc.size })]);
+  await waitFor(() =>
+    expect(revoke).toHaveBeenCalledExactlyOnceWith(
+      'blob:' + location.origin + '/comprovante-sintetico',
+    ),
+  );
+  expect(trigger).toHaveFocus();
   expect(screen.queryByRole('link')).toBeNull();
 });
 
+it.each([
+  () => success({ url: downloadEndpoint + '?token=abc' }, 2),
+  () => downloaded('curto'),
+  () => downloaded(new Uint8Array(5_242_881)),
+])('recusa corpo de download inesperado e foca o alerta', async (reply) => {
+  request.mockResolvedValueOnce(reply());
+  const { create, open } = spyDownload();
+  render(view([attachment]));
+  click('Baixar ' + doc.name);
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent(/download/i);
+  expect(alert).toHaveFocus();
+  expect(create).not.toHaveBeenCalled();
+  expect(open).not.toHaveBeenCalled();
+});
+
+it('explica a indisponibilidade de acesso ao comprovante sem realizar download', async () => {
+  request.mockResolvedValueOnce(new Response(null, { status: 404 }));
+  const { open } = spyDownload();
+  render(view([attachment]));
+  click('Baixar ' + doc.name);
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('Comprovante ou autorização indisponível.');
+  expect(alert).toHaveFocus();
+  expect(open).not.toHaveBeenCalled();
+});
+
+it.each(['ocultar', 'cancelar'])('interrompe o corpo e dispensa download ao %s', async (action) => {
+  const cancel = vi.fn();
+  request.mockResolvedValueOnce(downloaded(new ReadableStream({ cancel })));
+  const { create, open } = spyDownload();
+  const { rerender } = render(view([attachment]));
+  click('Baixar ' + doc.name);
+  const cancelButton = await screen.findByRole('button', {
+    name: 'Cancelar download de ' + doc.name,
+  });
+  expect(request.mock.calls[0][1]?.signal?.aborted).toBe(false);
+  if (action === 'ocultar') {
+    rerender(view([attachment], true));
+  } else {
+    cancelButton.focus();
+    fireEvent.click(cancelButton);
+    expect(await screen.findByRole('button', { name: 'Baixar ' + doc.name })).toHaveFocus();
+  }
+  expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  await waitFor(() => expect(cancel).toHaveBeenCalledOnce());
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(create).not.toHaveBeenCalled();
+  expect(open).not.toHaveBeenCalled();
+});
 it('oculta nomes e ações, mantém seleção ao voltar e identifica acesso suspenso', () => {
   const pending = { ...attachment, state: 'DELETE_PENDING' as const };
   const { rerender } = render(view([pending]));

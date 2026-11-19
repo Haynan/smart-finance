@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { CollectionState } from '@/components/collection-state';
+import { CollectionReadError } from '@/components/collection-read-error';
 import { ContentPanel, PageHeader } from '@/components/page-layout';
 import { TIME_ZONE } from '@/domain/dates/calendar';
 import { formatPeriod } from '@/domain/dates/civil';
@@ -43,9 +43,12 @@ export default async function Reconciliation({ searchParams }: { searchParams: P
   return (
     <section className="stack">
       <PageHeader title="Conciliação" description={formatPeriod(month)} />
-      <ContentPanel flush>
+      <ContentPanel flush={!!queue}>
         {!queue ? (
-          <CollectionState state="error" />
+          <CollectionReadError
+            href={queueHref(shell, page)}
+            message="Não foi possível consultar as obrigações para conferir."
+          />
         ) : !queue.rows.length ? (
           <p role="status" className="collection-state">
             Nenhuma obrigação aberta para conferir nesta competência.
