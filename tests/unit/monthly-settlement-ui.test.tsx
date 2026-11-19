@@ -3,6 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import Settlement from '@/app/app/acerto/page';
+import { SettlementLineDetails } from '@/app/app/acerto/monthly-settlement-lines';
+import { MonthlySettlementSummary } from '@/app/app/acerto/monthly-settlement-summary';
 import { settlementPaymentNavigation } from '@/app/app/acerto/settlement-query';
 import { HiddenValues } from '@/components/privacy';
 import { formatBRL } from '@/domain/money/format';
@@ -53,6 +55,8 @@ const summary = {
     reported: 1,
     cardCents: '0',
     bankCents: '5000',
+    reimbursements: 0,
+    reimbursementCents: '0',
   },
 };
 
@@ -82,6 +86,66 @@ const forecast = {
   dueCents: '40000',
   shares: ['28000', '12000'],
 };
+
+test('US-10-02 mostra reembolsos pendentes e o excedente com atalho para revisão', () => {
+  render(
+    <MonthlySettlementSummary
+      data={{
+        ...summary,
+        members: [a, b],
+        previousCredit: ['2000', '-2000'],
+        confirmed: {
+          paid: ['130000', '30000'],
+          contributions: ['130000', '30000'],
+          responsibility: ['87000', '73000'],
+          advance: ['43000', '-43000'],
+          opening: ['0', '0'],
+          reimbursed: ['-45000', '45000'],
+          periodCredit: ['-2000', '2000'],
+          endingCredit: ['0', '0'],
+        },
+        forecast: {
+          ...summary.forecast,
+          approvedDue: ['28000', '12000'],
+          projectedDue: ['0', '0'],
+        },
+        provisional: { credits: ['8000', '-8000'], count: 1 },
+        pending: { ...summary.pending, reimbursements: 1, reimbursementCents: '3500' },
+      }}
+      names={['Ana sintética', 'Beto sintético']}
+      shell="periodo=2044-03"
+    />,
+  );
+  const panel = within(screen.getByRole('region', { name: 'Pendências de acerto' }));
+  expect(panel.getByRole('link', { name: /Reembolsos aguardando revisão/ })).toHaveAttribute(
+    'href',
+    '/app/acerto/reembolsos?periodo=2044-03',
+  );
+  expect(panel.getByText('Excedente de reembolso pendente').nextElementSibling?.textContent).toBe(
+    formatBRL('3500'),
+  );
+});
+
+test('US-10-02 distingue a reversão de reembolso de uma despesa na linha histórica', () => {
+  render(
+    <SettlementLineDetails
+      line={{
+        ...confirmed,
+        kind: 'REIMBURSEMENT_REVERSE',
+        version: 2,
+        reversesId: payment,
+        paid: ['0', '0'],
+        contributions: ['0', '0'],
+        responsibility: ['0', '0'],
+        credits: ['43000', '-43000'],
+      }}
+      names={['Ana sintética', 'Beto sintético']}
+    />,
+  );
+  expect(screen.getByText(/Reembolso revertido.*Data contábil/)).toBeVisible();
+  expect(screen.getByText(/^R\$ 430,00$/)).toBeVisible();
+  expect(screen.queryByText('Pago na base financiada')).toBeNull();
+});
 
 function ok(data: unknown) {
   return { data: { ok: true, data, version: 1, correlationId: household }, error: null };

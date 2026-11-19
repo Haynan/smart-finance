@@ -42,6 +42,8 @@ const summary = z.object({
     reported: count,
     cardCents: amount,
     bankCents: amount,
+    reimbursements: count,
+    reimbursementCents: amount,
   }),
 });
 
@@ -64,7 +66,14 @@ const confirmedLine = z
   .object({
     id,
     description: lineDescription,
-    kind: z.enum(['PAYMENT_APPLY', 'PAYMENT_REVERSE', 'OPENING_APPLY', 'OPENING_REVERSE']),
+    kind: z.enum([
+      'PAYMENT_APPLY',
+      'PAYMENT_REVERSE',
+      'OPENING_APPLY',
+      'OPENING_REVERSE',
+      'REIMBURSEMENT_APPLY',
+      'REIMBURSEMENT_REVERSE',
+    ]),
     postingDate: civilDate,
     paidOn: civilDate.nullable(),
     referenceId: id,
@@ -76,9 +85,11 @@ const confirmedLine = z
     credits: bilateralPair,
   })
   .refine(
-    ({ kind, reversesId, paidOn }) =>
+    ({ kind, reversesId, paidOn, paid, contributions, responsibility }) =>
       (reversesId !== null) === kind.endsWith('_REVERSE') &&
-      (paidOn !== null) === kind.startsWith('PAYMENT_'),
+      (paidOn === null) === kind.startsWith('OPENING_') &&
+      (kind.startsWith('PAYMENT_') ||
+        [...paid, ...contributions, ...responsibility].every((cents) => cents === '0')),
   );
 export const settlementEventSchema = z.object({ members, line: confirmedLine });
 

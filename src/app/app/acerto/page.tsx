@@ -164,9 +164,14 @@ export default async function Settlement({
         title="Acerto do casal"
         description={`Competência ${formatPeriod(month)}`}
         actions={
-          <Link className="action-link" href={`/app/lancamentos?${shell}`}>
-            Consultar movimentos de caixa
-          </Link>
+          <>
+            <Link className="action-link" href={`/app/acerto/reembolsos?${shell}`}>
+              Reembolsos
+            </Link>
+            <Link className="action-link" href={`/app/lancamentos?${shell}`}>
+              Consultar movimentos de caixa
+            </Link>
+          </>
         }
       />
 

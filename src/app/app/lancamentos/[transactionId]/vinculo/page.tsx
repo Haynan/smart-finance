@@ -19,6 +19,8 @@ import { ReviewHeadline, ReviewOriginal } from '../../review-summary';
 import { TransferEditor } from '../../transfer-editor';
 import { TransferSummary } from '../../transfer-summary';
 import { CollectionState } from '@/components/collection-state';
+import { reimbursementSourceSchema } from '@/app/app/acerto/reembolsos/reimbursement-contract';
+import { parseResult } from '@/server/commands/result';
 
 export default async function TransferPage({
   params,
@@ -71,6 +73,26 @@ export default async function TransferPage({
   const readOnly =
     !identityDetail ||
     identityDetail.identity.transactionId !== identityDetail.identity.canonicalId;
+  let canCompleteClosedReimbursement = false;
+  if (
+    !historical &&
+    !readOnly &&
+    record?.kind === 'COUPLE_SETTLEMENT' &&
+    record.state === 'PENDING_COUNTERPART' &&
+    record.outgoing?.id === transactionId &&
+    record.outgoing.periodClosed
+  ) {
+    const response = await client.rpc('read_couple_reimbursement', { p_id: record.id });
+    const reimbursement = parseResult(
+      response.error ? null : response.data,
+      reimbursementSourceSchema,
+    );
+    canCompleteClosedReimbursement =
+      reimbursement.ok &&
+      reimbursement.data.id === record.id &&
+      reimbursement.data.status === 'CONFIRMED' &&
+      reimbursement.data.proofStatus === 'PERIOD_CLOSED';
+  }
   return (
     <section className="section-group stack">
       <PageHeader
@@ -131,6 +153,7 @@ export default async function TransferPage({
           record={record}
           catalog={catalog}
           query={query.toString()}
+          canCompleteClosedReimbursement={canCompleteClosedReimbursement}
         />
       )}
       {original.success && catalog && (

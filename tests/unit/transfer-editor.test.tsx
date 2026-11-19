@@ -88,6 +88,27 @@ const pendingRecord = transferRecordSchema.parse({
   },
   incomingBasis: null,
 });
+
+test('US-10-02 permite buscar a contraparte de reembolso confirmado em competência fechada', async () => {
+  const closed = { ...source, periodClosed: true, activeTransferId: transferId };
+  const record = transferRecordSchema.parse({
+    ...pendingRecord,
+    kind: 'COUPLE_SETTLEMENT',
+    fromMemberId: a,
+    toMemberId: b,
+    outgoing: closed,
+  });
+  const element = <TransferEditor {...props} source={closed} record={record} />;
+  const { rerender } = render(element);
+  expect(screen.getByRole('button', { name: 'Buscar contraparte' })).toBeDisabled();
+  rerender(
+    <TransferEditor {...props} source={closed} record={record} canCompleteClosedReimbursement />,
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Buscar contraparte' })).toBeEnabled(),
+  );
+  expect(screen.getByRole('status')).toHaveTextContent('Vincule a entrada em competência aberta');
+});
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.preview.mockResolvedValue({ ok: true, data: preview, version: 0 });

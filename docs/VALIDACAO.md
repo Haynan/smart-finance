@@ -1,5 +1,11 @@
 # Evidências de validação
 
+## US-10-02 — reembolso do casal
+
+- O RED final teve 33 falhas esperadas em 43 asserções SQL. Reproduziu a ausência de baixa bilateral, de estorno e de proteção da mesma saída quando a contraparte chega depois ou quando o provedor altera a origem. Os REDs de TypeScript também detectaram pendências omitidas, histórico incompleto, confirmação sem destino e bloqueio indevido na interface ao anexar a entrada de uma saída fechada.
+- Passaram **43 asserções pgTAP da história** e **543 em 16 arquivos de regressão**. CT-09 zerou R$ 430 do E01. CT-46 registrou uma baixa por saída comprovada, mesmo com uma ponta de abril e a outra de março. CT-54 confirmou replay da mesma chave, conflito com motivo alterado e ausência de segundo efeito. O teste de origem alterada preservou a base da saída já aprovada. A migração 045 foi aplicada transacionalmente à stack local sintética. Revisão independente somente leitura **APPROVED**.
+- Passaram **89 Vitest em oito arquivos**, TypeScript, build otimizada e **9 jornadas Chromium**. A jornada nova conferiu entrada isolada aguardando débito, baixa integral de R$ 430, baixa parcial de R$ 150, compensação de R$ 280 e R$ 20 em revisão após autorização explícita. Renda e consumo permaneceram iguais. O recibo e a auditoria abriram a confirmação original após o estorno. Ocultação, teclado, foco, axe e 360 px foram validados. Logs em `%TEMP%/smart-finance-us1002-vitest.log` e `%TEMP%/smart-finance-us1002-build-chromium.log`.
+
 ## US-10-01 — acerto por competência
 
 - O RED inicial teve 20 falhas esperadas em 28 asserções SQL. As regressões adicionais reproduziram compra paga na previsão, recuperação da versão errada após estorno e omissão do valor bancário ainda sem alocação. Os testes de TypeScript também reproduziram a perda do contexto de retorno e o detalhe histórico ausente.

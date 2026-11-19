@@ -39,6 +39,8 @@ const monthly = {
     reported: 1,
     cardCents: '900',
     bankCents: '10000',
+    reimbursements: 0,
+    reimbursementCents: '0',
   },
 };
 
@@ -139,4 +141,49 @@ it('uma previsão com cota conhecida precisa fechar seu total e a desconhecida f
       ],
     }).success,
   ).toBe(true);
+});
+
+it('US-10-02 baixa o crédito pelo reembolso e preserva o excedente separadamente', () => {
+  const withReimbursement = {
+    ...monthly,
+    confirmed: {
+      ...monthly.confirmed,
+      reimbursed: ['-50000', '50000'],
+      periodCredit: ['-7000', '7000'],
+      endingCredit: ['0', '0'],
+    },
+    pending: { ...monthly.pending, reimbursements: 1, reimbursementCents: '3500' },
+  };
+  expect(monthlySettlementSchema.parse(withReimbursement)).toEqual(withReimbursement);
+  expect(
+    monthlySettlementSchema.safeParse({
+      ...withReimbursement,
+      pending: { ...withReimbursement.pending, reimbursementCents: '-3500' },
+    }).success,
+  ).toBe(false);
+});
+
+it('US-10-02 mantém a origem bilateral do reembolso sem fabricar contribuições', () => {
+  const reverse = {
+    id: eventId,
+    kind: 'REIMBURSEMENT_REVERSE',
+    description: 'Reembolso sintético',
+    postingDate: '2041-04-12',
+    paidOn: '2041-03-15',
+    referenceId: paymentId,
+    version: 2,
+    reversesId: originalId,
+    paid: ['0', '0'],
+    contributions: ['0', '0'],
+    responsibility: ['0', '0'],
+    credits: ['43000', '-43000'],
+  };
+  const event = { members: [memberA, memberB], line: reverse };
+  expect(settlementEventSchema.parse(event)).toEqual(event);
+  expect(
+    settlementEventSchema.safeParse({
+      ...event,
+      line: { ...reverse, paid: ['43000', '0'] },
+    }).success,
+  ).toBe(false);
 });

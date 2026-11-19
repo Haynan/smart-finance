@@ -37,6 +37,8 @@ export const auditActions: Readonly<Record<string, string>> = {
   'transaction.merge_reverse': 'Mesclagem de identidades desfeita',
   'transfer.save': 'Vínculo entre movimentos identificado',
   'transfer.reverse': 'Vínculo entre movimentos desfeito',
+  'reimbursement.record': 'Reembolso do casal confirmado',
+  'reimbursement.reverse': 'Reembolso do casal revertido',
   'classification_rule.save': 'Regra de classificação salva',
   'classification_rule.active': 'Regra de classificação ativada / desligada',
   'classification_rule.apply': 'Regra aplicada a lançamentos selecionados',

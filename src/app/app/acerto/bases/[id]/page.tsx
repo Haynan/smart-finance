@@ -66,6 +66,14 @@ export default async function SettlementEventPage({
               line={line}
               names={[memberName(result.data.members[0]), memberName(result.data.members[1])]}
             />
+            {line.kind.startsWith('REIMBURSEMENT_') && (
+              <PrivateLink
+                className="action-link"
+                href={`/app/acerto/reembolsos/${line.referenceId}?${shell}`}
+              >
+                Ver reembolso do casal
+              </PrivateLink>
+            )}
             {line.reversesId && (
               <PrivateLink
                 className="action-link"

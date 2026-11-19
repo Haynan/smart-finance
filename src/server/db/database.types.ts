@@ -728,14 +728,14 @@ isOneToOne: false
                   ]
                 },"settlement_postings_read": {
                   Row: {
-                    "cents": string | null,"household_id": string,"id": string,"kind": string,"member_id": string,"opening_id": string | null,"opening_version": number | null,"payment_id": string | null,"payment_version": number | null,"posting_date": string,"reverses": string | null
+                    "cents": string | null,"household_id": string,"id": string,"kind": string,"member_id": string,"opening_id": string | null,"opening_version": number | null,"payment_id": string | null,"payment_version": number | null,"posting_date": string,"reimbursement_id": string | null,"reimbursement_version": number | null,"reverses": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
+                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reimbursement_id"?: string | null,"reimbursement_version"?: number | null,"reverses"?: string | null
                          }
                         Update: {
-                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
+                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reimbursement_id"?: string | null,"reimbursement_version"?: number | null,"reverses"?: string | null
                          }
                         Relationships: [
 
@@ -970,6 +970,9 @@ isOneToOne: false
 "list_cash_loan_receipts":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
+"list_couple_reimbursement_links":
+{ Args: { "p_page"?: number }; Returns: Json
+                           },
 "list_debt_reconciliation_targets":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
@@ -1029,6 +1032,12 @@ isOneToOne: false
                            },
 "preview_commitment":
 { Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_couple_reimbursement":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"preview_couple_reimbursement_reversal":
+{ Args: { "p_date": string,"p_id": string }; Returns: Json
                            },
 "preview_debt_agreement":
 { Args: { "p_payload": Json }; Returns: Json
@@ -1090,6 +1099,9 @@ isOneToOne: false
 "read_cached_connection_refresh":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_resume": boolean,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"read_couple_reimbursement":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "read_debt_agreement":
 { Args: { "p_debt_id": string }; Returns: Json
                            },
@@ -1132,6 +1144,9 @@ isOneToOne: false
 "record_card_bill_payment":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"record_couple_reimbursement":
+{ Args: { "p_excess": string,"p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "record_debt_agreement":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -1173,6 +1188,9 @@ isOneToOne: false
                            },
 "resume_sync_job":
 { Args: { "p_actor_user_id": string,"p_job_id": string,"p_key": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
+"reverse_couple_reimbursement":
+{ Args: { "p_date": string,"p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "reverse_duplicate_merge":
 { Args: { "p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json

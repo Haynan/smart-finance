@@ -34,6 +34,8 @@ const confirmedBasis = {
   PAYMENT_REVERSE: 'Pagamento revertido',
   OPENING_APPLY: 'Saldo inicial aceito',
   OPENING_REVERSE: 'Saldo inicial revertido',
+  REIMBURSEMENT_APPLY: 'Reembolso confirmado',
+  REIMBURSEMENT_REVERSE: 'Reembolso revertido',
 } as const;
 
 type Line = ConfirmedSettlementLine | ForecastSettlementLine | ProvisionalSettlementLine;
@@ -62,8 +64,6 @@ export function SettlementLineDetails({
       </>
     );
   }
-  const opening =
-    'kind' in line && (line.kind === 'OPENING_APPLY' || line.kind === 'OPENING_REVERSE');
   return (
     <>
       <p>
@@ -78,7 +78,7 @@ export function SettlementLineDetails({
           <div key={i} className="min-w-0">
             <p className="break-words font-semibold">{name}</p>
             <dl className="purchase-totals">
-              {'responsibility' in line && !opening && !compact && (
+              {'kind' in line && line.kind.startsWith('PAYMENT_') && !compact && (
                 <>
                   <SettlementAmount
                     label="Devido na base financiada"

@@ -2021,15 +2021,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-10-02 — Registrar e conciliar reembolso do casal
 
-- [ ] **Entregar a história:** Como integrante, quero registrar o acerto feito fora do aplicativo.
+- [x] **Entregar a história:** Como integrante, quero registrar o acerto feito fora do aplicativo.
 
 **Depende de:** US-10-01, US-05-03. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar duas pontas importadas, pagamento parcial e repetição.
-- [ ] Criar registro de reembolso bilateral e associação a débito/crédito do mesmo evento.
-- [ ] Baixar saldo entre integrantes sem gerar renda/consumo; permitir acerto parcial.
-- [ ] Exigir destino explícito para pagamento acima do saldo, sem excedente silencioso.
-- [ ] **GREEN/REFACTOR:** executar CT-09, CT-46, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar duas pontas importadas, pagamento parcial e repetição.
+- [x] Criar registro de reembolso bilateral e associação a débito/crédito do mesmo evento.
+- [x] Baixar saldo entre integrantes sem gerar renda/consumo; permitir acerto parcial.
+- [x] Exigir destino explícito para pagamento acima do saldo, sem excedente silencioso.
+- [x] **GREEN/REFACTOR:** executar CT-09, CT-46, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Uma transferência de 430 zera E01; chegada da outra ponta não zera novamente nem cria crédito indevido.
 

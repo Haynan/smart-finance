@@ -2,6 +2,8 @@
 
 ## Sprint 10 — acerto, fechamento e relatórios
 
+- **US-10-02.** O reembolso usa a identidade de um vínculo de transferência e a saída processada como prova para a baixa. Uma entrada isolada aguarda a saída. A nova contraparte complementa a evidência do mesmo reembolso, inclusive após o fechamento da saída quando a base aprovada continua íntegra. Sob o lock da família, a baixa é limitada ao saldo devedor confirmado na data física e ao saldo confirmado atual. A decisão explícita de manter excedente em revisão preserva a transferência e seu valor integral. O ledger guarda a baixa e eventual compensação em período aberto, com referência às versões originais. Nenhum crédito deriva de excedente. Os movimentos existentes preservam seus efeitos físicos no caixa.
+
 - **US-10-01.** O acerto usa a competência da data contábil. O saldo anterior soma os lançamentos anteriores ao mês. Aplicações, estornos e decisões de saldo inicial entram com a versão registrada. A data física aparece no detalhe. A composição desconta excedentes e recursos emprestados para explicar as cotas pagas com recursos próprios. Previsão, pagamentos provisórios e saldo externo aparecem em blocos próprios. A previsão calcula apenas o que falta pagar e conserva a indicação de rateio indisponível.
 
 ## Sprint 09 — empréstimos e cartões de terceiros

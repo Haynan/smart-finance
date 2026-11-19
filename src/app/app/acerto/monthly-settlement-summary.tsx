@@ -42,6 +42,11 @@ export function MonthlySettlementSummary({
     { count: pending.funding, label: 'Compras com origem pendente', href: '/app/compromissos' },
     { count: pending.differences, label: 'Diferenças a esclarecer', href: '/app/conciliacao' },
     { count: pending.reported, label: 'Informes aguardando conciliação', href: '/app/conciliacao' },
+    {
+      count: pending.reimbursements,
+      label: 'Reembolsos aguardando revisão',
+      href: '/app/acerto/reembolsos',
+    },
   ].filter(({ count }) => count > 0);
 
   return (
@@ -125,9 +130,10 @@ export function MonthlySettlementSummary({
         </ContentPanel>
       </div>
       <ContentPanel title="Pendências de acerto">
-        {pendingItems.length === 0 && pending.cardCents === '0' && pending.bankCents === '0' && (
-          <p>Nenhuma pendência identificada.</p>
-        )}
+        {pendingItems.length === 0 &&
+          [pending.cardCents, pending.bankCents, pending.reimbursementCents].every(
+            (cents) => cents === '0',
+          ) && <p>Nenhuma pendência identificada.</p>}
         {pendingItems.length > 0 && (
           <ul className="stack">
             {pendingItems.map(({ count, label, href }) => (
@@ -151,6 +157,19 @@ export function MonthlySettlementSummary({
             </dl>
             <PrivateLink className="action-link" href={`/app/conciliacao?${shell}`}>
               Ver conciliação
+            </PrivateLink>
+          </div>
+        )}
+        {pending.reimbursementCents !== '0' && (
+          <div>
+            <dl className="purchase-totals">
+              <SettlementAmount
+                label="Excedente de reembolso pendente"
+                cents={pending.reimbursementCents}
+              />
+            </dl>
+            <PrivateLink className="action-link" href={`/app/acerto/reembolsos?${shell}`}>
+              Ver reembolsos
             </PrivateLink>
           </div>
         )}
