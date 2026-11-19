@@ -1,5 +1,11 @@
 # Evidências de validação
 
+## US-10-05 — exportação paginada
+
+- Os REDs SQL reproduziram seleção não exportada, relações históricas ausentes e seis falhas adicionais de assinatura, encerramento sem pagamento, rateio projetado e referência à fatura após reaplicação. O RED de TypeScript reproduziu um download indevido quando a segunda página mudou e as pontas conservaram a mesma assinatura.
+- Passaram **54 asserções pgTAP em 276–278**. CT-50 percorreu 107 lançamentos em páginas de 50, 50 e 7, e 52 cotas em páginas de 50 e 2. Foram conferidos escopo familiar, AAL2, meses, situação, origem e rastreabilidade. O histórico de reaplicação preservou a primeira fatura e seu estorno ao conciliar a saída em outra fatura. O teste de 50 mil lançamentos amostrou página inicial, intermediária e final de 50 linhas em 229, 3 e 192 ms. As duas pontas tiveram o mesmo total e a mesma assinatura. A migração 048 foi aplicada transacionalmente à stack sintética.
+- Passaram **23 Vitest em seis arquivos**, TypeScript, build e **7 jornadas Chromium**. O navegador baixou os 53 lançamentos do filtro em páginas de 50 e 3, excluiu as demais origens e datas e preservou os valores normalizados. CT-41 conferiu BOM, aspas, ponto e vírgula e prefixo em texto sintético que começa com fórmula. Cancelar a segunda página devolveu o foco e permitiu repetir com arquivo completo. O fluxo validou ocultação, teclado, axe e 360 px. Revisão independente somente leitura **APPROVED** para a história. Logs em `%TEMP%/smart-finance-us1005-vitest.log`, `%TEMP%/smart-finance-us1005-build.log` e `%TEMP%/smart-finance-us1005-chromium.log`.
+
 ## US-10-04 — visão geral e relatórios
 
 - RED de 18 falhas esperadas em 35 asserções SQL. Os REDs adicionais reproduziram dois erros no saldo sem pagamento localizado após estorno e dois na leitura de família com um integrante. A interface reproduziu a ausência dos indicadores, do gráfico equivalente à tabela e da indicação de renda insuficiente.

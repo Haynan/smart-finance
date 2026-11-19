@@ -2063,15 +2063,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-10-05 — Exportação e filtros reproduzíveis
 
-- [ ] **Entregar a história:** Como integrante, quero conferir meus dados fora do sistema sem perder contexto.
+- [x] **Entregar a história:** Como integrante, quero conferir meus dados fora do sistema sem perder contexto.
 
 **Depende de:** US-10-04, US-04-06. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar filtro aplicado, formula injection e exportação paginada sem truncamento.
-- [ ] Criar CSV de lançamentos, obrigações, rateios, dívidas e conciliações com origem e status.
-- [ ] Paginar leitura autorizada e montar download no cliente com progresso; não exceder payload por resposta de Function.
-- [ ] Aplicar filtros explícitos, datas e centavos consistentes; cancelar não altera dados.
-- [ ] **GREEN/REFACTOR:** executar CT-41, CT-50; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar filtro aplicado, formula injection e exportação paginada sem truncamento.
+- [x] Criar CSV de lançamentos, obrigações, rateios, dívidas e conciliações com origem e status.
+- [x] Paginar leitura autorizada e montar download no cliente com progresso; não exceder payload por resposta de Function.
+- [x] Aplicar filtros explícitos, datas e centavos consistentes; cancelar não altera dados.
+- [x] **GREEN/REFACTOR:** executar CT-41, CT-50; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Total exportado corresponde ao filtro informado e todas as páginas; células não executam fórmulas.
 

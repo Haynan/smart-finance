@@ -1114,6 +1114,9 @@ isOneToOne: false
 "read_debt_agreement":
 { Args: { "p_debt_id": string }; Returns: Json
                            },
+"read_financial_export":
+{ Args: { "p_cursor"?: Json,"p_filters": Json }; Returns: Json
+                           },
 "read_financial_report":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },

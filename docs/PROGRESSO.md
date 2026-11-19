@@ -7,7 +7,7 @@
 | 07 — recorrências, calendário e orçamento | Integrada na main.             | Árvore integrada conferida em 0bafb95.                          |
 | 08 — conciliação, diferenças e evidências | Integrada na main.             | Árvore integrada conferida em 0861547.                          |
 | 09 — empréstimos e cartões de terceiros   | Integrada na main.             | Árvore integrada conferida em aefeeac.                          |
-| 10 — acertos, fechamento e relatórios     | US-10-01 a US-10-04 validadas. | US-10-05 em execução. Exportar CSV por filtros explícitos.      |
+| 10 — acertos, fechamento e relatórios     | US-10-01 a US-10-05 validadas. | Executar verificação integrada, revisão, PR, CI manual e merge. |
 | 11 — operação, backup e endurecimento     | Pendente.                      | Esquema financeiro e relatórios validados.                      |
 | 12 — homologação e publicação             | Pendente.                      | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
 

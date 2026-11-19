@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { CollectionState } from '@/components/collection-state';
 import { PageHeader } from '@/components/page-layout';
+import { PrivateLink } from '@/components/private-link';
 import { TIME_ZONE } from '@/domain/dates/calendar';
 import { formatPeriod } from '@/domain/dates/civil';
 import { financialCategoryPageSchema, financialReportSchema } from '@/domain/financial-report';
@@ -45,7 +46,20 @@ export default async function ReportsPage({
     search.categoria === 'sem-categoria'
       ? 'UNCATEGORIZED'
       : z.uuid().safeParse(search.categoria).data?.toLowerCase();
-  const heading = <PageHeader title="Relatórios" description={`Período ${formatPeriod(month)}`} />;
+  const heading = (
+    <PageHeader
+      title="Relatórios"
+      description={`Período ${formatPeriod(month)}`}
+      actions={
+        <PrivateLink
+          className="action-link"
+          href={`/app/relatorios/exportar?${shell}${mode === 'caixa' ? '&visao=caixa' : ''}`}
+        >
+          Exportar CSV
+        </PrivateLink>
+      }
+    />
+  );
 
   if (mode === 'competencia' && search.categoria !== undefined) {
     if (!category)
