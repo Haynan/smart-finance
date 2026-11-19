@@ -1,6 +1,6 @@
 # Progresso
 
-**Objetivo vigente em 18/11/2026.** Concluir as Sprints 07–12 do PRD, com PR, merge na main e conferência da árvore integrada a cada sprint validada. As Sprints 07–10 estão integradas à `main`. A Sprint 11 segue na branch `codex/sprint-11-operacao`, no worktree gerenciado `smart-finance-sprints-06-12/smart-finance`. Dados sintéticos, Pluggy em mock e CI de Qualidade manual nesta etapa. Sandbox externo, dados pessoais, migração remota e publicação seguem os gates e autorizações próprias.
+**Objetivo vigente em 18/11/2026.** Concluir as Sprints 07–12 do PRD, com PR, merge na main e conferência da árvore integrada a cada sprint validada. As Sprints 07–10 estão integradas à `main`. A validação da Sprint 11 está registrada abaixo e na [PR de operação](https://github.com/Haynan/smart-finance/pulls?q=is%3Apr%20head%3Acodex%2Fsprint-11-operacao). Dados sintéticos, Pluggy em mock e CI de Qualidade manual nesta etapa. Sandbox externo, dados pessoais, migração remota e publicação seguem os gates e autorizações próprias.
 
 | Sprint                                    | Estado                                      | Próximo gate                                                    |
 | ----------------------------------------- | ------------------------------------------- | --------------------------------------------------------------- |
@@ -8,7 +8,7 @@
 | 08 — conciliação, diferenças e evidências | Integrada na main.                          | Árvore integrada conferida em 0861547.                          |
 | 09 — empréstimos e cartões de terceiros   | Integrada na main.                          | Árvore integrada conferida em aefeeac.                          |
 | 10 — acertos, fechamento e relatórios     | Integrada na main.                          | Árvore integrada conferida em fc13478.                          |
-| 11 — operação, backup e endurecimento     | US-11-01 a US-11-04 validadas por história. | Executar o gate integrado, revisão independente, PR e merge.    |
+| 11 — operação, backup e endurecimento     | US-11-01 a US-11-04 passaram no gate local. | Consultar revisão, CI manual e integração na PR de operação.    |
 | 12 — homologação e publicação             | Pendente.                                   | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.
