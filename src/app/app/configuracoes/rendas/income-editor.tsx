@@ -22,7 +22,15 @@ import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { confirmIncome } from './actions';
 import { createAuthBrowser } from '@/lib/auth/browser';
 
-export function IncomeSummary({ basis, names }: { basis: IncomeBasis; names: [string, string] }) {
+export function IncomeSummary({
+  basis,
+  names,
+  closed,
+}: {
+  basis: IncomeBasis;
+  names: [string, string];
+  closed: boolean;
+}) {
   const hidden = useContext(HiddenValues);
   const percents = incomePercents(basis);
   return (
@@ -39,8 +47,12 @@ export function IncomeSummary({ basis, names }: { basis: IncomeBasis; names: [st
       ) : (
         <>
           <p>
-            {basis.status === 'projection' ? 'Projeção' : 'Pesos confirmados'} · Origem:{' '}
-            {formatPeriod(basis.sourcePeriod.slice(0, 7))}
+            {basis.status === 'projection'
+              ? closed
+                ? 'Projeção registrada no fechamento'
+                : 'Projeção'
+              : 'Pesos confirmados'}{' '}
+            · Origem: {formatPeriod(basis.sourcePeriod.slice(0, 7))}
           </p>
           <ul>
             {basis.weights.map((value, index) => (
@@ -56,7 +68,7 @@ export function IncomeSummary({ basis, names }: { basis: IncomeBasis; names: [st
               regra por metade para cada um.
             </p>
           )}
-          {basis.status === 'projection' && (
+          {basis.status === 'projection' && !closed && (
             <p>
               Renda desta competência ainda não confirmada. Fechamento exige revisão; estes pesos
               são apenas uma projeção.

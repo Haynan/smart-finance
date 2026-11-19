@@ -44,11 +44,13 @@ export function TransferEditor({
   record: initialRecord,
   catalog,
   query,
+  canCompleteClosedReimbursement = false,
 }: {
   source: TransferLeg;
   record: TransferRecord | null;
   catalog: ManualCatalog;
   query: string;
+  canCompleteClosedReimbursement?: boolean;
 }) {
   const router = useRouter(),
     hidden = useContext(HiddenValues),
@@ -92,12 +94,18 @@ export function TransferEditor({
   const kind = useWatch({ control: form.control, name: 'kind' });
   const pending = useWatch({ control: form.control, name: 'counterpartPending' });
   const unavailableAmount = source.cents === null || source.cents === '0';
+  const completingClosedReimbursement =
+    source.periodClosed &&
+    canCompleteClosedReimbursement &&
+    active?.kind === 'COUPLE_SETTLEMENT' &&
+    active.state === 'PENDING_COUNTERPART' &&
+    active.outgoing?.id === source.id;
   const blocked =
     unavailableAmount ||
     source.importUndoneAt !== null ||
     source.hasObligation ||
     source.hasPayment ||
-    source.periodClosed ||
+    (source.periodClosed && !completingClosedReimbursement) ||
     source.needsReview ||
     !!(source.activeTransferId && source.activeTransferId !== active?.id);
   const linked = active?.state === 'LINKED';
@@ -365,6 +373,9 @@ export function TransferEditor({
             : 'Esta origem exige revisão, está em período fechado ou tem compra, pagamento ou vínculo incompatível. Novos vínculos estão indisponíveis; o original permanece legível.'}
         </p>
       )}
+      {completingClosedReimbursement && !blocked && (
+        <p role="status">Vincule a entrada em competência aberta para completar o comprovante.</p>
+      )}
       {previous && !hidden && (
         <section className="section-group stack" aria-label="Dados atuais após recarregar">
           <h4>Dados atuais após recarregar</h4>
@@ -430,7 +441,7 @@ export function TransferEditor({
                 <>
                   <label>
                     Quem financia o acerto
-                    <select {...register('fromMemberId')}>
+                    <select {...register('fromMemberId')} disabled={completingClosedReimbursement}>
                       <option value="">Escolha o integrante</option>
                       {catalog.members.map((member) => (
                         <option key={member.id} value={member.id}>
@@ -442,7 +453,7 @@ export function TransferEditor({
                   {inline('fromMemberId')}
                   <label>
                     Quem recebe o acerto
-                    <select {...register('toMemberId')}>
+                    <select {...register('toMemberId')} disabled={completingClosedReimbursement}>
                       <option value="">Escolha o integrante</option>
                       {catalog.members.map((member) => (
                         <option key={member.id} value={member.id}>

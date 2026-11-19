@@ -234,13 +234,19 @@ export function validateTransferPreview(input: unknown, raw: unknown): TransferP
       (selected && leg && (selected.id !== leg.id || selected.version !== leg.version))
     )
       throw new RangeError('A prévia deve preservar os IDs e as versões selecionados.');
+    const completingReimbursement =
+      side === 'outgoing' &&
+      payload.kind === 'COUPLE_SETTLEMENT' &&
+      payload.id !== null &&
+      leg?.activeTransferId === payload.id &&
+      value.incoming !== null;
     if (
       leg &&
       (leg.needsReview ||
         leg.importUndoneAt ||
         leg.hasObligation ||
         leg.hasPayment ||
-        leg.periodClosed ||
+        (leg.periodClosed && !completingReimbursement) ||
         (leg.activeTransferId !== null && leg.activeTransferId !== payload.id) ||
         !['UNCLASSIFIED', payload.kind].includes(leg.economicType))
     )

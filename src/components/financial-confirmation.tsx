@@ -19,17 +19,20 @@ export function FinancialConfirmation({
   children,
   onConfirm,
   beforeOpen,
+  focusAfterSuccess,
 }: {
   triggerLabel: string;
   title: string;
   children: React.ReactNode;
   onConfirm: () => Promise<Result>;
   beforeOpen?: () => Promise<boolean>;
+  focusAfterSuccess?: React.RefObject<HTMLElement | null>;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const confirmed = useRef(false);
   const sending = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   async function confirm() {
@@ -41,6 +44,7 @@ export function FinancialConfirmation({
     try {
       const result = await onConfirm();
       if (result.ok) {
+        confirmed.current = true;
         setSuccess(true);
         setOpen(false);
       } else setError(result.message);
@@ -62,6 +66,7 @@ export function FinancialConfirmation({
             title={triggerLabel}
             disabled={busy}
             onClick={async (event) => {
+              confirmed.current = false;
               if (beforeOpen) {
                 event.preventDefault();
                 if (await beforeOpen()) setOpen(true);
@@ -75,6 +80,12 @@ export function FinancialConfirmation({
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             heading.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            if (confirmed.current && focusAfterSuccess?.current) {
+              event.preventDefault();
+              focusAfterSuccess.current.focus();
+            }
           }}
         >
           <DialogHeader>

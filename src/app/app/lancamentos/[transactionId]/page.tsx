@@ -326,11 +326,20 @@ export default async function TransactionDetail({
             <CollectionState state="error" />
           ) : transfers.length ? (
             transfers.map((transfer) => (
-              <TransferNotice
-                key={transfer.id}
-                value={transfer}
-                href={`/app/lancamentos/${transactionId}/vinculo?${query}`}
-              />
+              <div key={transfer.id} className="stack">
+                <TransferNotice
+                  value={transfer}
+                  href={`/app/lancamentos/${transactionId}/vinculo?${query}`}
+                />
+                {transfer.kind === 'COUPLE_SETTLEMENT' && (
+                  <Link
+                    className="action-link"
+                    href={`/app/acerto/reembolsos/${transfer.id}${shell ? `?${shell}` : ''}`}
+                  >
+                    Ver reembolso do casal
+                  </Link>
+                )}
+              </div>
             ))
           ) : (
             <p>

@@ -37,6 +37,10 @@ export const auditActions: Readonly<Record<string, string>> = {
   'transaction.merge_reverse': 'Mesclagem de identidades desfeita',
   'transfer.save': 'Vínculo entre movimentos identificado',
   'transfer.reverse': 'Vínculo entre movimentos desfeito',
+  'reimbursement.record': 'Reembolso do casal confirmado',
+  'reimbursement.reverse': 'Reembolso do casal revertido',
+  'period.close': 'Competência fechada',
+  'period.reopen': 'Competência reaberta',
   'classification_rule.save': 'Regra de classificação salva',
   'classification_rule.active': 'Regra de classificação ativada / desligada',
   'classification_rule.apply': 'Regra aplicada a lançamentos selecionados',
@@ -87,6 +91,10 @@ export function auditReturn(value: string | string[] | undefined) {
   if (typeof value !== 'string') return '/app/configuracoes';
   const [path, raw] = value.split('?', 2);
   const search = Object.fromEntries(new URLSearchParams(raw));
+  if (path === '/app/acerto/fechamento') {
+    const query = shellQuery(search);
+    return query ? `${path}?${query}` : path;
+  }
   if (
     /^\/app\/compromissos\/terceiros\/acordos\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
       path,

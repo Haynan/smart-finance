@@ -47,6 +47,12 @@ import { purchaseFundingPreviewSchema } from '@/domain/purchase-funding';
 import { PurchaseFundingImpact } from '@/app/app/compromissos/[obligationId]/purchase-funding-summary';
 import { recurrenceCents, recurrenceRevisionPreview, recurrenceSchema } from '@/domain/recurrences';
 import { RevisionPreview } from '@/app/app/compromissos/recorrencias/[id]/revision-preview';
+import {
+  reimbursementPreviewSchema,
+  reimbursementReversalSchema,
+} from '@/app/app/acerto/reembolsos/reimbursement-contract';
+import { SettlementAmount } from '@/app/app/acerto/monthly-settlement-summary';
+import { PeriodClosureAudit } from './period-closure-audit';
 
 function name(value: Json | undefined) {
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.name === 'string')
@@ -79,6 +85,12 @@ export default async function AuditDetail({
     data.changes && typeof data.changes === 'object' && !Array.isArray(data.changes)
       ? data.changes
       : {};
+  const reimbursement =
+    data.action === 'reimbursement.record'
+      ? reimbursementPreviewSchema.safeParse(changes.after)
+      : data.action === 'reimbursement.reverse'
+        ? reimbursementReversalSchema.safeParse(changes.after)
+        : null;
   const evidence = z
     .object({
       obligationId: z.uuid(),
@@ -292,6 +304,62 @@ export default async function AuditDetail({
         />
       ) : data.action.startsWith('transfer.') ? (
         <TransferAudit changes={data.changes} catalog={catalog} shell="" />
+      ) : data.action === 'period.close' || data.action === 'period.reopen' ? (
+        <PeriodClosureAudit
+          action={data.action}
+          after={changes.after}
+          client={client}
+          eventId={eventId}
+          reverses={data.reverses}
+          search={search}
+        />
+      ) : reimbursement ? (
+        reimbursement.success && reimbursement.data.id === data.entity_id ? (
+          <section className="stack">
+            <h2>{auditLabel(data.action)}</h2>
+            <p>
+              Caixa em {formatCivil(reimbursement.data.paidOn)} · Data contábil{' '}
+              {formatCivil(
+                'reversalDate' in reimbursement.data
+                  ? reimbursement.data.reversalDate
+                  : reimbursement.data.postingDate,
+              )}
+            </p>
+            <dl className="purchase-totals">
+              <SettlementAmount label="Valor transferido" cents={reimbursement.data.amountCents} />
+              <SettlementAmount
+                label={
+                  'reversalDate' in reimbursement.data
+                    ? 'Valor da baixa revertida'
+                    : 'Valor baixado no acerto'
+                }
+                cents={reimbursement.data.appliedCents}
+              />
+              {reimbursement.data.excessCents !== '0' && (
+                <SettlementAmount
+                  label="Excedente registrado"
+                  cents={reimbursement.data.excessCents}
+                />
+              )}
+            </dl>
+            <Link
+              className="action-link"
+              href={`/app/acerto/reembolsos/${data.entity_id}?${shellQuery(search)}`}
+            >
+              Ver reembolso do casal
+            </Link>
+            {data.reverses && (
+              <Link
+                className="action-link"
+                href={`/app/configuracoes/historico/${data.reverses}?${evidenceQuery}`}
+              >
+                Ver confirmação original
+              </Link>
+            )}
+          </section>
+        ) : (
+          <p role="alert">Não foi possível ler os valores do reembolso registrado.</p>
+        )
       ) : data.action.startsWith('classification_rule.') ? (
         <RuleAudit action={data.action} changes={data.changes} catalog={catalog} shell="" />
       ) : data.action === 'transaction.classify' ? (

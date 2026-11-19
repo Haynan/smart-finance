@@ -1,0 +1,87 @@
+export const reportCategoryId = '11111111-1111-4111-8111-111111111111';
+export const reportMemberA = '22222222-2222-4222-8222-222222222222';
+export const reportMemberB = '33333333-3333-4333-8333-333333333333';
+
+export const financialReportFixture = {
+  period: '2044-03-01',
+  basis: 'LIVE',
+  report: {
+    competence: {
+      expensesCents: '95000',
+      expectedCents: '352500',
+      paidCents: '339500',
+      unpaidCents: '18000',
+      notLocatedCents: '18000',
+      unknownCount: 0,
+      avoidableCents: '5500',
+      discountCents: '500',
+      adjustmentCents: '0',
+      unexplainedCount: 0,
+      unexplainedCents: '0',
+    },
+    cash: {
+      inCents: '400000',
+      outCents: '339500',
+      netCents: '60500',
+      inCount: 1,
+      outCount: 3,
+      internalInCents: '43000',
+      internalOutCents: '43000',
+    },
+    income: {
+      status: 'MISSING',
+      consideredCents: null,
+      confirmedCents: null,
+      sourcePeriod: null,
+      committedBasisPoints: null,
+    },
+    projection: {
+      knownBalanceCents: null,
+      knownAccounts: 0,
+      totalAccounts: 2,
+      balanceDate: null,
+      knownDueCents: '18000',
+      estimatedDueCents: '0',
+      financingDueCents: '0',
+      financingUnknownCount: 0,
+      unknownDueCount: 0,
+      netCents: null,
+      committedBasisPoints: null,
+      expectedIncomeCents: '0',
+    },
+    punctuality: { onTime: 2, eligible: 3 },
+    settlement: {
+      members: [reportMemberA, reportMemberB],
+      endingCredit: ['-43000', '43000'],
+      externalOpenCents: '160000',
+    },
+    pending: [{ kind: 'UNCLASSIFIED', count: 2, cents: null, required: true }],
+    upcoming: { total: 0, rows: [] },
+    ending: { total: 0, rows: [] },
+  },
+  categories: {
+    page: 1,
+    pageSize: 20,
+    total: 2,
+    rows: [
+      {
+        id: reportCategoryId,
+        name: 'Moradia',
+        limitCents: '85000',
+        expenseCents: '83500',
+        knownCents: '83500',
+        estimatedCents: '0',
+        unknownCount: 0,
+      },
+      {
+        id: null,
+        name: 'Sem categoria',
+        limitCents: null,
+        expenseCents: '11500',
+        knownCents: '11500',
+        estimatedCents: '0',
+        unknownCount: 0,
+      },
+    ],
+  },
+};

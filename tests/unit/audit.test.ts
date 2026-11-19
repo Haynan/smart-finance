@@ -265,3 +265,23 @@ it('US-09-05: histórico distingue vínculo, retirada e confirmação da origem 
   ])
     expect(auditLabel(auditQuery({ tipo: action }).action)).toBe(label);
 });
+
+it('US-10-02: histórico permite filtrar confirmação e reversão de reembolso', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  for (const [action, label] of [
+    ['reimbursement.record', 'Reembolso do casal confirmado'],
+    ['reimbursement.reverse', 'Reembolso do casal revertido'],
+  ])
+    expect(auditLabel(auditQuery({ tipo: action }).action)).toBe(label);
+});
+
+it('US-10-03: histórico distingue fechamento e reabertura e volta ao mês selecionado', async () => {
+  const { auditLabel, auditQuery, auditReturn } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'period.close' }).action)).toBe('Competência fechada');
+  expect(auditLabel(auditQuery({ tipo: 'period.reopen' }).action)).toBe('Competência reaberta');
+  const path = '/app/acerto/fechamento';
+  expect(auditReturn(path + '?periodo=2055-05&ocultar=1&destino=outro')).toBe(
+    path + '?periodo=2055-05&ocultar=1',
+  );
+  expect(auditReturn(path + '/../pagamentos')).toBe('/app/configuracoes');
+});

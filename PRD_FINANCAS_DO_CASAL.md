@@ -2007,71 +2007,71 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-10-01 — Painel do acerto entre integrantes
 
-- [ ] **Entregar a história:** Como casal, queremos entender o saldo a acertar e sua origem.
+- [x] **Entregar a história:** Como casal, queremos entender o saldo a acertar e sua origem.
 
 **Depende de:** US-03-05, US-06-03, US-09-05. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar E01, compras ainda não pagas e mistura de dívidas externas.
-- [ ] Criar painel devido/pago/adiantado/reembolsado e detalhamento até cada base.
-- [ ] Separar previsão, confirmado e provisório; mostrar pendências que afetam o cálculo.
-- [ ] Permitir filtro por período sem transformar saldo anterior em despesa nova.
-- [ ] **GREEN/REFACTOR:** executar CT-09, CT-28, CT-29, CT-30; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar E01, compras ainda não pagas e mistura de dívidas externas.
+- [x] Criar painel devido/pago/adiantado/reembolsado e detalhamento até cada base.
+- [x] Separar previsão, confirmado e provisório; mostrar pendências que afetam o cálculo.
+- [x] Permitir filtro por período sem transformar saldo anterior em despesa nova.
+- [x] **GREEN/REFACTOR:** executar CT-09, CT-28, CT-29, CT-30; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** O painel explica 430 no E01 e não soma dívida ao amigo com dívida interna como obrigações duplicadas.
 
 #### US-10-02 — Registrar e conciliar reembolso do casal
 
-- [ ] **Entregar a história:** Como integrante, quero registrar o acerto feito fora do aplicativo.
+- [x] **Entregar a história:** Como integrante, quero registrar o acerto feito fora do aplicativo.
 
 **Depende de:** US-10-01, US-05-03. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar duas pontas importadas, pagamento parcial e repetição.
-- [ ] Criar registro de reembolso bilateral e associação a débito/crédito do mesmo evento.
-- [ ] Baixar saldo entre integrantes sem gerar renda/consumo; permitir acerto parcial.
-- [ ] Exigir destino explícito para pagamento acima do saldo, sem excedente silencioso.
-- [ ] **GREEN/REFACTOR:** executar CT-09, CT-46, CT-54; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar duas pontas importadas, pagamento parcial e repetição.
+- [x] Criar registro de reembolso bilateral e associação a débito/crédito do mesmo evento.
+- [x] Baixar saldo entre integrantes sem gerar renda/consumo; permitir acerto parcial.
+- [x] Exigir destino explícito para pagamento acima do saldo, sem excedente silencioso.
+- [x] **GREEN/REFACTOR:** executar CT-09, CT-46, CT-54; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Uma transferência de 430 zera E01; chegada da outra ponta não zera novamente nem cria crédito indevido.
 
 #### US-10-03 — Fechamento e reabertura de competência
 
-- [ ] **Entregar a história:** Como casal, queremos preservar meses revisados e conhecer exceções.
+- [x] **Entregar a história:** Como casal, queremos preservar meses revisados e conhecer exceções.
 
 **Depende de:** US-10-02, US-08-05. **Skills:** B0 + K03, K06, K07.
 
-- [ ] **RED:** Testar pendências, contas não pagas, erro de integridade e estorno tardio.
-- [ ] Criar checklist de revisão e snapshot de fechamento com exceções explícitas.
-- [ ] Bloquear fechamento de erro de integridade; manter compromissos pendentes sem fingir pagamento.
-- [ ] Implementar reabertura justificada e ajustes em período aberto para fatos tardios.
-- [ ] **GREEN/REFACTOR:** executar CT-08, CT-36, CT-48, CT-56; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar pendências, contas não pagas, erro de integridade e estorno tardio.
+- [x] Criar checklist de revisão e snapshot de fechamento com exceções explícitas.
+- [x] Bloquear fechamento de erro de integridade; manter compromissos pendentes sem fingir pagamento.
+- [x] Implementar reabertura justificada e ajustes em período aberto para fatos tardios.
+- [x] **GREEN/REFACTOR:** executar CT-08, CT-36, CT-48, CT-56; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Alterar renda atual não muda mês fechado; exceção preservada continua rastreável.
 
 #### US-10-04 — Visão geral e saúde financeira
 
-- [ ] **Entregar a história:** Como casal, queremos enxergar compromissos e custos evitáveis sem indicadores enganosos.
+- [x] **Entregar a história:** Como casal, queremos enxergar compromissos e custos evitáveis sem indicadores enganosos.
 
 **Depende de:** US-10-03, US-07-04. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar E03, denominador ausente, descontos e diferença ainda sem motivo.
-- [ ] Implementar quatro indicadores principais e pendências prioritárias; relatórios por competência/caixa explicitamente separados.
-- [ ] Criar comparativo previsto×pago, custos evitáveis brutos, reajustes, orçamento e fim de parcelas.
-- [ ] Adicionar gráficos simples que facilitem a compreensão das despesas, conforme preferência explícita do proprietário em 16/11/2026; unidade, período, categorias e valores claros, com tabela equivalente, drill-down e fórmula visível. Não criar métricas fictícias nem confundir consumo, caixa e pagamento.
-- [ ] **GREEN/REFACTOR:** executar CT-12, CT-42, CT-48, CT-51; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar E03, denominador ausente, descontos e diferença ainda sem motivo.
+- [x] Implementar quatro indicadores principais e pendências prioritárias; relatórios por competência/caixa explicitamente separados.
+- [x] Criar comparativo previsto×pago, custos evitáveis brutos, reajustes, orçamento e fim de parcelas.
+- [x] Adicionar gráficos simples que facilitem a compreensão das despesas, conforme preferência explícita do proprietário em 16/11/2026; unidade, período, categorias e valores claros, com tabela equivalente, drill-down e fórmula visível. Não criar métricas fictícias nem confundir consumo, caixa e pagamento.
+- [x] **GREEN/REFACTOR:** executar CT-12, CT-42, CT-48, CT-51; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** R$ 180 pendentes não aparecem como economia; desconto não oculta multa; renda ausente não gera nota.
 
 #### US-10-05 — Exportação e filtros reproduzíveis
 
-- [ ] **Entregar a história:** Como integrante, quero conferir meus dados fora do sistema sem perder contexto.
+- [x] **Entregar a história:** Como integrante, quero conferir meus dados fora do sistema sem perder contexto.
 
 **Depende de:** US-10-04, US-04-06. **Skills:** B0 + K03, K06.
 
-- [ ] **RED:** Testar filtro aplicado, formula injection e exportação paginada sem truncamento.
-- [ ] Criar CSV de lançamentos, obrigações, rateios, dívidas e conciliações com origem e status.
-- [ ] Paginar leitura autorizada e montar download no cliente com progresso; não exceder payload por resposta de Function.
-- [ ] Aplicar filtros explícitos, datas e centavos consistentes; cancelar não altera dados.
-- [ ] **GREEN/REFACTOR:** executar CT-41, CT-50; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar filtro aplicado, formula injection e exportação paginada sem truncamento.
+- [x] Criar CSV de lançamentos, obrigações, rateios, dívidas e conciliações com origem e status.
+- [x] Paginar leitura autorizada e montar download no cliente com progresso; não exceder payload por resposta de Function.
+- [x] Aplicar filtros explícitos, datas e centavos consistentes; cancelar não altera dados.
+- [x] **GREEN/REFACTOR:** executar CT-41, CT-50; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Total exportado corresponde ao filtro informado e todas as páginas; células não executam fórmulas.
 

@@ -17,7 +17,9 @@ import { ruleRecordSchema } from '@/domain/classification-rules';
 import type { RuleApplication } from '@/domain/classification-rules';
 import { duplicateTransaction } from '../fixtures/transaction-duplicates';
 import type { ManualCatalog } from '@/server/manual-catalog';
-vi.mock('@/server/auth/access', () => ({ privatePage: vi.fn(async () => ({})) }));
+vi.mock('@/server/auth/access', () => ({
+  privatePage: vi.fn(async () => ({ client: { rpc: vi.fn().mockResolvedValue({ data: null }) } })),
+}));
 vi.mock('@/app/app/lancamentos/review-editor', () => ({
   ReviewEditor: ({ rows }: { rows: { id: string }[] }) => (
     <form aria-label="Classificação selecionada">
@@ -139,7 +141,7 @@ test('filtros secundários recolhidos mantêm URL, escolhas, privacidade e conta
 });
 test('home orienta para módulos existentes sem inventar indicadores financeiros', async () => {
   render(await Home({ searchParams: Promise.resolve({}) }));
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suas finanças, com clareza');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Visão geral');
   expect(screen.getByRole('link', { name: 'Revisar lançamentos' })).toHaveAttribute(
     'href',
     '/app/lancamentos',

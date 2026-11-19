@@ -2,6 +2,8 @@ import { test, expect, type BrowserContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { z } from 'zod';
 import { formatBRL } from '../../src/domain/money/format';
+import { monthlySettlementSchema } from '../../src/domain/monthly-settlement';
+import { parseResult } from '../../src/server/commands/result';
 import { privateSession, clearFixtureMfa } from './local-auth';
 
 async function paymentFixture(context: BrowserContext, type: 'CASH' | 'BANK') {
@@ -186,6 +188,11 @@ test('US-03-05: banco permanece provisório e detalhe/histórico/painel distingu
   context,
 }) => {
   const { client, members, transactionId, baseline } = await paymentFixture(context, 'BANK');
+  const monthBefore = parseResult(
+    (await client.rpc('read_monthly_settlement', { p_period: '2044-03-01' })).data,
+    monthlySettlementSchema,
+  );
+  if (!monthBefore.ok) throw new Error('Saldo sintético da competência indisponível.');
   await page.goto(`/app/lancamentos/${transactionId}?periodo=2044-03&ocultar=1`);
   await page.getByRole('button', { name: 'Mostrar valores' }).click();
   await expect(
@@ -217,12 +224,19 @@ test('US-03-05: banco permanece provisório e detalhe/histórico/painel distingu
   expect(balance.confirmed).toBe(baseline.confirmed);
   expect(BigInt(balance.provisional) - BigInt(baseline.provisional)).toBe(24000n);
   await page.getByRole('link', { name: 'Ver acerto do casal' }).click();
-  await expect(page.getByTestId(`balance-${members[0].id}`)).toContainText(
-    formatBRL(balance.confirmed),
-  );
-  await expect(page.getByTestId(`balance-${members[0].id}`)).toContainText(
-    formatBRL(balance.provisional),
-  );
+  const memberBalance = page.getByTestId(`balance-${members[0].id}`);
+  await expect(
+    memberBalance
+      .locator('dl > div')
+      .filter({ has: page.getByText('Crédito confirmado', { exact: true }) })
+      .locator('dd'),
+  ).toHaveText(formatBRL(monthBefore.data.confirmed.endingCredit[0]));
+  await expect(
+    memberBalance
+      .locator('dl > div')
+      .filter({ has: page.getByText('Crédito provisório', { exact: true }) })
+      .locator('dd'),
+  ).toHaveText(formatBRL(BigInt(monthBefore.data.provisional.credits[0]) + 24000n));
   await page.goto('/app/configuracoes?tipo=payment.record&periodo=2044-03');
   await expect(page.getByLabel('Tipo de alteração')).toHaveValue('payment.record');
   await page.getByRole('table').getByRole('link', { name: 'Ver alteração' }).first().click();

@@ -164,6 +164,13 @@ export function MoneyValue({
     </span>
   );
 }
+export function BasisPointsValue({ points }: { points: string | null }) {
+  const hidden = useContext(HiddenValues);
+  if (points === null) return 'Não calculável';
+  if (hidden) return 'Valor oculto';
+  const value = BigInt(points);
+  return `${(value / 100n).toLocaleString('pt-BR')},${String(value % 100n).padStart(2, '0')}%`;
+}
 export function AllocationSummary({
   total,
   shares,

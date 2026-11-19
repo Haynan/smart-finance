@@ -728,14 +728,14 @@ isOneToOne: false
                   ]
                 },"settlement_postings_read": {
                   Row: {
-                    "cents": string | null,"household_id": string,"id": string,"kind": string,"member_id": string,"opening_id": string | null,"opening_version": number | null,"payment_id": string | null,"payment_version": number | null,"posting_date": string,"reverses": string | null
+                    "cents": string | null,"household_id": string,"id": string,"kind": string,"member_id": string,"opening_id": string | null,"opening_version": number | null,"payment_id": string | null,"payment_version": number | null,"posting_date": string,"reimbursement_id": string | null,"reimbursement_version": number | null,"reverses": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
+                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reimbursement_id"?: string | null,"reimbursement_version"?: number | null,"reverses"?: string | null
                          }
                         Update: {
-                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reverses"?: string | null
+                           "cents"?: never,"household_id"?: string | null,"id"?: string | null,"kind"?: string | null,"member_id"?: string | null,"opening_id"?: string | null,"opening_version"?: number | null,"payment_id"?: string | null,"payment_version"?: number | null,"posting_date"?: string | null,"reimbursement_id"?: string | null,"reimbursement_version"?: number | null,"reverses"?: string | null
                          }
                         Relationships: [
 
@@ -913,6 +913,9 @@ isOneToOne: false
 "classify_transactions":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"close_period":
+{ Args: { "p_acceptances": Json,"p_key": string,"p_period": string,"p_reason": string,"p_stamp": string,"p_version": number }; Returns: Json
+                           },
 "commit_file_import_batch":
 { Args: { "p_actor_user_id": string,"p_approved": Json,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
@@ -970,11 +973,23 @@ isOneToOne: false
 "list_cash_loan_receipts":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
+"list_couple_reimbursement_links":
+{ Args: { "p_page"?: number }; Returns: Json
+                           },
 "list_debt_reconciliation_targets":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
 "list_financial_evidence":
 { Args: { "p_page"?: number,"p_target_id": string,"p_target_kind": string }; Returns: Json
+                           },
+"list_financial_report_category":
+{ Args: { "p_category": string,"p_page"?: number,"p_period": string }; Returns: Json
+                           },
+"list_monthly_settlement_lines":
+{ Args: { "p_block": string,"p_page"?: number,"p_period": string }; Returns: Json
+                           },
+"list_period_closure_exceptions":
+{ Args: { "p_kind": string,"p_page"?: number,"p_period": string,"p_version": number }; Returns: Json
                            },
 "list_purchase_funding_pending":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
@@ -1026,6 +1041,12 @@ isOneToOne: false
                            },
 "preview_commitment":
 { Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_couple_reimbursement":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"preview_couple_reimbursement_reversal":
+{ Args: { "p_date": string,"p_id": string }; Returns: Json
                            },
 "preview_debt_agreement":
 { Args: { "p_payload": Json }; Returns: Json
@@ -1087,8 +1108,17 @@ isOneToOne: false
 "read_cached_connection_refresh":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_resume": boolean,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"read_couple_reimbursement":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "read_debt_agreement":
 { Args: { "p_debt_id": string }; Returns: Json
+                           },
+"read_financial_export":
+{ Args: { "p_cursor"?: Json,"p_filters": Json }; Returns: Json
+                           },
+"read_financial_report":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
@@ -1096,11 +1126,20 @@ isOneToOne: false
 "read_monthly_plan":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
+"read_monthly_settlement":
+{ Args: { "p_period": string }; Returns: Json
+                           },
 "read_payment_candidates":
 { Args: { "p_account_id"?: string,"p_from"?: string,"p_mode"?: string,"p_obligation_id": string,"p_page"?: number,"p_term"?: string,"p_to"?: string }; Returns: Json
                            },
+"read_period_closure":
+{ Args: { "p_period": string }; Returns: Json
+                           },
 "read_purchase_funding":
 { Args: { "p_obligation_id": string }; Returns: Json
+                           },
+"read_settlement_event":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "receive_pluggy_event":
 { Args: { "p_account_external_id"?: string,"p_created_at_from"?: string,"p_event": string,"p_event_id"?: string,"p_fingerprint"?: string,"p_item_id": string,"p_mode": string,"p_resource_ids"?: (string)[],"p_slot": string }; Returns: Json
@@ -1122,6 +1161,9 @@ isOneToOne: false
                            },
 "record_card_bill_payment":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"record_couple_reimbursement":
+{ Args: { "p_excess": string,"p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "record_debt_agreement":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
@@ -1147,6 +1189,9 @@ isOneToOne: false
 "release_sync_job":
 { Args: { "p_error_code"?: string,"p_job_id": string,"p_lease_token": string,"p_retry_after_seconds"?: number,"p_version": number }; Returns: Json
                            },
+"reopen_period":
+{ Args: { "p_key": string,"p_period": string,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "report_occurrence_payment":
 { Args: { "p_cents": string,"p_id": string,"p_key": string,"p_paid_on": string,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -1164,6 +1209,9 @@ isOneToOne: false
                            },
 "resume_sync_job":
 { Args: { "p_actor_user_id": string,"p_job_id": string,"p_key": string,"p_session_aal": string,"p_version": number }; Returns: Json
+                           },
+"reverse_couple_reimbursement":
+{ Args: { "p_date": string,"p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "reverse_duplicate_merge":
 { Args: { "p_id": string,"p_key": string,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json

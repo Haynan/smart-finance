@@ -1,22 +1,14 @@
 'use client';
 
-import { useContext } from 'react';
-import { MoneyValue } from '@/components/financial-fields';
-import { HiddenValues } from '@/components/privacy';
+import { BasisPointsValue, MoneyValue } from '@/components/financial-fields';
 import { formatCivil } from '@/domain/dates/civil';
 import type { MonthlyPlan } from '@/domain/monthly-plan';
-
-function formatPercentage(points: string) {
-  const value = BigInt(points);
-  return `${(value / 100n).toLocaleString('pt-BR')},${String(value % 100n).padStart(2, '0')}%`;
-}
 
 export function MonthlyCashSummary({
   plan,
 }: {
   plan: Pick<MonthlyPlan, 'cash' | 'confirmedIncomeCents' | 'expectedIncomeCents'>;
 }) {
-  const hidden = useContext(HiddenValues);
   const { cash, confirmedIncomeCents, expectedIncomeCents } = plan;
   return (
     <div className="stack">
@@ -88,11 +80,7 @@ export function MonthlyCashSummary({
         <div>
           <dt>Renda comprometida</dt>
           <dd>
-            {cash.committedBasisPoints === null
-              ? 'Não calculável'
-              : hidden
-                ? 'Valor oculto'
-                : formatPercentage(cash.committedBasisPoints)}
+            <BasisPointsValue points={cash.committedBasisPoints} />
           </dd>
         </div>
       </dl>

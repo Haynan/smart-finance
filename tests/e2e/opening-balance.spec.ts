@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { privateSession, clearFixtureMfa } from './local-auth';
 import { formatBRL } from '../../src/domain/money/format';
+import { monthlySettlementSchema } from '../../src/domain/monthly-settlement';
+import { parseResult } from '../../src/server/commands/result';
 
 async function revealOpeningBalance(page: Page, heading: string) {
   const title = page.getByRole('heading', { name: heading, exact: true, includeHidden: true });
@@ -152,6 +154,12 @@ test('US-03-05: interface propõe, outro integrante aceita e reversão preserva 
         .eq('member_id', memberA)
         .single()
     ).data!.confirmed;
+    const monthBefore = parseResult(
+      (await clientB.rpc('read_monthly_settlement', { p_period: '2045-04-01' })).data,
+      monthlySettlementSchema,
+    );
+    if (!monthBefore.ok) throw new Error('Saldo sintético da competência indisponível.');
+    const memberIndex = monthBefore.data.members[0] === memberA ? 0 : 1;
     await page.goto('/app/acerto?periodo=2045-04&perspectiva=b');
     await revealOpeningBalance(page, 'Saldo inicial não definido');
     await page.getByLabel('Valor do saldo inicial').fill('0,00');
@@ -226,7 +234,7 @@ test('US-03-05: interface propõe, outro integrante aceita e reversão preserva 
         .locator('dl > div')
         .filter({ has: pageA.getByText('Crédito confirmado', { exact: true }) })
         .locator('dd'),
-    ).toHaveText(formatBRL(BigInt(before) + 43000n));
+    ).toHaveText(formatBRL(BigInt(monthBefore.data.confirmed.endingCredit[memberIndex]) + 43000n));
     await page.reload();
     await revealOpeningBalance(page, 'Saldo inicial confirmado');
     const summary = page.getByTestId('opening-summary').filter({ visible: true });

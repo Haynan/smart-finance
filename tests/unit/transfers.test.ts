@@ -159,6 +159,38 @@ test('cartão não aparece no caixa; acerto declara membros e não usa nomes com
   ).toEqual(couple);
 });
 
+test('US-10-02 permite documentar a entrada nova de um reembolso com saída fechada', () => {
+  const payload = {
+    ...transferPayload,
+    id: transferId,
+    kind: 'COUPLE_SETTLEMENT',
+    fromMemberId: transferMemberB,
+    toMemberId: transferMemberA,
+  };
+  const matched = {
+    ...transferPreview,
+    id: transferId,
+    version: 1,
+    kind: payload.kind,
+    fromMemberId: payload.fromMemberId,
+    toMemberId: payload.toMemberId,
+    outgoing: {
+      ...outgoingLeg,
+      economicType: 'COUPLE_SETTLEMENT',
+      activeTransferId: transferId,
+      periodClosed: true,
+    },
+    warnings: ['COUPLE_SETTLEMENT_PENDING', 'DECLARED_MEMBERS'],
+  };
+  expect(validateTransferPreview(payload, matched)).toEqual(matched);
+  expect(() =>
+    validateTransferPreview(payload, {
+      ...matched,
+      incoming: { ...matched.incoming, periodClosed: true },
+    }),
+  ).toThrow();
+});
+
 test('conjunta/patrimonial e estado bancário pendente recebem aviso sem assumir pagador', () => {
   const preview = {
     ...transferPreview,
