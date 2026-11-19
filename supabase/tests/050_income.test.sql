@@ -8,7 +8,9 @@ select is(public.set_income_period((select member_id from public.my_membership),
 reset role;
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1' where household_id in('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222');
 delete from private.income_periods where household_id='11111111-1111-4111-8111-111111111111';
-delete from public.period_closures where household_id='11111111-1111-4111-8111-111111111111';
+delete from public.period_closures
+where household_id='11111111-1111-4111-8111-111111111111'
+  and period in('2026-11-01','2026-12-01','2027-01-01');
 delete from private.operation_keys where operation='set_income_period' and household_id='11111111-1111-4111-8111-111111111111';
 create temp table income_ids as select member_order,id from public.household_members where household_id='11111111-1111-4111-8111-111111111111';
 grant select on income_ids to authenticated;
