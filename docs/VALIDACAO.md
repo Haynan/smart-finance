@@ -1,5 +1,12 @@
 # Evidências de validação
 
+## Sprint 10 — verificação integrada
+
+- O primeiro gate integrado passou por lint, formato, tipos, bootstrap e Vitest. A suíte de banco local falhou porque a fixture 050 tentava remover todos os fechamentos da família sintética, inclusive os protegidos pelo histórico. O teste passou a preparar somente as suas três competências dentro da transação. A correção `2e5cf96` passou nas 31 asserções da suíte de renda.
+- `pnpm verify` final, sessão `89948`, exit 0 no código `2e5cf96e070c5a2b9aa27088f5fac18d7a7bb1ea`, árvore `5eceabdc077a78a4c76382e03bff2c9a4fbded44`. Passaram **11 bootstrap**, **935 Vitest em 153 arquivos**, **3.191 asserções pgTAP em 103 arquivos** e **85 jornadas Chromium**. Cobertura de 97,06% das linhas e 92,11% das ramificações. Lint, formatação, tipos, build otimizada e proteção dos artefatos passaram. A inspeção encontrou zero segredos em 83 arquivos cliente. As auditorias de dependências também passaram.
+- A revisão independente integrada somente leitura retornou **APPROVED** para o código verificado. Conferiu os cinco critérios de aceite e as evidências por história, sem P1/P2 pendentes.
+- As migrações 044–048 foram aplicadas transacionalmente à stack local existente com dados sintéticos e Pluggy em mock. O gate final conservou o histórico sintético e repetiu as regressões de acerto, reembolso, fechamento, relatórios e exportação. Log em `%TEMP%/smart-finance-sprint10-verify-final.log`. A homologação externa segue os gates da Sprint 12.
+
 ## US-10-05 — exportação paginada
 
 - Os REDs SQL reproduziram seleção não exportada, relações históricas ausentes e seis falhas adicionais de assinatura, encerramento sem pagamento, rateio projetado e referência à fatura após reaplicação. O RED de TypeScript reproduziu um download indevido quando a segunda página mudou e as pontas conservaram a mesma assinatura.
