@@ -119,17 +119,19 @@ function CandidateRows({
           </label>
           <p className="wrap-anywhere text-sm text-muted-foreground">
             {formatCivil(candidate.date)} · {candidate.accountName}
+            {candidate.accountType === 'CASH' && ' · Espécie'}
           </p>
           <MoneyValue cents={candidate.cents} />
           {candidate.blockedReason && (
             <p id={`blocked-${candidate.id}`}>Movimento bancário pendente</p>
           )}
+          {candidate.requiresCashConfirmation && <p>Pagamento em espécie a confirmar.</p>}
           {selected?.id === candidate.id && (
             <a href="#comparacao" className="action-link !inline-flex min-h-11 items-center">
               Ver comparação
             </a>
           )}
-          {suggested && !hidden && !candidate.blockedReason && (
+          {suggested && !hidden && !candidate.blockedReason && candidate.accountType !== 'CASH' && (
             <div className="stack">
               <div className="flex flex-wrap gap-x-3">
                 <p className="font-semibold">
@@ -194,6 +196,7 @@ export function ReconciliationCandidates({
   const difference = selected
     ? BigInt(selected.availableCents) - BigInt(obligation.openCents)
     : null;
+  const evidenceCandidate = selected ?? selection;
   const pagination = searchResults?.pagination;
   const scopes = new URLSearchParams(shell);
   scopes.delete('ocultar');
@@ -205,6 +208,13 @@ export function ReconciliationCandidates({
         <ContentPanel title="Obrigação">
           <div className="stack">
             <h3 className="wrap-anywhere">{obligation.description}</h3>
+            {obligation.targetKind && (
+              <p>
+                {obligation.targetKind === 'CASH_LOAN'
+                  ? 'Parcela de empréstimo'
+                  : 'Parcela de reembolso'}
+              </p>
+            )}
             <dl className="summary-grid">
               <div>
                 <dt>Vencimento</dt>
@@ -254,7 +264,10 @@ export function ReconciliationCandidates({
                 </div>
                 <div>
                   <dt>Conta</dt>
-                  <dd className="wrap-anywhere">{selected.accountName}</dd>
+                  <dd className="wrap-anywhere">
+                    {selected.accountName}
+                    {selected.accountType === 'CASH' && ' · Espécie'}
+                  </dd>
                 </div>
                 <div>
                   <dt>Valor do movimento</dt>
@@ -358,16 +371,18 @@ export function ReconciliationCandidates({
           Não foi possível consultar os integrantes. Atualize a página para conciliar.
         </p>
       )}
-      {selection && (selected ?? selection).evidenceKinds.length > 0 && (
-        <ContentPanel title="Evidência da correspondência">
-          <EvidenceEditor
-            key={selection.id}
-            obligation={obligation}
-            candidate={selected ?? selection}
-            available={selected !== null}
-          />
-        </ContentPanel>
-      )}
+      {evidenceCandidate &&
+        evidenceCandidate.accountType !== 'CASH' &&
+        evidenceCandidate.evidenceKinds.length > 0 && (
+          <ContentPanel title="Evidência da correspondência">
+            <EvidenceEditor
+              key={evidenceCandidate.id}
+              obligation={obligation}
+              candidate={evidenceCandidate}
+              available={selected !== null}
+            />
+          </ContentPanel>
+        )}
       <ContentPanel title="Buscar no histórico">
         <form
           className="form-fields max-w-xl"

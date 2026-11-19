@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PeriodField } from '@/components/financial-fields';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -11,25 +11,34 @@ import { listAllocationTargets } from '../actions';
 type Target = ReconciliationTargets['rows'][number];
 export function AllocationTargets({
   period,
+  debtOnly,
   selected,
   disabled,
   onAdd,
 }: {
   period: string;
+  debtOnly?: true;
   selected: string[];
   disabled: boolean;
   onAdd: (target: Target) => void;
 }) {
   const [month, setMonth] = useState(() => formatPeriod(period.slice(0, 7)));
   const [choice, setChoice] = useState('');
-  const [result, setResult] = useState<{ period: string; data: ReconciliationTargets } | null>(
-    null,
-  );
+  const [found, setFound] = useState<{
+    period: string;
+    debtOnly?: true;
+    data: ReconciliationTargets;
+  } | null>(null);
+  const result = found?.debtOnly === debtOnly ? found : null;
   const [error, setError] = useState('');
   const [dateError, setDateError] = useState('');
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
   const periodField = useRef<HTMLInputElement>(null);
+  const choices = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (result) choices.current?.focus();
+  }, [result]);
 
   async function search(page: number, targetPeriod?: string) {
     if (disabled || sending.current) return;
@@ -47,14 +56,18 @@ export function AllocationTargets({
     setDateError('');
     setChoice('');
     try {
-      const response = await listAllocationTargets({ period: value, page });
-      if (response.ok) setResult({ period: value, data: response.data });
+      const response = await listAllocationTargets({
+        period: value,
+        page,
+        ...(debtOnly && { debtOnly }),
+      });
+      if (response.ok) setFound({ period: value, debtOnly, data: response.data });
       else {
-        setResult(null);
+        setFound(null);
         setError(response.message);
       }
     } catch {
-      setResult(null);
+      setFound(null);
       setError('Não foi possível consultar as obrigações. Tente novamente.');
     } finally {
       sending.current = false;
@@ -76,7 +89,7 @@ export function AllocationTargets({
         onChange={(event) => {
           setMonth(event.target.value);
           setChoice('');
-          setResult(null);
+          setFound(null);
         }}
       />
       <Button
@@ -94,6 +107,7 @@ export function AllocationTargets({
           <div className="field">
             <label htmlFor="allocation-choice">Obrigações da competência</label>
             <select
+              ref={choices}
               id="allocation-choice"
               value={choice}
               onChange={(event) => setChoice(event.target.value)}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { civilDate } from './dates/civil';
-import { contributionCredits, creditPairSchema } from './money/contributions';
+import { creditPairSchema, debtFundingSchema, fundedPaymentCredits } from './money/contributions';
 import { incomeSchema } from './money/income';
 
 const cents = incomeSchema.shape.cents;
@@ -22,6 +22,8 @@ export const bankReconciliationPayloadSchema = z
   .strictObject({
     ...transaction,
     contributions: pair,
+    borrowedContributionA: cents.optional(),
+    confirmCash: z.literal(true).optional(),
     allocations: z
       .array(z.strictObject({ ...allocationFields, reportVersion: version.nullable() }))
       .min(1)
@@ -34,12 +36,15 @@ const previewShape = z.object({
   paymentId: z.uuid().nullable(),
   paymentVersion: z.number().int().nonnegative(),
   paidOn: civilDate,
+  accountType: z.literal('CASH').optional(),
+  confirmCash: z.literal(true).optional(),
   postingDate: civilDate.optional(),
   amountCents: positiveCents,
   members: z.tuple([z.uuid(), z.uuid()]).refine(([a, b]) => a !== b),
   contributions: pair,
   pendingCents: cents,
   pendingContributions: pair,
+  funding: debtFundingSchema.optional(),
   credits: creditPairSchema,
   allocations: z
     .array(
@@ -64,6 +69,7 @@ export const bankReconciliationPreviewSchema = previewShape.refine(
     const { allocations, amountCents, contributions, pendingCents, pendingContributions } = preview;
     if (
       !distinctTargets(allocations) ||
+      (preview.confirmCash === true && preview.accountType !== 'CASH') ||
       (preview.paymentId === null) !== (preview.paymentVersion === 0) ||
       (preview.postingDate !== undefined &&
         (preview.paymentId === null || preview.postingDate < preview.paidOn))
@@ -94,8 +100,16 @@ export const bankReconciliationPreviewSchema = previewShape.refine(
       funded[1] += fundedB;
     }
     if (funded[0] + funded[1] + pendingA + pendingB !== total) return false;
-    const [creditA, creditB] = contributionCredits([a - pendingA, b - pendingB], funded);
-    return creditA.toString() === preview.credits[0] && creditB.toString() === preview.credits[1];
+    try {
+      const [creditA, creditB] = fundedPaymentCredits(
+        [a - pendingA, b - pendingB],
+        funded,
+        preview.funding,
+      );
+      return creditA.toString() === preview.credits[0] && creditB.toString() === preview.credits[1];
+    } catch {
+      return false;
+    }
   },
   { when: ({ value }) => previewShape.safeParse(value).success },
 );

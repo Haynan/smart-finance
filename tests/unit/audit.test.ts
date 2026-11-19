@@ -216,3 +216,52 @@ it('US-08-05: histórico filtra a reversão de conciliação e mantém valores o
   expect(auditLabel(query.action)).toBe('Conciliação bancária revertida');
   expect(auditHref(query, 1)).toContain('ocultar=1&tipo=reconciliation.reverse');
 });
+
+it('US-09-01: histórico distingue empréstimo registrado das rendas confirmadas', async () => {
+  const { auditHref, auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'cash_loan.create', ocultar: '1' });
+  expect(auditLabel(query.action)).toBe('Empréstimo registrado');
+  expect(auditHref(query, 1)).toContain('ocultar=1&tipo=cash_loan.create');
+});
+
+it('US-09-02: histórico distingue a compra no cartão de terceiro do empréstimo em dinheiro', async () => {
+  const { auditHref, auditLabel, auditQuery } = await import('@/domain/audit');
+  const query = auditQuery({ tipo: 'third_party_card.create', ocultar: '1' });
+  expect(auditLabel(query.action)).toBe('Compra em cartão de terceiro registrada');
+  expect(auditHref(query, 1)).toContain('ocultar=1&tipo=third_party_card.create');
+});
+
+it('US-09-03: histórico distingue confirmação e reversão em espécie', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  expect(auditLabel(auditQuery({ tipo: 'reconciliation.cash_record' }).action)).toBe(
+    'Conciliação em espécie registrada',
+  );
+  expect(auditLabel(auditQuery({ tipo: 'reconciliation.cash_reverse' }).action)).toBe(
+    'Conciliação em espécie revertida',
+  );
+});
+
+it('US-09-04: distingue as decisões do acordo e só volta ao histórico autorizado', async () => {
+  const { auditLabel, auditQuery, auditReturn } = await import('@/domain/audit');
+  for (const [action, label] of [
+    ['debt.renegotiate', 'Acordo renegociado'],
+    ['debt.forgive', 'Dívida perdoada'],
+    ['debt.cancel', 'Dívida cancelada'],
+  ])
+    expect(auditLabel(auditQuery({ tipo: action }).action)).toBe(label);
+  const path = '/app/compromissos/terceiros/acordos/11111111-1111-4111-8111-111111111111';
+  expect(auditReturn(path + '?periodo=2055-05&ocultar=1&pagina=3&destino=outro')).toBe(
+    path + '?periodo=2055-05&ocultar=1&pagina=3',
+  );
+  expect(auditReturn(path + '/../../nova?periodo=2055-05')).toBe('/app/configuracoes');
+});
+
+it('US-09-05: histórico distingue vínculo, retirada e confirmação da origem própria', async () => {
+  const { auditLabel, auditQuery } = await import('@/domain/audit');
+  for (const [action, label] of [
+    ['funding.link', 'Origem financiada vinculada'],
+    ['funding.clear', 'Vínculo de financiamento retirado'],
+    ['funding.own_funds', 'Recursos próprios confirmados'],
+  ])
+    expect(auditLabel(auditQuery({ tipo: action }).action)).toBe(label);
+});

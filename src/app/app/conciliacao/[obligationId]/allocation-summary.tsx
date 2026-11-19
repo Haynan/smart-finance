@@ -22,9 +22,16 @@ export function AllocationSummary({
   const names = preview.members.map(
     (id, index) => members.find((member) => member.id === id)?.name ?? `Integrante ${index + 1}`,
   );
+  const funding = preview.funding;
   return (
     <div className="stack wrap-anywhere">
       <dl className="summary-grid">
+        {preview.accountType === 'CASH' && (
+          <div>
+            <dt>Meio de pagamento</dt>
+            <dd>Pagamento em espécie</dd>
+          </div>
+        )}
         <div>
           <dt>Valor do movimento</dt>
           <dd>
@@ -48,6 +55,7 @@ export function AllocationSummary({
           </dd>
         </div>
       </dl>
+      {preview.confirmCash && <p>O movimento em espécie será confirmado.</p>}
       {preview.paymentVersion > 0 && (
         <p>A prévia reúne as alocações já registradas e os novos valores aplicados.</p>
       )}
@@ -56,6 +64,9 @@ export function AllocationSummary({
           const requested = requestedAllocations.find(
             ({ obligationId }) => obligationId === row.obligationId,
           );
+          const borrowed = funding?.allocations?.find(
+            ({ obligationId }) => obligationId === row.obligationId,
+          )?.shares;
           return (
             <li key={row.obligationId} className="grid gap-2 border-t pt-3">
               <h3>{row.description}</h3>
@@ -87,9 +98,16 @@ export function AllocationSummary({
                 )}
                 {row.financed.map((cents, index) => (
                   <div key={preview.members[index]}>
-                    <dt>Responsabilidade financiada de {names[index]}</dt>
+                    <dt>
+                      {funding?.allocations
+                        ? 'Responsabilidade com recursos próprios de '
+                        : 'Responsabilidade financiada de '}
+                      {names[index]}
+                    </dt>
                     <dd>
-                      <MoneyValue cents={cents} />
+                      <MoneyValue
+                        cents={(BigInt(cents) - BigInt(borrowed?.[index] ?? '0')).toString()}
+                      />
                     </dd>
                   </div>
                 ))}
@@ -111,8 +129,39 @@ export function AllocationSummary({
             <div key={memberId}>
               <dt>{names[index]}</dt>
               <dd>
-                Contribuição <MoneyValue cents={preview.contributions[index]} />
+                {funding ? 'Contribuição no movimento' : 'Contribuição'}{' '}
+                <MoneyValue cents={preview.contributions[index]} />
               </dd>
+              {funding && (
+                <>
+                  <dd>
+                    Contribuição própria aplicada{' '}
+                    <MoneyValue
+                      cents={(
+                        BigInt(preview.contributions[index]) -
+                        BigInt(preview.pendingContributions[index]) -
+                        BigInt(funding.contributions[index])
+                      ).toString()}
+                    />
+                  </dd>
+                  <dd>
+                    Parte financiada usada <MoneyValue cents={funding.contributions[index]} />
+                  </dd>
+                  {!funding.allocations && (
+                    <dd>
+                      Responsabilidade com recursos próprios{' '}
+                      <MoneyValue
+                        cents={preview.allocations
+                          .reduce(
+                            (total, row) => total + BigInt(row.financed[index]),
+                            -BigInt(funding.responsibility[index]),
+                          )
+                          .toString()}
+                      />
+                    </dd>
+                  )}
+                </>
+              )}
               {preview.pendingContributions[index] !== '0' && (
                 <dd>
                   Contribuição sem destino{' '}

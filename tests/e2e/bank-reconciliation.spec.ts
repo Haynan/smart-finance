@@ -189,7 +189,7 @@ test('US-08-02 @a11y: agrupa duas obrigações, associa o informe escolhido e co
 }) => {
   const client = await privateSession(context);
   try {
-    const fx = await bankFixture(client);
+    const fx = await bankFixture(client, '2017-08-15');
     const first = await fx.target('Primeira obrigação sintética', '40000');
     const second = await fx.target('Segunda obrigação sintética', '40000');
     const remainingTarget = await fx.target('Destino sintético do excedente', '10000');
@@ -222,7 +222,18 @@ test('US-08-02 @a11y: agrupa duas obrigações, associa o informe escolhido e co
     const allocation = page.getByRole('region', { name: 'Alocar pagamento' });
     await allocation.getByLabel('Valor aplicado em ' + first.description).fill('400,00');
     await allocation.getByRole('button', { name: 'Buscar obrigações', exact: true }).click();
-    await allocation.getByLabel('Obrigações da competência').selectOption(second.obligationId);
+    const choices = allocation.getByLabel('Obrigações da competência', { exact: true });
+    await expect(choices).toBeEnabled();
+    const option = choices.locator('option[value="' + second.obligationId + '"]');
+    const pagination = allocation.getByRole('navigation', {
+      name: 'Paginação · Obrigações da competência',
+    });
+    while ((await option.count()) === 0) {
+      const currentPage = await pagination.locator('span').textContent();
+      await pagination.getByRole('button', { name: 'Próxima página' }).click();
+      await expect(pagination.locator('span')).not.toHaveText(currentPage ?? '');
+    }
+    await choices.selectOption(second.obligationId);
     await allocation.getByRole('button', { name: 'Adicionar obrigação', exact: true }).click();
     await allocation.getByLabel('Valor aplicado em ' + second.description).fill('400,00');
     const report = allocation.getByLabel('Associar informe a ' + first.description);
@@ -576,6 +587,25 @@ test('US-08-05 / CT-44: reverte uma vez sob concorrência e reaplica na mesma id
     const won = results.findIndex((result) => result.ok);
     expect(results[1 - won]).toMatchObject({ ok: false, code: 'VERSION_CONFLICT' });
     expect(await commands[won]()).toEqual(results[won]);
+
+    await page.goto(`/app/conciliacao/${target.obligationId}?periodo=${fx.period}`);
+    const search = page.getByRole('form', { name: 'Buscar no histórico', exact: true });
+    await search.getByLabel('Conta').selectOption(fx.accountId);
+    await search
+      .getByLabel('Descrição do movimento')
+      .fill('Saída sintética a devolver ' + fx.suffix);
+    await search.getByRole('button', { name: 'Buscar no histórico', exact: true }).click();
+    await page
+      .getByRole('radio', { name: 'Saída sintética a devolver ' + fx.suffix, exact: true })
+      .check();
+    const contributions = page
+      .getByRole('region', { name: 'Alocar pagamento' })
+      .getByLabel(/^Contribuição de /);
+    await expect(contributions.nth(0)).toHaveValue('1,01');
+    await expect(contributions.nth(0)).toHaveAttribute('readonly');
+    await expect(contributions.nth(1)).toHaveValue('0,00');
+    await expect(contributions.nth(1)).toHaveAttribute('readonly');
+
     const reopened = await actor
       .from('obligations_read')
       .select('version')

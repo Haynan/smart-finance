@@ -75,6 +75,11 @@ test('estorno parcial preserva a origem, o outro rateio e o acerto bilateral', (
   }
 });
 
+test('a prévia preserva origem em espécie no histórico de reversão', () => {
+  const cash = { ...preview, accountType: 'CASH' };
+  expect(bankReconciliationReversalPreviewSchema.parse(cash)).toEqual(cash);
+});
+
 test('reversão total zera o crédito ativo, libera a origem inteira e avança só uma versão', () => {
   const full = {
     ...preview,

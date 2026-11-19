@@ -5,6 +5,14 @@ export const auditActions: Readonly<Record<string, string>> = {
   'sharing.accept': 'Aceite de compartilhamento',
   'income.confirm': 'Renda confirmada',
   'commitment.create': 'Compra registrada',
+  'cash_loan.create': 'Empréstimo registrado',
+  'third_party_card.create': 'Compra em cartão de terceiro registrada',
+  'debt.renegotiate': 'Acordo renegociado',
+  'debt.forgive': 'Dívida perdoada',
+  'debt.cancel': 'Dívida cancelada',
+  'funding.link': 'Origem financiada vinculada',
+  'funding.clear': 'Vínculo de financiamento retirado',
+  'funding.own_funds': 'Recursos próprios confirmados',
   'recurrence.create': 'Recorrência cadastrada',
   'recurrence.charge': 'Cobrança recorrente registrada',
   'recurrence.revise': 'Recorrência revisada',
@@ -39,6 +47,8 @@ export const auditActions: Readonly<Record<string, string>> = {
   'reconciliation.record': 'Conciliação bancária registrada',
   'reconciliation.explain': 'Explicação de conciliação registrada',
   'reconciliation.reverse': 'Conciliação bancária revertida',
+  'reconciliation.cash_record': 'Conciliação em espécie registrada',
+  'reconciliation.cash_reverse': 'Conciliação em espécie revertida',
   'evidence.confirm': 'Comprovante anexado',
   'evidence.delete': 'Remoção de comprovante solicitada',
   'opening.propose': 'Saldo inicial proposto',
@@ -74,9 +84,20 @@ export function auditHref(query: ReturnType<typeof auditQuery>, page: number) {
   return `/app/configuracoes?${search}`;
 }
 export function auditReturn(value: string | string[] | undefined) {
-  if (typeof value !== 'string' || !value.startsWith('/app/configuracoes?'))
-    return '/app/configuracoes';
-  const search = new URLSearchParams(value.slice('/app/configuracoes?'.length));
-  const query = auditQuery(Object.fromEntries(search));
+  if (typeof value !== 'string') return '/app/configuracoes';
+  const [path, raw] = value.split('?', 2);
+  const search = Object.fromEntries(new URLSearchParams(raw));
+  if (
+    /^\/app\/compromissos\/terceiros\/acordos\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
+      path,
+    )
+  ) {
+    const query = new URLSearchParams(shellQuery(search));
+    if (/^[1-9]\d{0,4}$/.test(search.pagina ?? '') && search.pagina !== '1')
+      query.set('pagina', search.pagina);
+    return query.size ? path + '?' + query : path;
+  }
+  if (path !== '/app/configuracoes' || raw === undefined) return '/app/configuracoes';
+  const query = auditQuery(search);
   return auditHref(query, query.page);
 }

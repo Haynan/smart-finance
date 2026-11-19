@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
 import { readManualCatalog } from '@/server/manual-catalog';
 import { readCardBillPaymentDetail } from '@/server/card-bill-payments';
+import { readProvisionalPaymentCredit } from '@/server/payment-projection';
 import {
   buildPaymentBreakdown,
   paymentStatusSchema,
@@ -50,72 +51,104 @@ export default async function PaymentDetail({
   const status = paymentStatusSchema.safeParse(payment.status);
   const generation = payment.status === 'REVERSED' ? payment.version - 1 : payment.version;
   const cardPayment = payment.card_bill_id !== null;
-  const [catalog, source, contributions, allocations, identityDetail, card, latestReversal] =
-    await Promise.all([
-      readManualCatalog(client, membership.household_id),
-      cardPayment
-        ? null
-        : client
-            .from('review_transactions_history_read')
-            .select('account_id')
-            .eq('household_id', membership.household_id)
-            .eq('id', payment.transaction_id)
-            .maybeSingle(),
-      cardPayment
-        ? null
-        : client
-            .from('payment_contributions_read')
-            .select('member_id,cents,pending_cents')
-            .eq('household_id', membership.household_id)
-            .eq('payment_id', paymentId)
-            .eq('payment_version', generation),
-      cardPayment
-        ? null
-        : client
-            .from('payment_allocations_read')
-            .select('obligation_id,cents,financed_a,financed_b,basis')
-            .eq('household_id', membership.household_id)
-            .eq('payment_id', paymentId)
-            .eq('payment_version', generation)
-            .order('obligation_id'),
-      readTransactionIdentity(client, membership.household_id, payment.transaction_id),
-      cardPayment && status.success && payment.amount !== null
-        ? readCardBillPaymentDetail(client, membership.household_id, {
-            ...payment,
-            amount: payment.amount,
-            status: status.data,
-          })
-        : null,
-      payment.bank_reversal_version !== null
-        ? client
-            .from('audit_events')
-            .select('id')
-            .eq('household_id', membership.household_id)
-            .eq('entity_id', paymentId)
-            .eq('action', 'reconciliation.reverse')
-            .order('created_at', { ascending: false })
-            .order('id', { ascending: false })
-            .limit(1)
-            .maybeSingle()
-        : null,
-    ]);
-  const bankReconciliation =
+  const [
+    catalog,
+    source,
+    contributions,
+    allocations,
+    identityDetail,
+    card,
+    funding,
+    latestReversal,
+    projection,
+  ] = await Promise.all([
+    readManualCatalog(client, membership.household_id),
+    cardPayment
+      ? null
+      : client
+          .from('review_transactions_history_read')
+          .select('account_id')
+          .eq('household_id', membership.household_id)
+          .eq('id', payment.transaction_id)
+          .maybeSingle(),
+    cardPayment
+      ? null
+      : client
+          .from('payment_contributions_read')
+          .select('member_id,cents,pending_cents')
+          .eq('household_id', membership.household_id)
+          .eq('payment_id', paymentId)
+          .eq('payment_version', generation),
+    cardPayment
+      ? null
+      : client
+          .from('payment_allocations_read')
+          .select('obligation_id,cents,financed_a,financed_b,basis,projected_cents')
+          .eq('household_id', membership.household_id)
+          .eq('payment_id', paymentId)
+          .eq('payment_version', generation)
+          .order('obligation_id'),
+    readTransactionIdentity(client, membership.household_id, payment.transaction_id),
+    cardPayment && status.success && payment.amount !== null
+      ? readCardBillPaymentDetail(client, membership.household_id, {
+          ...payment,
+          amount: payment.amount,
+          status: status.data,
+        })
+      : null,
+    cardPayment
+      ? null
+      : client
+          .from('payment_funding_read')
+          .select('basis')
+          .eq('household_id', membership.household_id)
+          .eq('payment_id', paymentId)
+          .eq('payment_version', generation)
+          .maybeSingle(),
+    payment.bank_reversal_version !== null
+      ? client
+          .from('audit_events')
+          .select('id')
+          .eq('household_id', membership.household_id)
+          .eq('entity_id', paymentId)
+          .in('action', ['reconciliation.reverse', 'reconciliation.cash_reverse'])
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : null,
+    !cardPayment && payment.status === 'PROVISIONAL'
+      ? readProvisionalPaymentCredit(client, membership.household_id, paymentId, generation)
+      : null,
+  ]);
+  const reconciliation =
     allocations?.data?.some(({ basis }) => basis === 'BANK_RECONCILIATION') ?? false;
+  const accountType = catalog?.accounts.find((a) => a.id === source?.data?.account_id)?.type;
+  const cashReconciliation = reconciliation && accountType === 'CASH';
   const historyAction = cardPayment
     ? 'card_bill_payment.record'
-    : bankReconciliation
-      ? 'reconciliation.record'
-      : 'payment.record';
+    : cashReconciliation
+      ? 'reconciliation.cash_record'
+      : reconciliation
+        ? 'reconciliation.record'
+        : 'payment.record';
+  const reversalAction = cashReconciliation
+    ? 'reconciliation.cash_reverse'
+    : 'reconciliation.reverse';
   const labels = allocations?.data?.length
     ? await client
         .from('obligations_history_read')
-        .select('id,description,cancelled')
+        .select('id,description,cancelled,commitment_kind')
         .eq('household_id', membership.household_id)
         .in(
           'id',
           allocations.data.map((a) => a.obligation_id),
         )
     : null;
+  const explainableObligations =
+    labels?.data?.flatMap(({ id, commitment_kind }) =>
+      id && (commitment_kind === 'ONE_OFF' || commitment_kind === 'RECURRENCE') ? [id] : [],
+    ) ?? [];
   let breakdown: PaymentBreakdown | null = card?.breakdown ?? null;
   if (!cardPayment)
     try {
@@ -124,9 +157,11 @@ export default async function PaymentDetail({
         !source ||
         !contributions ||
         !allocations ||
+        (payment.status === 'PROVISIONAL' && !projection) ||
         source.error ||
         contributions.error ||
         allocations.error ||
+        funding?.error ||
         labels?.error
       )
         throw new Error('PAYMENT_UNAVAILABLE');
@@ -134,28 +169,40 @@ export default async function PaymentDetail({
         amount: payment.amount,
         date: payment.posting_date,
         paidOn: payment.bank_paid_on ?? payment.paid_on,
-        accountType: catalog.accounts.find((a) => a.id === source.data?.account_id)?.type,
+        accountType,
+        funding: projection ? (projection.funding ?? undefined) : funding?.data?.basis,
+        reconciliation,
         members: [payment.member_a, payment.member_b],
         contributions: [payment.member_a, payment.member_b].map(
           (id) => contributions.data?.find((c) => c.member_id === id)?.cents,
         ),
-        pendingContributions: bankReconciliation
-          ? [payment.member_a, payment.member_b].map(
-              (id) => contributions.data?.find((c) => c.member_id === id)?.pending_cents,
-            )
-          : undefined,
-        allocations: allocations.data?.map((a) => ({
-          obligationId: a.obligation_id,
-          description: labels?.data?.find((o) => o.id === a.obligation_id)?.description,
-          cents: a.cents,
-          financed: [a.financed_a, a.financed_b],
-        })),
+        pendingContributions:
+          projection?.pending_contributions ??
+          (reconciliation
+            ? [payment.member_a, payment.member_b].map(
+                (id) => contributions.data?.find((c) => c.member_id === id)?.pending_cents,
+              )
+            : undefined),
+        allocations: allocations.data?.flatMap((a) => {
+          const cents = projection ? a.projected_cents : a.cents;
+          return cents === '0'
+            ? []
+            : [
+                {
+                  obligationId: a.obligation_id,
+                  description: labels?.data?.find((o) => o.id === a.obligation_id)?.description,
+                  cents,
+                  financed: [a.financed_a, a.financed_b],
+                },
+              ];
+        }),
       });
     } catch {
       breakdown = null;
     }
   const search = await searchParams;
   const shell = shellQuery(search);
+  const reversalHistory = `/app/configuracoes?tipo=${reversalAction}&${shell}`;
   const page =
     typeof search.pagina === 'string' && /^[1-9]\d{0,4}$/.test(search.pagina) ? search.pagina : '1';
   const names = [payment.member_a, payment.member_b].map(
@@ -189,8 +236,8 @@ export default async function PaymentDetail({
             names={names}
             cardPending={card?.pendingContributions}
             bankDifference={
-              bankReconciliation && status.data === 'CONFIRMED'
-                ? { paymentId, query: shell }
+              reconciliation && !cashReconciliation && status.data === 'CONFIRMED'
+                ? { paymentId, query: shell, obligationIds: explainableObligations }
                 : undefined
             }
           />
@@ -232,13 +279,13 @@ export default async function PaymentDetail({
               pagamento ativo.
             </p>
           )}
-          {bankReconciliation && status.data === 'CONFIRMED' && (
+          {reconciliation && status.data === 'CONFIRMED' && (
             <Link className="action-link" href={`/app/conciliacao/reversoes/${paymentId}?${shell}`}>
               <Icon name="undo" />
               Revisar conciliação
             </Link>
           )}
-          {!bankReconciliation &&
+          {!reconciliation &&
             identityDetail &&
             identityDetail.identity.transactionId === identityDetail.identity.canonicalId &&
             status.data !== 'REVERSED' && (
@@ -275,8 +322,8 @@ export default async function PaymentDetail({
           className="action-link"
           href={
             latestReversal?.data
-              ? `/app/configuracoes/historico/${latestReversal.data.id}?${shell}&voltar=${encodeURIComponent(`/app/configuracoes?tipo=reconciliation.reverse&${shell}`)}`
-              : `/app/configuracoes?tipo=reconciliation.reverse&${shell}`
+              ? `/app/configuracoes/historico/${latestReversal.data.id}?${shell}&voltar=${encodeURIComponent(reversalHistory)}`
+              : reversalHistory
           }
         >
           Ver reversão de conciliação

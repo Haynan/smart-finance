@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { civilDate } from '../dates/civil';
 import { purchaseFields } from '../purchase-fields';
 import { MAX_CENTS } from './amount';
-import { creditPairSchema } from './contributions';
+import { creditPairSchema, debtFundingSchema, fundedPaymentCredits } from './contributions';
 import { incomeSchema } from './income';
 
 const id = z.uuid();
@@ -25,6 +25,7 @@ const payloadFields = {
   postingDate: civilDate,
   confirmed: z.boolean(),
   contributions: pair,
+  borrowedContributionA: cents.optional(),
   distribution: z.strictObject({
     mode: z.enum(['PROPORTIONAL', 'EXPLICIT']),
     targets: z.array(target),
@@ -124,6 +125,7 @@ const snapshot = z
     appliedContributions: pair,
     pendingContributions: pair,
     responsibility: pair,
+    funding: debtFundingSchema.optional(),
     credits: creditPairSchema,
     before: billBalance,
     after: billBalance,
@@ -144,6 +146,16 @@ function validPreview(value: CardBillPaymentPreview) {
     members,
   } = value;
   const outgoing = evidence.outgoing;
+  try {
+    const netCredits = fundedPaymentCredits(
+      [BigInt(appliedContributions[0]), BigInt(appliedContributions[1])],
+      [BigInt(responsibility[0]), BigInt(responsibility[1])],
+      value.funding,
+    );
+    if (netCredits.some((amount, index) => amount.toString() !== credits[index])) return false;
+  } catch {
+    return false;
+  }
   return (
     validPayload(value) &&
     members[0] !== members[1] &&
@@ -167,8 +179,7 @@ function validPreview(value: CardBillPaymentPreview) {
       const funded = sum(allocations.map((row) => row.financed[index]));
       return (
         sum([appliedContributions[index], pendingContributions[index]]) === BigInt(share) &&
-        BigInt(responsibility[index]) === funded &&
-        BigInt(credits[index]) === BigInt(appliedContributions[index]) - funded
+        BigInt(responsibility[index]) === funded
       );
     })
   );

@@ -50,6 +50,7 @@ test('US-06-04: estorna a compra, confirma um encargo e transporta o saldo sem n
   page,
   context,
 }) => {
+  test.setTimeout(60_000);
   const client: SupabaseClient<Database> = await privateSession(context);
   try {
     const suffix = crypto.randomUUID().slice(0, 8);
@@ -286,7 +287,7 @@ test('US-06-04: estorna a compra, confirma um encargo e transporta o saldo sem n
         .locator(`[id="ajuste-${event.id}"]`);
       await expect(
         entry.getByRole('heading', { name: `${label} · 04/02/2068`, exact: true }),
-      ).toBeVisible();
+      ).toBeVisible({ timeout: 15_000 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );

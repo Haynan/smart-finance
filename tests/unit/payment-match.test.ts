@@ -146,3 +146,47 @@ test('mantém as contribuições da origem de um excedente e valida o total cong
     }).success,
   ).toBe(false);
 });
+
+test('reversão integral devolve todo o valor sem liberar a edição dos aportes aprovados', () => {
+  const restored = {
+    ...initial,
+    mode: 'EXPANDED',
+    pageSize: 20,
+    total: 1,
+    rows: [{ ...candidate, lockedContributions: ['41000', '0'] }],
+  };
+  expect(candidatesSchema.parse(restored)).toEqual(restored);
+});
+
+test('pagamento em espécie aparece com confirmação explícita no alvo de dívida', () => {
+  const cash = {
+    ...candidate,
+    accountType: 'CASH',
+    requiresCashConfirmation: true,
+  };
+  const payable = {
+    ...initial,
+    obligation: { ...obligation, targetKind: 'THIRD_PARTY_CARD' },
+    mode: 'EXPANDED',
+    pageSize: 20,
+    total: 1,
+    rows: [cash],
+  };
+  expect(candidatesSchema.parse(payable)).toEqual(payable);
+  expect(
+    candidatesSchema.safeParse({
+      ...payable,
+      rows: [{ ...cash, accountType: undefined }],
+    }).success,
+  ).toBe(false);
+});
+
+test('origem de devolução mantém o escopo de parcelas elegíveis informado pelo banco', () => {
+  const scoped = {
+    ...initial,
+    obligation: { ...obligation, targetKind: 'CASH_LOAN' },
+    rows: [{ ...candidate, debtOnly: true }],
+  };
+  expect(candidatesSchema.parse(scoped)).toEqual(scoped);
+  expect(candidatesSchema.safeParse({ ...scoped, obligation }).success).toBe(false);
+});

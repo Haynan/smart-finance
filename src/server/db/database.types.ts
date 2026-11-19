@@ -344,6 +344,22 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"cash_loan_installments_read": {
+                  Row: {
+                    "adjusted_cents": string | null,"agreement_version": number | null,"due_date": string,"household_id": string,"loan_id": string,"obligation_id": string,"open_cents": string | null,"paid_cents": string | null,"period": string,"sequence": number,"total_cents": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"cash_loans_read": {
+                  Row: {
+                    "agreement_status": string | null,"agreement_version": number,"creditor_name": string,"description": string,"first_due_date": string | null,"household_id": string,"id": string,"last_due_date": string | null,"next_due_date": string | null,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"categories_read": {
                   Row: {
                     "archived": boolean,"created_at": string,"household_id": string,"id": string,"kind": string,"name": string,"updated_at": string,"version": number
@@ -570,7 +586,7 @@ isOneToOne: false
                   ]
                 },"obligations_history_read": {
                   Row: {
-                    "cancelled": boolean | null,"commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"replacement_obligation_id": string | null,"retired_at": string | null,"retired_by": string | null,"retired_by_occurrence_id": string | null,"retirement_reason": string | null,"snapshot": NonNullable<Json>,"total": string | null,"version": number
+                    "cancelled": boolean | null,"commitment_id": string,"commitment_kind": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"replacement_obligation_id": string | null,"retired_at": string | null,"retired_by": string | null,"retired_by_occurrence_id": string | null,"retirement_reason": string | null,"snapshot": NonNullable<Json>,"total": string | null,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -578,7 +594,7 @@ isOneToOne: false
                   ]
                 },"obligations_read": {
                   Row: {
-                    "card_purchase_account_id": string | null,"commitment_id": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
+                    "card_purchase_account_id": string | null,"commitment_id": string,"commitment_kind": string,"created_at": string,"description": string,"due_date": string,"household_id": string,"id": string,"period": string,"snapshot": NonNullable<Json>,"total": string | null,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -618,6 +634,28 @@ isOneToOne: false
                            "applied_cents"?: never,"cents"?: never,"household_id"?: string | null,"member_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null,"pending_cents"?: never
                          }
                         Relationships: [
+
+                  ]
+                },"payment_funding_read": {
+                  Row: {
+                    "basis": NonNullable<Json>,"household_id": string,"payment_id": string,"payment_version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "basis"?: Json | null,"household_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                         }
+                        Update: {
+                           "basis"?: Json | null,"household_id"?: string | null,"payment_id"?: string | null,"payment_version"?: number | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"payment_provisional_credits_read": {
+                  Row: {
+                    "credits": Json | null,"funding": Json | null,"household_id": string | null,"payment_id": string | null,"payment_version": number | null,"pending_contributions": Json | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
 
                   ]
                 },"payments_read": {
@@ -714,6 +752,36 @@ isOneToOne: false
                            "connection_id"?: string | null,"consecutive_failures"?: number | null,"household_id"?: string | null,"id"?: string | null,"last_completed_at"?: string | null,"last_error_code"?: string | null,"last_progress_at"?: string | null,"next_attempt_at"?: string | null,"requested_at"?: string | null,"state"?: string | null,"updated_at"?: string | null,"version"?: number | null
                          }
                         Relationships: [
+
+                  ]
+                },"third_parties_read": {
+                  Row: {
+                    "household_id": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "household_id"?: string | null,"id"?: string | null,"name"?: string | null
+                         }
+                        Update: {
+                           "household_id"?: string | null,"id"?: string | null,"name"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"third_party_card_installments_read": {
+                  Row: {
+                    "adjusted_cents": string | null,"agreement_version": number | null,"card_id": string,"due_date": string,"household_id": string,"obligation_id": string,"open_cents": string | null,"paid_cents": string | null,"period": string,"plan_kind": string | null,"sequence": number,"total_cents": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"third_party_cards_read": {
+                  Row: {
+                    "acquisition_last_due_date": string | null,"agreement_status": string | null,"agreement_version": number,"creditor_name": string,"description": string,"household_id": string,"id": string,"next_due_date": string | null,"open_cents": string | null,"preview": NonNullable<Json>,"remaining_installments": number | null,"repayment_last_due_date": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
 
                   ]
                 },"transaction_duplicate_merges_read": {
@@ -857,6 +925,9 @@ isOneToOne: false
 "create_card_purchase_plan":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"create_cash_loan":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "create_category":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
@@ -868,6 +939,9 @@ isOneToOne: false
                            },
 "create_recurrence":
 { Args: { "p_key": string,"p_payload": Json }; Returns: Json
+                           },
+"create_third_party_card":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "defer_pluggy_calls":
 { Args: { "p_mode": string,"p_retry_after_seconds": number,"p_slot": string }; Returns: Json
@@ -893,8 +967,17 @@ isOneToOne: false
 "link_external_account":
 { Args: { "p_actor_user_id": string,"p_key": string,"p_payload": Json,"p_reason": string,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"list_cash_loan_receipts":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
+                           },
+"list_debt_reconciliation_targets":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
+                           },
 "list_financial_evidence":
 { Args: { "p_page"?: number,"p_target_id": string,"p_target_kind": string }; Returns: Json
+                           },
+"list_purchase_funding_pending":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
 "list_reconciliation_targets":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
@@ -935,10 +1018,16 @@ isOneToOne: false
 "preview_card_purchase_plan":
 { Args: { "p_payload": Json }; Returns: Json
                            },
+"preview_cash_loan":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_classification_rule_application":
 { Args: { "p_records": Json,"p_rule_id": string }; Returns: Json
                            },
 "preview_commitment":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"preview_debt_agreement":
 { Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_duplicate_merge":
@@ -959,11 +1048,17 @@ isOneToOne: false
 "preview_payment_reversal":
 { Args: { "p_date": string,"p_id": string,"p_version": number }; Returns: Json
                            },
+"preview_purchase_funding":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
 "preview_recurrence_revision":
 { Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_release_card_purchase_match":
 { Args: { "p_match_id": string }; Returns: Json
+                           },
+"preview_third_party_card":
+{ Args: { "p_payload": Json }; Returns: Json
                            },
 "preview_transaction_classification":
 { Args: { "p_payload": Json }; Returns: Json
@@ -992,6 +1087,9 @@ isOneToOne: false
 "read_cached_connection_refresh":
 { Args: { "p_actor_user_id": string,"p_connection_id": string,"p_key": string,"p_reason": string,"p_resume": boolean,"p_session_aal": string,"p_version": number }; Returns: Json
                            },
+"read_debt_agreement":
+{ Args: { "p_debt_id": string }; Returns: Json
+                           },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json
                            },
@@ -1000,6 +1098,9 @@ isOneToOne: false
                            },
 "read_payment_candidates":
 { Args: { "p_account_id"?: string,"p_from"?: string,"p_mode"?: string,"p_obligation_id": string,"p_page"?: number,"p_term"?: string,"p_to"?: string }; Returns: Json
+                           },
+"read_purchase_funding":
+{ Args: { "p_obligation_id": string }; Returns: Json
                            },
 "receive_pluggy_event":
 { Args: { "p_account_external_id"?: string,"p_created_at_from"?: string,"p_event": string,"p_event_id"?: string,"p_fingerprint"?: string,"p_item_id": string,"p_mode": string,"p_resource_ids"?: (string)[],"p_slot": string }; Returns: Json
@@ -1022,10 +1123,16 @@ isOneToOne: false
 "record_card_bill_payment":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
+"record_debt_agreement":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
 "record_manual_entry":
 { Args: { "p_key": string,"p_payload": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "record_payment":
+{ Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
+                           },
+"record_purchase_funding":
 { Args: { "p_key": string,"p_payload": Json,"p_preview": Json,"p_reason": string,"p_version": number }; Returns: Json
                            },
 "refresh_bank_connection":

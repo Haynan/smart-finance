@@ -3,8 +3,15 @@ import { allocate } from './allocate';
 
 const signed = z.string().regex(/^(0|-?[1-9]\d{0,14})$/);
 const credits = z.tuple([signed, signed]);
+const unsigned = z.string().regex(/^(0|[1-9]\d{0,14})$/);
+const centsPair = z.tuple([unsigned, unsigned]);
 export const creditPairSchema = credits.refine(([a, b]) => BigInt(a) + BigInt(b) === 0n, {
   when: ({ value }) => credits.safeParse(value).success,
+});
+export const debtFundingSchema = z.object({
+  contributions: centsPair,
+  responsibility: centsPair,
+  allocations: z.array(z.object({ obligationId: z.uuid(), shares: centsPair })).optional(),
 });
 
 export const fundingStageSchema = z.enum([
@@ -74,6 +81,22 @@ export function contributionCredits(
       'Contribuições próprias e responsabilidade financiada devem conservar o valor.',
     );
   return [paid[0] - responsibility[0], paid[1] - responsibility[1]];
+}
+
+export function fundedPaymentCredits(
+  paid: readonly [bigint, bigint],
+  responsibility: readonly [bigint, bigint],
+  funding?: z.infer<typeof debtFundingSchema>,
+): [bigint, bigint] {
+  if (!funding) return contributionCredits(paid, responsibility);
+  const [paidA, paidB] = funding.contributions.map(BigInt);
+  const [dueA, dueB] = funding.responsibility.map(BigInt);
+  if (paidA + paidB !== dueA + dueB)
+    throw new RangeError('O empréstimo deve cobrir o mesmo valor pago e devido.');
+  return contributionCredits(
+    [paid[0] - paidA, paid[1] - paidB],
+    [responsibility[0] - dueA, responsibility[1] - dueB],
+  );
 }
 
 export function settlementTransfer(

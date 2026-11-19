@@ -54,9 +54,9 @@ export default async function ReconciliationDetail({
     candidates(mode),
     client
       .from('accounts_read')
-      .select('id,name', { count: 'exact' })
+      .select('id,name,type', { count: 'exact' })
       .eq('household_id', membership.household_id)
-      .eq('type', 'BANK')
+      .in('type', ['BANK', 'CASH'])
       .order('name')
       .order('id'),
     client
@@ -87,7 +87,9 @@ export default async function ReconciliationDetail({
   };
   if (found && historyPage > last) redirect(searchHref(last));
   const options =
-    !accounts.error && accounts.count === accounts.data?.length ? accounts.data : null;
+    !accounts.error && accounts.count === accounts.data?.length
+      ? accounts.data?.filter((account) => data?.obligation.targetKind || account.type === 'BANK')
+      : null;
   const searchKey = JSON.stringify([historyPage, history.values]);
   const members = people.data;
   const selectedPeriod = incomePeriod.safeParse(`${new URLSearchParams(shell).get('periodo')}-01`);

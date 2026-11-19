@@ -471,3 +471,79 @@ it('US-06-03: registra contribuições dos dois integrantes como provisórias en
   expect(dialog).toHaveTextContent('Relato provisório');
   expect(previewAction).toHaveBeenCalledExactlyOnceWith(provisional);
 });
+
+it('distingue a contribuição física da parcela financiada na prévia da fatura', async () => {
+  const { previewAction, saveAction, context } = setup();
+  fillRecord();
+  expect(screen.queryByLabelText('Parte financiada usada por Integrante A')).toBeNull();
+  fill('Contribuição de Integrante A', '60,00');
+  fill('Contribuição de Integrante B', '40,00');
+  fill('Parte financiada usada por Integrante A', '0,00');
+  context(true);
+  expect(screen.queryByLabelText('Parte financiada usada por Integrante A')).toBeNull();
+  context(false);
+  expect(screen.getByLabelText('Parte financiada usada por Integrante A')).toHaveValue('0,00');
+  fireEvent.click(screen.getByRole('checkbox', { name: confirmLabel }));
+  const funded = {
+    ...payload,
+    contributions: ['6000', '4000'] as [string, string],
+    borrowedContributionA: '0',
+  };
+  const snapshot: CardBillPaymentPreview = {
+    ...approved(funded),
+    appliedContributions: ['3000', '2000'],
+    pendingContributions: ['3000', '2000'],
+    credits: ['-1000', '1000'],
+    funding: {
+      contributions: ['0', '1000'],
+      responsibility: ['1000', '0'],
+      allocations: [{ obligationId: id('c'), shares: ['1000', '0'] }],
+    },
+  };
+  previewAction.mockResolvedValueOnce({ ...receipt, data: snapshot });
+
+  const dialog = within(await openPreview());
+  expect(previewAction).toHaveBeenCalledExactlyOnceWith(funded);
+  expect(dialog.getAllByText('Contribuição própria aplicada')[1]).toHaveTextContent('R$ 10,00');
+  expect(dialog.getAllByText('Responsabilidade com recursos próprios')[0]).toHaveTextContent(
+    'R$ 40,00',
+  );
+  confirm();
+  await screen.findByRole('link', { name: 'Ver pagamento registrado' });
+  expect(saveAction).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ payload: funded, preview: snapshot }),
+  );
+});
+
+it.each(['CONFIRMED', 'PROVISIONAL'] as const)(
+  'ajusta a declaração financiada ao revisar o pagamento %s',
+  (status) => {
+    const pending = {
+      id: paymentId,
+      version: 5,
+      status,
+      transferId: origin.transferId,
+      transferVersion: origin.transferVersion,
+      transactionId: origin.transactionId,
+      description: 'Pagamento sintético revisado',
+      paidOn: origin.paidOn,
+      postingDate: '2026-12-03',
+      amountCents: origin.amountCents,
+      contributions: ['6000', '4000'],
+      borrowedContributions: ['1500', '1000'],
+      pendingTargets: [{ itemId: targets[1].itemId, cents: '5000', eligible: true }],
+    } satisfies CardBillPaymentEditorProps['pendingPayments'][number];
+    setup({ pendingPayments: [pending] });
+    fill('Operação do pagamento', paymentId);
+
+    expect(screen.getByLabelText('Parte financiada usada por Integrante A')).toHaveValue('');
+    const existing = screen.queryByText('Parte financiada já usada por Integrante A');
+    if (status === 'CONFIRMED') {
+      expect(existing).toHaveTextContent('R$ 15,00');
+      expect(screen.getByText(/parte financiada das novas alocações/)).toBeVisible();
+    } else {
+      expect(existing).toBeNull();
+      expect(screen.queryByText(/parte financiada das novas alocações/)).toBeNull();
+    }
+  },
+);

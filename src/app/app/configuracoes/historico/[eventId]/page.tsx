@@ -8,7 +8,7 @@ import { notFound } from 'next/navigation';
 import { PrivateLink as Link } from '@/components/private-link';
 import { z } from 'zod';
 import { privatePage } from '@/server/auth/access';
-import { auditReturn } from '@/domain/audit';
+import { auditLabel, auditReturn } from '@/domain/audit';
 import { shellQuery } from '@/domain/navigation';
 import { bankReconciliationPreviewSchema } from '@/domain/bank-reconciliation';
 import { bankReconciliationReversalPreviewSchema } from '@/domain/bank-reconciliation-reversal';
@@ -40,6 +40,11 @@ import { RuleAudit } from '@/app/app/configuracoes/regras/rule-summary';
 import { TransferAudit } from '@/app/app/lancamentos/transfer-summary';
 import { DuplicateAudit } from '@/app/app/lancamentos/duplicate-summary';
 import { cardPurchasePlanTermsSchema } from '@/domain/card-purchase-plans';
+import { cashLoanPreviewSchema } from '@/domain/cash-loans';
+import { thirdPartyCardPreviewSchema } from '@/domain/third-party-card';
+import { debtAgreementPreviewSchema } from '@/domain/debt-agreement';
+import { purchaseFundingPreviewSchema } from '@/domain/purchase-funding';
+import { PurchaseFundingImpact } from '@/app/app/compromissos/[obligationId]/purchase-funding-summary';
 import { recurrenceCents, recurrenceRevisionPreview, recurrenceSchema } from '@/domain/recurrences';
 import { RevisionPreview } from '@/app/app/compromissos/recorrencias/[id]/revision-preview';
 
@@ -81,14 +86,18 @@ export default async function AuditDetail({
       version: z.number().int().positive(),
     })
     .safeParse(changes.after);
-  const reconciled =
-    data.action === 'reconciliation.record'
-      ? bankReconciliationPreviewSchema.safeParse(changes.after)
-      : null;
-  const reconciledReversal =
-    data.action === 'reconciliation.reverse'
-      ? bankReconciliationReversalPreviewSchema.safeParse(changes.after)
-      : null;
+  const allocationRecorded = ['reconciliation.record', 'reconciliation.cash_record'].includes(
+    data.action,
+  );
+  const allocationReversed = ['reconciliation.reverse', 'reconciliation.cash_reverse'].includes(
+    data.action,
+  );
+  const reconciled = allocationRecorded
+    ? bankReconciliationPreviewSchema.safeParse(changes.after)
+    : null;
+  const reconciledReversal = allocationReversed
+    ? bankReconciliationReversalPreviewSchema.safeParse(changes.after)
+    : null;
   const difference =
     data.action === 'reconciliation.explain'
       ? bankDifferencePreviewSchema.safeParse(changes.after)
@@ -107,6 +116,18 @@ export default async function AuditDetail({
     .safeParse(changes.before);
   const purchase = approvalSchema.safeParse(changes.after);
   const plan = cardPurchasePlanTermsSchema.strip().safeParse(changes.after);
+  const loan =
+    data.action === 'cash_loan.create' ? cashLoanPreviewSchema.safeParse(changes.after) : null;
+  const thirdPartyCard =
+    data.action === 'third_party_card.create'
+      ? thirdPartyCardPreviewSchema.safeParse(changes.after)
+      : null;
+  const debtChange = ['debt.renegotiate', 'debt.forgive', 'debt.cancel'].includes(data.action)
+    ? debtAgreementPreviewSchema.safeParse(changes.after)
+    : null;
+  const fundingChange = data.action.startsWith('funding.')
+    ? purchaseFundingPreviewSchema.safeParse(changes.after)
+    : null;
   const recurrence = recurrenceSchema.strip().safeParse(changes.after);
   const revision = recurrenceRevisionPreview.safeParse(changes.after);
   const reportShape = z.object({ paidOn: civilDate, cents: recurrenceCents });
@@ -217,8 +238,9 @@ export default async function AuditDetail({
     data.action === 'recurrence.revise' ||
     data.action === 'commitment.create' ||
     data.action === 'account.create' ||
+    fundingChange?.success ||
     data.action.startsWith('payment.') ||
-    data.action === 'reconciliation.reverse' ||
+    allocationReversed ||
     data.action.startsWith('opening.') ||
     data.action === 'connection.register'
       ? await client
@@ -459,6 +481,153 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler os valores desta alteração.</p>
         )
+      ) : data.action === 'cash_loan.create' ? (
+        loan?.success && z.uuid().safeParse(data.entity_id).success ? (
+          <div className="stack">
+            <h2>Empréstimo registrado</h2>
+            <dl className="summary-grid">
+              <div>
+                <dt>Empréstimo</dt>
+                <dd>{loan.data.payload.description}</dd>
+              </div>
+              <div>
+                <dt>Saldo registrado</dt>
+                <dd>
+                  <MoneyValue cents={loan.data.outstandingCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Primeiro vencimento</dt>
+                <dd>{formatCivil(loan.data.firstDueDate)}</dd>
+              </div>
+              <div>
+                <dt>Último vencimento</dt>
+                <dd>{formatCivil(loan.data.lastDueDate)}</dd>
+              </div>
+            </dl>
+            {loan.data.payload.receipt.kind === 'OPENING' && <p>Histórico anterior ao sistema.</p>}
+            <Link
+              className="action-link"
+              href={`/app/compromissos/terceiros/${data.entity_id}?${shellQuery(search)}`}
+            >
+              Ver empréstimo
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler os dados do empréstimo.</p>
+        )
+      ) : fundingChange ? (
+        fundingChange.success ? (
+          <div className="stack">
+            <h2>{fundingChange.data.after.description}</h2>
+            <PurchaseFundingImpact
+              preview={fundingChange.data}
+              names={[
+                memberName(fundingChange.data.after.members[0]),
+                memberName(fundingChange.data.after.members[1]),
+              ]}
+            />
+            <Link
+              className="action-link"
+              href={`/app/compromissos/${fundingChange.data.after.id}?${shellQuery(search)}`}
+            >
+              Ver compra
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a alteração da origem financiada.</p>
+        )
+      ) : debtChange ? (
+        debtChange.success ? (
+          <div className="stack">
+            <h2>{auditLabel(data.action)}</h2>
+            <p>{debtChange.data.description}</p>
+            <dl className="summary-grid">
+              <div>
+                <dt>Data do ajuste</dt>
+                <dd>{formatCivil(debtChange.data.payload.adjustmentDate)}</dd>
+              </div>
+              <div>
+                <dt>Saldo anterior</dt>
+                <dd>
+                  <MoneyValue cents={debtChange.data.previousOpenCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Pagamentos registrados no app</dt>
+                <dd>
+                  <MoneyValue cents={debtChange.data.paidCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Novo saldo</dt>
+                <dd>
+                  <MoneyValue cents={debtChange.data.nextOpenCents} />
+                </dd>
+              </div>
+              {debtChange.data.payload.action === 'RENEGOTIATE' && (
+                <>
+                  <div>
+                    <dt>Acréscimo</dt>
+                    <dd>
+                      <MoneyValue cents={debtChange.data.payload.chargesCents} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Desconto</dt>
+                    <dd>
+                      <MoneyValue cents={debtChange.data.payload.discountCents} />
+                    </dd>
+                  </div>
+                </>
+              )}
+            </dl>
+            <Link
+              className="action-link"
+              href={`/app/compromissos/terceiros/acordos/${debtChange.data.payload.debtId}?${shellQuery(search)}`}
+            >
+              Ver acordos
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a alteração do acordo.</p>
+        )
+      ) : data.action === 'third_party_card.create' ? (
+        thirdPartyCard?.success && z.uuid().safeParse(data.entity_id).success ? (
+          <div className="stack">
+            <h2>{thirdPartyCard.data.payload.description}</h2>
+            <dl className="summary-grid">
+              <div>
+                <dt>Valor da compra</dt>
+                <dd>
+                  <MoneyValue cents={thirdPartyCard.data.acquisition.totalCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Última parcela da compra</dt>
+                <dd>{formatCivil(thirdPartyCard.data.acquisition.lastDueDate)}</dd>
+              </div>
+              <div>
+                <dt>Total a reembolsar</dt>
+                <dd>
+                  <MoneyValue cents={thirdPartyCard.data.repayment.totalCents} />
+                </dd>
+              </div>
+              <div>
+                <dt>Último reembolso</dt>
+                <dd>{formatCivil(thirdPartyCard.data.repayment.lastDueDate)}</dd>
+              </div>
+            </dl>
+            <Link
+              className="action-link"
+              href={`/app/compromissos/terceiros/cartoes/${data.entity_id}?${shellQuery(search)}`}
+            >
+              Ver cartão de terceiro
+            </Link>
+          </div>
+        ) : (
+          <p role="alert">Não foi possível ler a compra no cartão de terceiro.</p>
+        )
       ) : data.action === 'card_purchase.create' ? (
         plan.success && z.uuid().safeParse(data.entity_id).success ? (
           <div className="stack">
@@ -557,10 +726,10 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler a alteração do comprovante.</p>
         )
-      ) : data.action === 'reconciliation.reverse' ? (
+      ) : allocationReversed ? (
         reconciledReversal?.success ? (
           <div className="stack">
-            <h2>Conciliação bancária revertida</h2>
+            <h2>{auditLabel(data.action)}</h2>
             <BankReconciliationReversalImpact
               preview={reconciledReversal.data}
               names={[
@@ -638,9 +807,10 @@ export default async function AuditDetail({
         ) : (
           <p role="alert">Não foi possível ler a explicação registrada.</p>
         )
-      ) : data.action === 'reconciliation.record' ? (
+      ) : allocationRecorded ? (
         reconciled?.success ? (
           <div className="stack">
+            {reconciled.data.accountType === 'CASH' && <h2>{auditLabel(data.action)}</h2>}
             <dl className="summary-grid">
               <div>
                 <dt>Valor do movimento</dt>

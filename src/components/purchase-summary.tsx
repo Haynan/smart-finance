@@ -14,16 +14,20 @@ const kinds = { BASE: 'Consumo', FEE: 'Encargo', DISCOUNT: 'Desconto' };
 export function PurchaseSummary({
   approval,
   names,
+  loan = false,
+  thirdPartyAcquisition = false,
 }: {
   approval: ObligationApproval;
   names: [string, string];
+  loan?: boolean;
+  thirdPartyAcquisition?: boolean;
 }) {
   return (
     <section className="purchase-summary surface stack" data-testid="purchase-summary">
       <h3>{approval.description}</h3>
       <p>
-        Competência {formatPeriod(approval.period.slice(0, 7))} · Vencimento{' '}
-        {formatCivil(approval.dueDate)}
+        Competência {formatPeriod(approval.period.slice(0, 7))}
+        {!thirdPartyAcquisition && ` · Vencimento ${formatCivil(approval.dueDate)}`}
       </p>
       {approval.contract && <p>Data da compra {formatCivil(approval.contract.contractDate)}</p>}
       <dl className="purchase-totals summary-grid">
@@ -42,7 +46,11 @@ export function PurchaseSummary({
           </div>
         ))}
       </dl>
-      <p>Compra não confirma pagamento.</p>
+      {thirdPartyAcquisition ? (
+        <p>Compra financiada no cartão de terceiro.</p>
+      ) : (
+        !loan && <p>Compra não confirma pagamento.</p>
+      )}
       {approval.incomeBasis && (
         <p>
           {approval.contract
@@ -58,7 +66,8 @@ export function PurchaseSummary({
           <li key={index}>
             <h4>{component.description}</h4>
             <p>
-              {kinds[component.kind]} · <MoneyValue cents={component.signedCents} /> ·{' '}
+              {loan && component.kind === 'BASE' ? 'Base do financiamento' : kinds[component.kind]}{' '}
+              · <MoneyValue cents={component.signedCents} /> ·{' '}
               {responsibilityLabels[component.policy.mode]}
             </p>
             <p>

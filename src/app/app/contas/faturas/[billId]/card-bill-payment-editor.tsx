@@ -49,6 +49,7 @@ export type EditableCardBillPayment = {
   postingDate: string;
   amountCents: string;
   contributions: Pair;
+  borrowedContributions?: Pair;
   pendingTargets: { itemId: string | null; cents: string; eligible: boolean }[];
 };
 export type CardBillPaymentEditorProps = {
@@ -82,6 +83,7 @@ type Draft = {
   transferId: string;
   postingDate: string;
   contributions: Pair;
+  borrowedDraft: string;
   confirmed: boolean;
   mode: CardBillPaymentPayload['distribution']['mode'];
   targets: TargetDraft[];
@@ -111,6 +113,7 @@ function PaymentPreview({ review, query }: { review: Review; query: string }) {
     targets[targetKey(itemId)] ?? (itemId === null ? 'Diferença de cobertura' : 'Item da fatura');
   const previous = preview.allocations.reduce((total, row) => total + sumPair(row.preserved), 0n);
   const current = sumPair(preview.appliedContributions);
+  const funding = preview.funding;
   return (
     <div className="stack">
       <p>
@@ -178,16 +181,34 @@ function PaymentPreview({ review, query }: { review: Review; query: string }) {
           <div key={index}>
             <dt className="break-words">{name}</dt>
             <dd>
-              Contribuição própria <MoneyValue cents={preview.contributions[index]} />
+              {funding ? 'Contribuição no movimento' : 'Contribuição própria'}{' '}
+              <MoneyValue cents={preview.contributions[index]} />
             </dd>
             <dd>
-              Contribuição aplicada <MoneyValue cents={preview.appliedContributions[index]} />
+              {funding ? 'Contribuição própria aplicada' : 'Contribuição aplicada'}{' '}
+              <MoneyValue
+                cents={(
+                  BigInt(preview.appliedContributions[index]) -
+                  BigInt(funding?.contributions[index] ?? '0')
+                ).toString()}
+              />
             </dd>
+            {funding && (
+              <dd>
+                Parte financiada usada <MoneyValue cents={funding.contributions[index]} />
+              </dd>
+            )}
             <dd>
               Contribuição pendente <MoneyValue cents={preview.pendingContributions[index]} />
             </dd>
             <dd>
-              Responsabilidade financiada <MoneyValue cents={preview.responsibility[index]} />
+              {funding ? 'Responsabilidade com recursos próprios' : 'Responsabilidade financiada'}{' '}
+              <MoneyValue
+                cents={(
+                  BigInt(preview.responsibility[index]) -
+                  BigInt(funding?.responsibility[index] ?? '0')
+                ).toString()}
+              />
             </dd>
             <dd>
               {preview.confirmed ? 'Crédito' : 'Crédito provisório'}{' '}
@@ -264,6 +285,7 @@ export function CardBillPaymentEditor({
     transferId: '',
     postingDate: '',
     contributions: ['', ''],
+    borrowedDraft: '',
     confirmed: false,
     mode: 'PROPORTIONAL',
     targets: [blankTarget('first')],
@@ -278,6 +300,10 @@ export function CardBillPaymentEditor({
   const receiptNode = useRef<HTMLParagraphElement>(null);
   const payment = pendingPayments.find((row) => row.id === draft.paymentId);
   const amend = payment?.status === 'CONFIRMED';
+  const parsedContributions = paymentFields.shape.contributions.safeParse(draft.contributions);
+  const showBorrowed = amend
+    ? payment.contributions.every((cents) => cents !== '0')
+    : parsedContributions.success && parsedContributions.data.every((cents) => cents !== '0');
   const proportionalAvailable =
     !amend && bill.openCents !== null && bill.proportionalAvailable !== false;
   const mode = proportionalAvailable ? draft.mode : 'EXPLICIT';
@@ -333,14 +359,19 @@ export function CardBillPaymentEditor({
       return invalid('confirmed', 'Confirme o desembolso com evidência para concluir a revisão.');
     const date = reversalFields.shape.date.safeParse(draft.postingDate);
     if (!date.success) return invalid('posting', date.error.issues[0].message);
-    const resultContributions = paymentFields.shape.contributions.safeParse(draft.contributions);
-    if (!resultContributions.success) {
-      const { message, path } = resultContributions.error.issues[0];
+    if (!parsedContributions.success) {
+      const { message, path } = parsedContributions.error.issues[0];
       return invalid(`contribution-${path[0] === 1 ? 1 : 0}`, message);
     }
-    const contributions = amend ? payment.contributions : resultContributions.data;
+    const contributions = amend ? payment.contributions : parsedContributions.data;
     if (sumPair(contributions) !== BigInt(origin.amountCents))
       return invalid('contribution-0', 'As contribuições precisam somar o valor do pagamento.');
+    const borrowed =
+      showBorrowed && draft.borrowedDraft.trim() ? moneyInput.safeParse(draft.borrowedDraft) : null;
+    if (borrowed && !borrowed.success)
+      return invalid('borrowed-a', borrowed.error.issues[0].message);
+    if (borrowed && BigInt(borrowed.data) > BigInt(contributions[0]))
+      return invalid('borrowed-a', `A parte financiada supera a contribuição de ${names[0]}.`);
     const reason = reversalFields.shape.reason.safeParse(draft.reason);
     if (!reason.success) return invalid('reason', reason.error.issues[0].message);
     const distribution: CardBillPaymentPayload['distribution'] = { mode, targets: [] };
@@ -377,6 +408,7 @@ export function CardBillPaymentEditor({
       postingDate: date.data,
       confirmed,
       contributions,
+      ...(borrowed?.success && { borrowedContributionA: borrowed.data }),
       distribution,
     };
     sending.current = true;
@@ -486,6 +518,7 @@ export function CardBillPaymentEditor({
       contributions: current
         ? [moneyText(current.contributions[0]), moneyText(current.contributions[1])]
         : ['', ''],
+      borrowedDraft: '',
       confirmed: false,
       mode: 'PROPORTIONAL',
       targets: [blankTarget('first')],
@@ -494,7 +527,7 @@ export function CardBillPaymentEditor({
   function changeTarget(key: string, change: Partial<TargetDraft>) {
     edit({ targets: draft.targets.map((row) => (row.key === key ? { ...row, ...change } : row)) });
   }
-  const inlineFields = ['posting', 'contribution-0', 'contribution-1'];
+  const inlineFields = ['posting', 'contribution-0', 'contribution-1', 'borrowed-a'];
   const effectiveReview = review ? review.command.payload.operation === 'REVIEW_PENDING' : amend;
   const selectedTargets = new Set(draft.targets.map((target) => target.choice));
   return (
@@ -552,7 +585,7 @@ export function CardBillPaymentEditor({
               disabled={amend}
               required
               onChange={(event) =>
-                edit({ transferId: event.currentTarget.value, confirmed: false })
+                edit({ transferId: event.currentTarget.value, confirmed: false, borrowedDraft: '' })
               }
             >
               <option value="">Selecione a saída</option>
@@ -606,7 +639,7 @@ export function CardBillPaymentEditor({
               key={index}
               id={inputId(`contribution-${index}`)}
               label={`Contribuição de ${names[index]}`}
-              value={draft.contributions[index]}
+              value={amend ? moneyText(payment.contributions[index]) : draft.contributions[index]}
               error={issue(`contribution-${index}`)}
               readOnly={amend}
               required
@@ -617,6 +650,29 @@ export function CardBillPaymentEditor({
               }}
             />
           ))}
+          {showBorrowed && (
+            <div className="grid gap-1">
+              <MoneyField
+                id={inputId('borrowed-a')}
+                label={`Parte financiada usada por ${names[0]}`}
+                value={draft.borrowedDraft}
+                error={issue('borrowed-a')}
+                aria-details={inputId('borrowed-help')}
+                onChange={(event) => edit({ borrowedDraft: event.currentTarget.value })}
+              />
+              {amend && payment.borrowedContributions && (
+                <p className="field-help">
+                  Parte financiada já usada por {names[0]}{' '}
+                  <MoneyValue cents={payment.borrowedContributions[0]} />
+                </p>
+              )}
+              <p id={inputId('borrowed-help')} className="field-help">
+                {amend && 'Informe só a parte financiada das novas alocações. '}A parte financiada
+                restante fica com {names[1]}.
+                {!amend && ' Se não houve empréstimo, deixe em branco.'}
+              </p>
+            </div>
+          )}
           <div className="field">
             <label htmlFor={inputId('distribution')}>Distribuição do pagamento</label>
             <select

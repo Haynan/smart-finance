@@ -21,7 +21,7 @@ export function PaymentSummary({
   status: PaymentStatus;
   preview?: boolean;
   cardPending?: [string, string];
-  bankDifference?: { paymentId: string; query: string };
+  bankDifference?: { paymentId: string; query: string; obligationIds: string[] };
 }) {
   const pending = cardPending ?? value.pendingContributions;
   return (
@@ -32,8 +32,10 @@ export function PaymentSummary({
         {paymentStatusLabels[status]}
         {cardPending
           ? ' · Fatura do cartão'
-          : value.pendingContributions
-            ? ' · Conciliação bancária'
+          : (value.reconciliation ?? Boolean(value.pendingContributions))
+            ? value.accountType === 'CASH'
+              ? ' · Conciliação em espécie'
+              : ' · Conciliação bancária'
             : value.accountType === 'CASH'
               ? ' · Espécie, origem manual'
               : ' · Banco informado'}
@@ -75,10 +77,32 @@ export function PaymentSummary({
           <div key={id}>
             <dt>Contribuição própria de {names[index]}</dt>
             <dd>
-              <MoneyValue cents={value.contributions[index]} />
+              <MoneyValue
+                cents={
+                  value.funding || status === 'PROVISIONAL'
+                    ? (
+                        BigInt(value.contributions[index]) -
+                        BigInt(pending?.[index] ?? '0') -
+                        BigInt(value.funding?.contributions[index] ?? '0')
+                      ).toString()
+                    : value.contributions[index]
+                }
+              />
             </dd>
           </div>
         ))}
+        {value.funding && (
+          <div>
+            <dt>Pago com empréstimo</dt>
+            <dd>
+              <MoneyValue
+                cents={value.funding.contributions
+                  .reduce((sum, cents) => sum + BigInt(cents), 0n)
+                  .toString()}
+              />
+            </dd>
+          </div>
+        )}
       </dl>
       <dl className="purchase-totals summary-grid">
         {value.credits.map((cents, index) => (
@@ -124,7 +148,7 @@ export function PaymentSummary({
                 </div>
               ))}
             </dl>
-            {bankDifference && (
+            {bankDifference?.obligationIds.includes(item.obligationId) && (
               <PrivateLink
                 className="action-link"
                 aria-label={`Explicar diferença em ${item.description}`}

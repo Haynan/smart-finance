@@ -115,6 +115,7 @@ export async function approvePaymentMatchEvidence(input: unknown) {
 const allocationPicker = z.strictObject({
   period: incomePeriod,
   page: z.number().int().min(1).max(99999),
+  debtOnly: z.literal(true).optional(),
 });
 const invalidAllocation = 'Revise a alocação, as contribuições e a justificativa.';
 
@@ -123,12 +124,15 @@ export async function listAllocationTargets(input: unknown) {
   if (!parsed.success) return invalid('Revise a competência das obrigações.');
   try {
     const client = await authorizedClient();
-    const response = await client.rpc('list_reconciliation_targets', {
-      p_period: parsed.data.period,
-      p_page: parsed.data.page,
+    const { period, page, debtOnly } = parsed.data;
+    const reader = debtOnly ? 'list_debt_reconciliation_targets' : 'list_reconciliation_targets';
+    const response = await client.rpc(reader, {
+      p_period: period,
+      p_page: page,
     });
     const result = parseResult(response.error ? null : response.data, reconciliationTargetsSchema);
-    return result.ok && result.data.page !== parsed.data.page
+    return result.ok &&
+      (result.data.page !== page || (debtOnly && result.data.rows.some((row) => !row.targetKind)))
       ? parseResult(null, reconciliationTargetsSchema)
       : result;
   } catch (error) {
@@ -141,6 +145,7 @@ function sameAllocation(payload: BankReconciliationPayload, preview: BankReconci
   return (
     payload.transactionId === preview.transactionId &&
     payload.transactionVersion === preview.transactionVersion &&
+    payload.confirmCash === preview.confirmCash &&
     payload.contributions.every((amount, index) => amount === preview.contributions[index]) &&
     (!first || payload.allocations.length === preview.allocations.length) &&
     payload.allocations.every((requested) => {

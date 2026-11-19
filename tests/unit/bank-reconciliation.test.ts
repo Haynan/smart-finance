@@ -128,3 +128,19 @@ test('US-08-05: reaplicação conserva liquidação e lançamento em datas disti
   ).toBe(false);
   expect(bankReconciliationPreviewSchema.parse(preview)).toEqual(preview);
 });
+
+test('espécie exige intenção explícita na promoção e conserva o formato anterior para banco', () => {
+  const approved = { ...preview, accountType: 'CASH', confirmCash: true };
+  expect(bankReconciliationPayloadSchema.parse({ ...payload, confirmCash: true })).toEqual({
+    ...payload,
+    confirmCash: true,
+  });
+  expect(bankReconciliationPreviewSchema.parse(approved)).toEqual(approved);
+  expect(
+    bankReconciliationPreviewSchema.safeParse({
+      ...approved,
+      accountType: undefined,
+    }).success,
+  ).toBe(false);
+  expect(bankReconciliationPreviewSchema.parse(preview)).toEqual(preview);
+});
