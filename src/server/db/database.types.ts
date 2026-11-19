@@ -1126,9 +1126,6 @@ isOneToOne: false
 "read_debt_agreement":
 { Args: { "p_debt_id": string }; Returns: Json
                            },
-"read_financial_export":
-{ Args: { "p_cursor"?: Json,"p_filters": Json }; Returns: Json
-                           },
 "read_financial_report":
 { Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
@@ -1152,6 +1149,9 @@ isOneToOne: false
                            },
 "read_purchase_funding":
 { Args: { "p_obligation_id": string }; Returns: Json
+                           },
+"read_reserved_financial_export":
+{ Args: { "p_actor_user_id": string,"p_reservation_id": string,"p_session_aal": string }; Returns: Json
                            },
 "read_settlement_event":
 { Args: { "p_id": string }; Returns: Json
@@ -1218,6 +1218,9 @@ isOneToOne: false
                            },
 "reserve_financial_evidence":
 { Args: { "p_key": string,"p_payload": Json }; Returns: Json
+                           },
+"reserve_financial_export":
+{ Args: { "p_cursor"?: Json,"p_filters": Json }; Returns: Json
                            },
 "reserve_pluggy_call":
 { Args: { "p_daily_limit": number,"p_job_id"?: string,"p_lease_token"?: string,"p_mode": string,"p_slot": string,"p_version"?: number }; Returns: Json

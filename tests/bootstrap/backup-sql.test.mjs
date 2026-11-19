@@ -6,7 +6,7 @@ const householdId = '34a30000-0000-4000-8000-000000000001';
 const memberId = '34a30000-0000-4000-8000-000000000002';
 const userId = '34a30000-0000-4000-8000-000000000003';
 const identities = [{ memberId, userId, email: 'restored-a@example.test' }];
-const migration = '202611180050';
+const migration = '202611190052';
 
 test('captures financial history and proof using an explicit allowlist', () => {
   assert.ok(Array.isArray(backupSql.backupTables), 'Expected explicit backup table list');
@@ -52,9 +52,31 @@ test('rejects later registered migrations and unrecognized domain tables at the 
   const sql = backupSql.captureSql(householdId, migration);
   assert.match(
     sql,
-    /\(select max\(version\) from supabase_migrations[.]schema_migrations\)>'202611180050'/,
+    /\(select max\(version\) from supabase_migrations[.]schema_migrations\)>'202611190052'/,
   );
   assert.match(sql, /c[.]relkind in \('r','p'\)[\s\S]*not in \([\s\S]*private[.]webhook_receipts/);
+});
+
+test('recognizes the new schema without exporting temporary CSV budget counters', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const migrationSql = await readFile(
+    new URL('../../supabase/migrations/202611190052_export_admission.sql', import.meta.url),
+    'utf8',
+  ).catch(() => '');
+  assert.match(
+    migrationSql,
+    /function private[.]backup_schema_version\([\s\S]*select '202611190052'/,
+  );
+  assert.ok(!backupSql.backupTables.includes('private.financial_export_rate_limits'));
+  assert.match(
+    backupSql.captureSql(householdId, migration),
+    /'private[.]financial_export_rate_limits'/,
+  );
+  assert.ok(!backupSql.backupTables.includes('private.financial_export_reservations'));
+  assert.match(
+    backupSql.captureSql(householdId, migration),
+    /'private[.]financial_export_reservations'/,
+  );
 });
 
 test('stages archived rows through COPY and leaves successful restore pending commit', () => {

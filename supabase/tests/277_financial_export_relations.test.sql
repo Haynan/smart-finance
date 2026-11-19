@@ -3,15 +3,25 @@ set local search_path=public,extensions;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
-create function pg_temp.export(p_dataset text,p_origin text,p_status text,p_last date default '2074-01-01',p_cursor jsonb default null)
-returns jsonb language plpgsql as $$
+-- Apenas a fixture coordena as duas sessões da exportação.
+create function pg_temp.export(p_filters jsonb,p_cursor jsonb default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare claims text:=current_setting('request.jwt.claims');admission jsonb;result jsonb;
 begin
-  if to_regprocedure('public.read_financial_export(jsonb,jsonb)') is not null then
-    return public.read_financial_export(jsonb_build_object('dataset',p_dataset,'from','2074-01-01','to',p_last,
-      'origin',p_origin,'status',p_status),p_cursor);
-  end if;
-  return null;
+  admission:=public.reserve_financial_export(p_filters,p_cursor);
+  if not coalesce((admission->>'ok')::boolean,false) then return admission;end if;
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  result:=public.read_reserved_financial_export((claims::jsonb->>'sub')::uuid,claims::jsonb->>'aal',
+    (admission#>>'{data,reservationId}')::uuid);
+  perform set_config('request.jwt.claims',claims,true);
+  return result;
 end;$$;
+
+create function pg_temp.export(p_dataset text,p_origin text,p_status text,p_last date default '2074-01-01',p_cursor jsonb default null)
+returns jsonb language sql as $$
+  select pg_temp.export(jsonb_build_object('dataset',p_dataset,'from','2074-01-01','to',p_last,
+    'origin',p_origin,'status',p_status),p_cursor);
+$$;
 
 create temp table relations as select gen_random_uuid() household,gen_random_uuid() auth_a,gen_random_uuid() auth_b,
   'relation-a-'||gen_random_uuid()||'@example.test' email_a,'relation-b-'||gen_random_uuid()||'@example.test' email_b,

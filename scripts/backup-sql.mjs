@@ -78,6 +78,8 @@ const tableList = backupTables.map((name) => `'${name}'`).join(', ');
 const excludedTables = [
   'private.daily_operation_state',
   'private.financial_evidence_download_keys',
+  'private.financial_export_rate_limits',
+  'private.financial_export_reservations',
   'private.pluggy_call_budgets',
   'private.sync_jobs',
   'private.sync_job_tasks',

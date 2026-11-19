@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { POST as prepare } from '@/app/api/attachments/prepare/route';
 import { POST as confirm } from '@/app/api/attachments/[id]/confirm/route';
-import { GET as download, POST as issueDownload } from '@/app/api/attachments/[id]/download/route';
+import * as downloadRoute from '@/app/api/attachments/[id]/download/route';
 import { DELETE as remove } from '@/app/api/attachments/[id]/route';
 import { MAX_EVIDENCE_FILE_BYTES } from '@/domain/evidence-files';
 
@@ -32,6 +32,7 @@ const household = 'e1000000-0000-4000-8000-000000000004';
 const key = 'e1000000-0000-4000-8000-000000000005';
 const path = household + '/' + id;
 const context = { params: Promise.resolve({ id }) };
+const download = downloadRoute.POST;
 const ticket = '1799999999.' + 'b'.repeat(64);
 const file = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==',
@@ -275,18 +276,54 @@ test('confirmação recusa MIME do objeto divergente, bytes incompletos e excess
   expect(mocks.serviceRpc).not.toHaveBeenCalled();
 });
 
-test('autoriza download curto com URL da aplicação e não assina URL de Storage', async () => {
-  const result = await issueDownload(request(id + '/download'), context);
-  expect(result.status).toBe(200);
-  expect(await result.json()).toMatchObject({
-    ok: true,
-    data: { url: '/api/attachments/' + id + '/download?token=' + ticket },
-  });
-  expect(mocks.authRpc).toHaveBeenCalledWith('issue_financial_evidence_download', { p_id: id });
+test('download aceita somente POST com origem exata, sem ticket nem parâmetros', async () => {
+  expect(downloadRoute).not.toHaveProperty('GET');
+  expect(downloadRoute).not.toHaveProperty('HEAD');
+  expect(
+    (await download(request(id + '/download', undefined, 'POST', 'https://other.invalid'), context))
+      .status,
+  ).toBe(403);
+  expect(
+    (
+      await download(
+        new Request(base + '/api/attachments/' + id + '/download', { method: 'POST' }),
+        context,
+      )
+    ).status,
+  ).toBe(403);
+  expect(mocks.access).not.toHaveBeenCalled();
+  for (const query of ['?token=' + ticket, '?outra=consulta']) {
+    const result = await download(request(id + '/download' + query), context);
+    expect(result.status).toBe(404);
+    expect(await result.text()).not.toContain(ticket);
+  }
+  expect(mocks.authRpc).not.toHaveBeenCalled();
   expect(mocks.service).not.toHaveBeenCalled();
 });
 
-test('retorna stream de anexo sem esperar concluir leitura e com cabeçalhos privados', async () => {
+test('download exige membro ativo, AAL2, aceite vigente e acesso ao vínculo', async () => {
+  mocks.access.mockRejectedValueOnce(new Error('AUTH_REQUIRED'));
+  expect((await download(request(id + '/download'), context)).status).toBe(401);
+  for (const code of ['MFA_REQUIRED', 'FORBIDDEN']) {
+    mocks.access.mockRejectedValueOnce(new Error(code));
+    expect((await download(request(id + '/download'), context)).status).toBe(403);
+  }
+  mocks.access.mockResolvedValueOnce({
+    membership: {
+      shared_policy_accepted_at: 'now',
+      accepted_policy_version: 1,
+      shared_policy_version: 2,
+    },
+  });
+  expect((await download(request(id + '/download'), context)).status).toBe(403);
+  expect(mocks.authRpc).not.toHaveBeenCalled();
+
+  mocks.authRpc.mockReturnValueOnce(response(failure('FORBIDDEN')));
+  expect((await download(request(id + '/download'), context)).status).toBe(404);
+  expect(mocks.service).not.toHaveBeenCalled();
+});
+
+test('autoriza e consome ticket na mesma sessão, retornando somente stream privado', async () => {
   let complete: ((chunk: Uint8Array) => void) | undefined;
   mocks.stream.mockResolvedValueOnce({
     data: new ReadableStream({
@@ -299,48 +336,95 @@ test('retorna stream de anexo sem esperar concluir leitura e com cabeçalhos pri
     }),
     error: null,
   });
-  const result = await download(
-    request(id + '/download?token=' + ticket, undefined, 'GET'),
-    context,
-  );
+  const result = await download(request(id + '/download'), context);
   expect(result.status).toBe(200);
   expect(result.headers.get('content-type')).toBe('application/octet-stream');
-  expect(result.headers.get('content-disposition')).toContain(
-    "filename*=UTF-8''Comprovante%20sint%C3%A9tico.png",
+  expect(result.headers.get('content-disposition')).toBe(
+    "attachment; filename*=UTF-8''Comprovante%20sint%C3%A9tico.png",
   );
-  expect(result.headers.get('content-disposition')).toMatch(/^attachment;/);
   expect(result.headers.get('x-content-type-options')).toBe('nosniff');
   expect(result.headers.get('cache-control')).toBe('private, no-store');
   expect(result.headers.get('referrer-policy')).toBe('no-referrer');
-  expect(mocks.authRpc).toHaveBeenCalledWith('consume_financial_evidence_download', {
-    p_id: id,
-    p_token: ticket,
-  });
-  expect(mocks.info).not.toHaveBeenCalled();
+  expect(result.headers.get('location')).toBeNull();
+  expect(JSON.stringify([...result.headers])).not.toContain(ticket);
+  expect(mocks.access).toHaveBeenCalledTimes(1);
+  expect(mocks.authRpc.mock.calls).toEqual([
+    ['issue_financial_evidence_download', { p_id: id }],
+    ['consume_financial_evidence_download', { p_id: id, p_token: ticket }],
+  ]);
+  expect(mocks.serviceRpc).not.toHaveBeenCalled();
+  expect(mocks.info).toHaveBeenCalledExactlyOnceWith(path);
+  expect(mocks.download).toHaveBeenCalledWith(
+    path,
+    {},
+    expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }),
+  );
   complete?.(file);
   expect(Buffer.from(await result.arrayBuffer())).toEqual(file);
 });
 
-test('download com ticket inválido/expirado ou estado diferente de ACTIVE nunca lê objeto', async () => {
-  mocks.authRpc.mockReturnValueOnce(response(failure('FORBIDDEN')));
-  expect(
-    (await download(request(id + '/download?token=' + ticket, undefined, 'GET'), context)).status,
-  ).toBe(404);
-  mocks.authRpc.mockReturnValueOnce(response(success(pending)));
-  expect(
-    (await download(request(id + '/download?token=' + ticket, undefined, 'GET'), context)).status,
-  ).toBe(404);
-  expect(
-    (
-      await download(
-        request(id + '/download?token=' + ticket + '&token=a', undefined, 'GET'),
-        context,
-      )
-    ).status,
-  ).toBe(404);
+test('download oculta ticket inválido e não lê objeto alheio ou metadado inválido', async () => {
+  for (const consumed of [
+    failure('FORBIDDEN'),
+    success(pending),
+    success({ ...active, path: actor + '/' + id }),
+  ]) {
+    mocks.authRpc
+      .mockReturnValueOnce(response(success({ id, token: ticket }, 2)))
+      .mockReturnValueOnce(response(consumed));
+    const result = await download(request(id + '/download'), context);
+    expect(result.status).toBe(404);
+    expect(await result.text()).not.toContain(ticket);
+  }
   expect(mocks.service).not.toHaveBeenCalled();
+  for (const info of [
+    { data: null, error: { status: 404, code: 'NoSuchKey' } },
+    { data: { contentType: expectedFile.type, size: file.length + 1 }, error: null },
+    { data: { contentType: 'text/html', size: file.length }, error: null },
+  ]) {
+    mocks.info.mockResolvedValueOnce(info);
+    expect((await download(request(id + '/download'), context)).ok).toBe(false);
+  }
+  expect(mocks.download).not.toHaveBeenCalled();
 });
 
+test('download entrega 5 MiB e rejeita corpo maior ou truncado sem acumular bytes', async () => {
+  const size = MAX_EVIDENCE_FILE_BYTES;
+  mocks.authRpc
+    .mockReturnValueOnce(response(success({ id, token: ticket }, 2)))
+    .mockReturnValueOnce(response(success({ ...active, sizeBytes: size }, 2)));
+  mocks.info.mockResolvedValueOnce({
+    data: { contentType: expectedFile.type, size },
+    error: null,
+  });
+  mocks.stream.mockResolvedValueOnce({ data: fileStream(new Uint8Array(size)), error: null });
+  const limit = await download(request(id + '/download'), context);
+  expect((await limit.arrayBuffer()).byteLength).toBe(size);
+
+  for (const amount of [file.length - 1, file.length + 1]) {
+    mocks.stream.mockResolvedValueOnce({ data: fileStream(new Uint8Array(amount)), error: null });
+    const invalid = await download(request(id + '/download'), context);
+    await expect(invalid.arrayBuffer()).rejects.toThrow();
+  }
+});
+
+test('cancelar o download interrompe a leitura do Storage', async () => {
+  const abort = new AbortController();
+  const cancel = vi.fn();
+  mocks.stream.mockResolvedValueOnce({ data: new ReadableStream({ cancel }), error: null });
+  const result = await download(
+    new Request(base + '/api/attachments/' + id + '/download', {
+      method: 'POST',
+      headers: { origin: base },
+      signal: abort.signal,
+    }),
+    context,
+  );
+  const reading = result.arrayBuffer();
+  abort.abort();
+  await expect(reading).rejects.toThrow();
+  expect(cancel).toHaveBeenCalledOnce();
+});
 test('exclusão exige confirmação e aguarda expirar capacidade de upload antes de remover', async () => {
   const body = { version: 2, key, reason: 'Comprovante em duplicidade.', confirmed: true };
   expect((await remove(request(id, { ...body, confirmed: false }, 'DELETE'), context)).status).toBe(
@@ -372,7 +456,7 @@ test('exclusão exige confirmação e aguarda expirar capacidade de upload antes
 
 test('download reconhece URL com UUID válido em maiúsculas sem mudar o caminho canônico', async () => {
   const upper = id.toUpperCase();
-  const result = await download(request(upper + '/download?token=' + ticket, undefined, 'GET'), {
+  const result = await download(request(upper + '/download'), {
     params: Promise.resolve({ id: upper }),
   });
   expect(result.status).toBe(200);

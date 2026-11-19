@@ -7,10 +7,9 @@ import { useHydrated } from '@/components/use-hydrated';
 import type { FinancialEvidenceAttachment } from './financial-evidence-panel';
 import {
   attachmentsEndpoint,
-  downloadResult,
+  downloadEvidence,
   evidenceRequest,
   removalResult,
-  startEvidenceDownload,
 } from './evidence-request';
 
 type Removal = { confirmed: true; version: number; reason: string; key: string };
@@ -43,7 +42,7 @@ export function EvidenceRow({
   const errorText = useRef<HTMLParagraphElement>(null);
   const download = useRef<AbortController | null>(null);
   const sending = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'download' | 'remove' | null>(null);
   const [showReason, setShowReason] = useState(false);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState(false);
@@ -51,6 +50,7 @@ export function EvidenceRow({
   const [review, setReview] = useState<Removal | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [removal, setRemoval] = useState<'DELETE_PENDING' | 'DELETED' | null>(null);
+  const downloading = busy === 'download';
   const state = removal ?? attachment.state;
   const endpoint = attachmentsEndpoint + '/' + attachment.id;
 
@@ -66,26 +66,32 @@ export function EvidenceRow({
   }, [error, hidden]);
 
   async function requestDownload() {
-    if (sending.current || hidden || uncertain || state !== 'ACTIVE') return;
+    if (hidden || uncertain || state !== 'ACTIVE') return;
+    if (download.current) {
+      download.current.abort();
+      return;
+    }
+    if (sending.current) return;
     const abort = new AbortController();
-    const path = endpoint + '/download';
     download.current = abort;
     sending.current = true;
-    setBusy(true);
+    setBusy('download');
     setError('');
     try {
-      const result = await evidenceRequest(path, 'POST', downloadResult, undefined, abort.signal);
-      if (abort.signal.aborted) return;
-      if (!result.ok || !startEvidenceDownload(path, result.data.url)) setError(downloadError);
+      const message = await downloadEvidence(
+        endpoint + '/download',
+        { name: attachment.fileName, type: attachment.mimeType, size: attachment.sizeBytes },
+        abort.signal,
+      );
+      if (!abort.signal.aborted) setError(message);
     } catch {
       if (!abort.signal.aborted) setError(downloadError);
     } finally {
       download.current = null;
       sending.current = false;
-      setBusy(false);
+      setBusy(null);
     }
   }
-
   async function beforeRemove() {
     if (sending.current || hidden || state !== 'ACTIVE') return false;
     if (uncertain && review) return true;
@@ -113,7 +119,7 @@ export function EvidenceRow({
     )
       return { ok: false as const, message: 'Feche a confirmação e confira os dados atualizados.' };
     sending.current = true;
-    setBusy(true);
+    setBusy('remove');
     try {
       const result = await evidenceRequest(endpoint, 'DELETE', removalResult, review);
       if (!result.ok && result.code !== 'PROVIDER_UNAVAILABLE') {
@@ -134,7 +140,7 @@ export function EvidenceRow({
       return { ok: false as const, message: removalUnknown };
     } finally {
       sending.current = false;
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -160,12 +166,18 @@ export function EvidenceRow({
                 type="button"
                 size="icon"
                 variant="outline"
-                aria-label={`Baixar ${attachment.fileName}`}
-                title="Baixar comprovante"
-                disabled={!hydrated || busy}
+                aria-label={
+                  (downloading ? 'Cancelar download de ' : 'Baixar ') + attachment.fileName
+                }
+                title={downloading ? 'Cancelar download' : 'Baixar comprovante'}
+                disabled={!hydrated || busy === 'remove'}
                 onClick={requestDownload}
               >
-                <Icon name="arrow-right" className="rotate-90" />
+                {downloading ? (
+                  <Icon name="x" />
+                ) : (
+                  <Icon name="arrow-right" className="rotate-90" />
+                )}
               </Button>
             )}
             <Button
@@ -175,7 +187,7 @@ export function EvidenceRow({
               aria-label={`Remover ${attachment.fileName}`}
               aria-expanded={showReason}
               title="Remover comprovante"
-              disabled={!hydrated || busy}
+              disabled={!hydrated || busy !== null}
               onClick={() => setShowReason(!showReason)}
             >
               <Icon name="x" />
@@ -197,7 +209,7 @@ export function EvidenceRow({
                   value={reason}
                   maxLength={500}
                   readOnly={uncertain}
-                  disabled={busy}
+                  disabled={busy !== null}
                   aria-invalid={reasonError}
                   aria-describedby={reasonError ? `${fieldId}-error` : undefined}
                   onChange={(event) => {
@@ -211,7 +223,7 @@ export function EvidenceRow({
                   </p>
                 )}
               </div>
-              <fieldset className="form-actions min-w-0" disabled={busy}>
+              <fieldset className="form-actions min-w-0" disabled={busy !== null}>
                 <FinancialConfirmation
                   triggerLabel="Confirmar remoção"
                   title="Remover comprovante"

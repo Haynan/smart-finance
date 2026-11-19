@@ -1038,7 +1038,7 @@ Usar OWASP ASVS como checklist de segurança aplicável, sem afirmar certificaç
 
 Bucket privado `financial-evidence`. Tipos: PDF, JPEG e PNG. Máximo 5 MB por arquivo; verificar MIME/assinatura e tamanho. Não aceitar HTML, SVG, executáveis e links que o servidor precise baixar. Nome físico UUID; nome original sanitizado somente para exibição. RLS por família/entidade.
 
-Upload direto ao Supabase por autorização limitada, evitando transportar 5 MB pelo limite de payload das Functions. Download por URL assinada de curta validade, somente após autorização. Preview de PDF não executa scripts; oferecer download controlado. Não há OCR nem análise automática na primeira versão.
+Upload direto ao Supabase por autorização limitada, evitando transportar 5 MB pelo limite de payload das Functions. Download com autorização assinada de curta validade verificada no servidor. A solicitação privada exige sessão autorizada e entrega os bytes em fluxo, sem credencial na URL do navegador. Preview de PDF não executa scripts; oferecer download controlado. Não há OCR nem análise automática na primeira versão.
 
 Arquivos não são protegidos por backup SQL automaticamente; procedimento de backup inclui seus bytes e hashes. [S05]
 
@@ -2115,15 +2115,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-11-03 — Revisão de segurança e privacidade
 
-- [ ] **Entregar a história:** Como casal, queremos que os dados não vazem por rotas, cache e artefatos.
+- [x] **Entregar a história:** Como casal, queremos que os dados não vazem por rotas, cache e artefatos.
 
 **Depende de:** US-11-01, US-11-02. **Skills:** B0 + K02, K05, K07.
 
-- [ ] **RED:** Executar matriz de ataques de autorização, CSRF, XSS, segredo, upload e cache.
-- [ ] Conferir CSP, headers, RLS, funções definer, service key e allowlist; testar endpoints diretos.
-- [ ] Inspecionar bundles, logs, imagens de teste e exports; corrigir dependências com vulnerabilidade explorável.
-- [ ] Rever dados mínimos, revogação local, exclusão/portabilidade e documentação de recuperação.
-- [ ] **GREEN/REFACTOR:** executar CT-38, CT-39, CT-40, CT-41, CT-50; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Executar matriz de ataques de autorização, CSRF, XSS, segredo, upload e cache.
+- [x] Conferir CSP, headers, RLS, funções definer, service key e allowlist; testar endpoints diretos.
+- [x] Inspecionar bundles, logs, imagens de teste e exports; corrigir dependências com vulnerabilidade explorável.
+- [x] Rever dados mínimos, revogação local, exclusão/portabilidade e documentação de recuperação.
+- [x] **GREEN/REFACTOR:** executar CT-38, CT-39, CT-40, CT-41, CT-50; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** Nenhum achado crítico/alto de segurança fica sem correção antes de dados reais; matriz negativa passa.
 

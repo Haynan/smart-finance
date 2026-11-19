@@ -27,7 +27,7 @@ const deletion = z.strictObject({
 });
 const mimeType = z.enum(['application/pdf', 'image/jpeg', 'image/png']);
 const state = z.enum(['PENDING', 'ACTIVE', 'DELETE_PENDING', 'DELETED']);
-const formatToken = z.string().regex(/^[A-Za-z0-9_.-]{1,256}$/);
+const formatToken = z.string().regex(/^[0-9]{10,12}\.[0-9a-f]{64}$/);
 const reservation = z.strictObject({
   target: z.strictObject({
     kind: z.enum(['OBLIGATION', 'PAYMENT', 'JUSTIFICATION']),
@@ -151,10 +151,7 @@ async function withAccess(
   request: Request,
   operation: (session: Session, signal: AbortSignal) => Promise<Response>,
 ) {
-  if (
-    request.method !== 'GET' &&
-    request.headers.get('origin') !== new URL(env.APP_BASE_URL).origin
-  )
+  if (request.headers.get('origin') !== new URL(env.APP_BASE_URL).origin)
     return failure(403, 'FORBIDDEN', 'Origem da solicitação não autorizada.');
   try {
     const session = await requireAccess();
@@ -193,6 +190,15 @@ function isMissingObject(error: unknown) {
   return 'status' in error && error.status === 404;
 }
 
+function matchesStoredObject(value: unknown, object: z.infer<typeof objectMetadata>) {
+  const actual = storedInfo.safeParse(value);
+  return (
+    actual.success &&
+    (actual.data.contentType ?? actual.data.mimetype) === object.mimeType &&
+    actual.data.size === object.sizeBytes &&
+    !actual.data.contentEncoding
+  );
+}
 async function readBounded(stream: ReadableStream<Uint8Array>, size: number) {
   const bytes = new Uint8Array(size);
   const reader = stream.getReader();
@@ -289,14 +295,7 @@ export function confirmFinancialEvidence(request: Request, rawId: string) {
         return isMissingObject(info.error)
           ? conflict('O arquivo ainda não chegou. Conclua o envio e tente confirmar novamente.')
           : unavailable();
-      const actual = storedInfo.safeParse(info.data);
-      if (
-        !actual.success ||
-        (actual.data.contentType ?? actual.data.mimetype) !== object.mimeType ||
-        actual.data.size !== object.sizeBytes ||
-        actual.data.contentEncoding
-      )
-        return invalidFile();
+      if (!matchesStoredObject(info.data, object)) return invalidFile();
 
       const downloaded = await storage
         .download(object.path, {}, { cache: 'no-store', signal })
@@ -335,31 +334,23 @@ export function confirmFinancialEvidence(request: Request, rawId: string) {
   });
 }
 
-export function issueFinancialEvidenceDownload(request: Request, rawId: string) {
-  return withAccess(request, async ({ client }, signal) => {
-    const id = idSchema.parse(rawId);
-    const result = await fromRpc(
-      client.rpc('issue_financial_evidence_download', { p_id: id }).abortSignal(signal),
-      idResult.extend({ token: formatToken }),
-    );
-    if (!result.ok) return commandResponse(result);
-    if (result.data.id !== id) return unavailable();
-    const query = new URLSearchParams({ token: result.data.token });
-    return json({ ...result, data: { url: '/api/attachments/' + id + '/download?' + query } }, 200);
-  });
-}
-
 export function downloadFinancialEvidence(request: Request, rawId: string) {
   return withAccess(request, async ({ client, membership }, signal) => {
     const id = idSchema.safeParse(rawId);
-    const query = new URL(request.url).searchParams;
-    const token = formatToken.safeParse(query.get('token'));
-    if (!id.success || !token.success || query.size !== 1) return notFound();
+    if (!id.success || new URL(request.url).search) return notFound();
+
+    const issued = await fromRpc(
+      client.rpc('issue_financial_evidence_download', { p_id: id.data }).abortSignal(signal),
+      idResult.extend({ token: formatToken }),
+    );
+    if (!issued.ok) return commandResponse(issued);
+    if (issued.data.id !== id.data) return notFound();
+
     const result = await fromRpc(
       client
         .rpc('consume_financial_evidence_download', {
           p_id: id.data,
-          p_token: token.data,
+          p_token: issued.data.token,
         })
         .abortSignal(signal),
       objectMetadata,
@@ -369,6 +360,7 @@ export function downloadFinancialEvidence(request: Request, rawId: string) {
     if (
       object.state !== 'ACTIVE' ||
       object.id !== id.data ||
+      result.version !== issued.version ||
       !objectPath(membership.household_id, id.data, object.path)
     )
       return notFound();
@@ -381,18 +373,36 @@ export function downloadFinancialEvidence(request: Request, rawId: string) {
     )
       return unavailable();
 
-    const requested = await createServiceClient()
-      .storage.from(bucket)
+    const storage = createServiceClient(request.signal).storage.from(bucket);
+    const info = await storage.info(object.path);
+    if (info.error) return isMissingObject(info.error) ? notFound() : unavailable();
+    if (!matchesStoredObject(info.data, object)) return unavailable();
+
+    const requested = await storage
       .download(object.path, {}, { cache: 'no-store', signal: request.signal })
       .asStream();
     if (requested.error || !requested.data)
       return isMissingObject(requested.error) ? notFound() : unavailable();
 
+    let remaining = object.sizeBytes;
+    const body = requested.data.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          remaining -= chunk.byteLength;
+          if (remaining < 0) throw new Error('INVALID_EVIDENCE_SIZE');
+          controller.enqueue(chunk);
+        },
+        flush() {
+          if (remaining !== 0) throw new Error('INVALID_EVIDENCE_SIZE');
+        },
+      }),
+      { signal: request.signal },
+    );
     const encodedName = encodeURIComponent(object.fileName).replace(
       /['()*]/g,
       (char) => '%' + char.charCodeAt(0).toString(16).toUpperCase(),
     );
-    return new Response(requested.data, {
+    return new Response(body, {
       headers: {
         ...privateHeaders,
         'Content-Type': 'application/octet-stream',
@@ -402,7 +412,6 @@ export function downloadFinancialEvidence(request: Request, rawId: string) {
     });
   });
 }
-
 export async function finishReadyFinancialEvidenceRemoval(
   object: { id: string; path: string; version: number },
   signal: AbortSignal,

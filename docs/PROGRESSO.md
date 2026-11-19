@@ -8,7 +8,7 @@
 | 08 — conciliação, diferenças e evidências | Integrada na main.             | Árvore integrada conferida em 0861547.                          |
 | 09 — empréstimos e cartões de terceiros   | Integrada na main.             | Árvore integrada conferida em aefeeac.                          |
 | 10 — acertos, fechamento e relatórios     | Integrada na main.             | Árvore integrada conferida em fc13478.                          |
-| 11 — operação, backup e endurecimento     | US-11-01 e US-11-02 validadas. | Revisar segurança e privacidade (US-11-03).                     |
+| 11 — operação, backup e endurecimento     | US-11-01 a US-11-03 validadas. | Medir carga, desempenho e experiência de uso (US-11-04).        |
 | 12 — homologação e publicação             | Pendente.                      | Validar a etapa sintética e aplicar GS, G1 e G2 conforme o PRD. |
 
 O PRD e os contratos de `DECISOES.md` são o plano existente (K17); não criar especificação concorrente nem repetir entrevista de decisões já explícitas. Registrar neste progresso o ponto real de retomada e em `VALIDACAO.md` os comandos/resultados. Os registros seguintes são históricos.

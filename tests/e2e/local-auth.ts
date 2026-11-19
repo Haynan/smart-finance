@@ -9,6 +9,12 @@ import { assertLocalDatabase } from '../../scripts/local-database.mjs';
 if (existsSync('.env.local')) loadEnvFile('.env.local');
 assertLocalDatabase(process.env);
 
+const fixtures = {
+  A: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'a@example.test' },
+  B: { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', email: 'b@example.test' },
+  external: { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', email: 'externo@example.test' },
+};
+
 export async function copyEnrollment(page: Page, context: BrowserContext) {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
     origin: 'http://127.0.0.1:3000',
@@ -20,16 +26,13 @@ export async function copyEnrollment(page: Page, context: BrowserContext) {
   return secret;
 }
 
-export async function clearFixtureMfa(member: 'A' | 'B' = 'B') {
+export async function clearFixtureMfa(member: keyof typeof fixtures = 'B') {
   const admin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SECRET_KEY!,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
-  const userId =
-    member === 'A'
-      ? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      : 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const userId = fixtures[member].id;
   const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
   if (error) throw new Error('Não foi possível preparar MFA da fixture sintética.');
   for (const factor of data.factors) {
@@ -61,9 +64,12 @@ export function browserSession(context: BrowserContext) {
   );
 }
 
-export async function privateSession(context: BrowserContext, fixture: 'A' | 'B' = 'B') {
+export async function privateSession(
+  context: BrowserContext,
+  fixture: keyof typeof fixtures = 'B',
+) {
   await clearFixtureMfa(fixture);
-  await localSession(context, fixture === 'A' ? 'a@example.test' : 'b@example.test');
+  await localSession(context, fixtures[fixture].email);
   const client = browserSession(context);
   const enrolled = await client.auth.mfa.enroll({
     factorType: 'totp',

@@ -84,6 +84,21 @@ it('cancela antes de pedir outra página ou devolver o arquivo', async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+it('US-11-03: explica a espera após o limite e não devolve o CSV parcial', async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(page(first))
+    .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '95' } }));
+  vi.stubGlobal('fetch', fetch);
+  await expect(
+    collectFinancialExport(filters, {
+      signal: new AbortController().signal,
+      onProgress: vi.fn(),
+    }),
+  ).rejects.toThrow('Limite de exportações atingido. Tente novamente em 2 minutos.');
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
 it('rejeita uma seleção alterada durante o download, mesmo com a contagem intacta', async () => {
   const fetch = vi
     .fn()

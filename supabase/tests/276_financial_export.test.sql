@@ -2,14 +2,20 @@ begin;
 set local search_path=public,extensions;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
-select has_function('public','read_financial_export',array['jsonb','jsonb'],'US-10-05 expõe exportação filtrada e paginada');
+select has_function('public','reserve_financial_export',array['jsonb','jsonb'],'Exportação filtrada e paginada passa por admissão');
 
-create function pg_temp.export(p_filters jsonb,p_cursor jsonb default null) returns jsonb language plpgsql as $$
+-- Apenas a fixture coordena as duas sessões da exportação.
+create function pg_temp.export(p_filters jsonb,p_cursor jsonb default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare claims text:=current_setting('request.jwt.claims');admission jsonb;result jsonb;
 begin
-  if to_regprocedure('public.read_financial_export(jsonb,jsonb)') is not null then
-    return public.read_financial_export(p_filters,p_cursor);
-  end if;
-  return null;
+  admission:=public.reserve_financial_export(p_filters,p_cursor);
+  if not coalesce((admission->>'ok')::boolean,false) then return admission;end if;
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  result:=public.read_reserved_financial_export((claims::jsonb->>'sub')::uuid,claims::jsonb->>'aal',
+    (admission#>>'{data,reservationId}')::uuid);
+  perform set_config('request.jwt.claims',claims,true);
+  return result;
 end;$$;
 
 create temp table export_case as select gen_random_uuid() household_id,gen_random_uuid() outsider_household,gen_random_uuid() owner_auth,
@@ -109,7 +115,7 @@ from export_case c;
 select set_config('request.jwt.claims',jsonb_build_object('sub',owner_auth,'aal','aal1','role','authenticated')::text,true) from export_case;
 select is(pg_temp.export(c.filters)->>'code','MFA_REQUIRED','AAL1 não gera nenhum lote') from export_case c;
 reset role;
-select ok(not coalesce(has_function_privilege('anon',to_regprocedure('public.read_financial_export(jsonb,jsonb)'),'EXECUTE'),true),
+select ok(not coalesce(has_function_privilege('anon',to_regprocedure('public.reserve_financial_export(jsonb,jsonb)'),'EXECUTE'),true),
   'Sem sessão, EXECUTE é negado antes de sair qualquer informação');
 select is((select count(*) from private.operation_keys k cross join export_case c where k.household_id=c.household_id),
   0::bigint,'Exportação e cancelamento são leituras sem chaves de operação');

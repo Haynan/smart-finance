@@ -173,3 +173,13 @@ A restauração decifra todo o arquivo e verifica a integridade do manifesto, os
 O cancelamento normal encerra a captura ou restauração e remove os temporários. Em encerramento forçado ou queda do computador, confira o diretório privado de temporários antes de entregar ou compartilhar a máquina. Backups cifrados intactos já publicados permanecem utilizáveis. A rotina manual cobre somente alterações presentes no último arquivo verificado.
 
 Para parar somente o destino e conservar seu estado, use pnpm exec supabase stop --project-id <projeto-do-destino> --workdir <diretório-do-destino>. Origem, contas pessoais e ambientes remotos ficam fora desse procedimento.
+
+## US-11-03 — privacidade e limites da exportação
+
+Cada integrante tem orçamento persistido no PostgreSQL por hora UTC para consultas do CSV. O limite por integrante é de 2.400 páginas e 24 verificações completas da seleção. Uma exportação paginada usa uma verificação no início e outra no fim. A cota é reservada antes da leitura e permanece debitada se a solicitação for cancelada. Quando o orçamento se esgota, a API retorna 429 e informa o prazo em Retry-After. O aplicativo mantém os filtros e só oferece o CSV depois de verificar todas as linhas e a assinatura da seleção. [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.html#section-4) · [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after)
+
+O download de comprovante usa uma solicitação POST de mesma origem, com MFA, aceite vigente e conferência da família e do objeto. A autorização de curta validade é assinada e conferida no servidor. O navegador recebe um arquivo privado sem credencial no endereço. Downloads são gravados somente quando iniciados pelo usuário. Mantenha seus arquivos e backups fora de pastas compartilhadas.
+
+Para portabilidade, selecione os CSVs necessários em Relatórios e use o backup cifrado para preservar vínculos e comprovantes. Confira o pacote antes de excluir dados por decisão do casal. Para revogar acesso, siga o procedimento de identidade deste guia. A allowlist local controla consultas mesmo quando uma sessão emitida ainda aguarda expiração. O consentimento de cada conexão segue sua jornada no provedor.
+
+A matriz da Sprint 11 usa os controles aplicáveis de identidade, autorização, armazenamento, cache e registro do ASVS em uma stack sintética. As provas externas de OAuth, TLS do ambiente publicado e fluxo de contas pessoais seguem as fases previstas no PRD. [OWASP ASVS 5.0.0](https://asvs.owasp.org/)

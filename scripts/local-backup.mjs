@@ -18,7 +18,7 @@ import { encodeBackup, validateBackup } from './backup-format.mjs';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const supabaseCli = join(projectRoot, 'node_modules', 'supabase', 'dist', 'supabase.js');
-const migration = '202611180050';
+const migration = '202611190052';
 const bucket = 'financial-evidence';
 const backupSuffix = '.jsonl.gz.age';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
