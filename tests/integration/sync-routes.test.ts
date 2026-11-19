@@ -340,6 +340,38 @@ const dailyWork = {
   finish_daily_operation: { finished: true },
 };
 
+test('US-11-01: próximo disparo conclui o calendário após dez lotes sem novas ocorrências', async () => {
+  using log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  let batches = 0;
+  mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
+    abortSignal: async () =>
+      envelope(
+        name === 'advance_recurrence_horizons'
+          ? { generated: 0, hasMore: ++batches <= 10 }
+          : dailyWork[name],
+      ),
+  }));
+  const partial = await daily(cronRequest());
+  expect(partial.status).toBe(503);
+  expect(await partial.json()).toEqual({ accepted: false });
+  expect(batches).toBe(10);
+  expect(mocks.rpc).toHaveBeenLastCalledWith('finish_daily_operation', {
+    p_run_id: id,
+    p_success: false,
+  });
+  expect(log).toHaveBeenCalledOnce();
+
+  const completed = await daily(cronRequest());
+  expect(completed.status).toBe(202);
+  expect(await completed.json()).toEqual({ accepted: true });
+  expect(batches).toBe(11);
+  expect(mocks.rpc).toHaveBeenLastCalledWith('finish_daily_operation', {
+    p_run_id: id,
+    p_success: true,
+  });
+  expect(mocks.after).toHaveBeenCalledTimes(2);
+});
+
 test('US-11-01: cron persiste início antes do trabalho e registra término para o mesmo run', async () => {
   let begin: (value: unknown) => void = () => {};
   mocks.rpc.mockImplementation((name: keyof typeof dailyWork) => ({
