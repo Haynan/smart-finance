@@ -576,3 +576,33 @@ create or replace view public.review_transactions_history_read with(security_inv
 
 create or replace view public.review_transactions_read with(security_invoker=true) as
   select * from public.review_transactions_history_read where merge_id is null;
+
+-- A página de fatura só consulta o histórico de itens com movimento vinculado.
+create or replace view public.card_bill_items_read with(security_invoker=true) as
+select i.id,i.household_id,i.bill_id,i.kind,i.transaction_id,
+  case when i.transaction_id is not null then private.effective_transaction_id(i.household_id,i.transaction_id) end as canonical_id,
+  i.description,i.cents::text as cents,i.original_cents::text as original_cents,i.original_currency,i.imported_charge_id,
+  i.approved_basis,current.basis as current_basis,
+  current.basis is distinct from i.approved_basis or coalesce((current.basis->>'needsReview')::boolean,false) or coalesce(review.needs_review,false) as needs_review,
+  coalesce(r.responsibility,
+    case when o.snapshot#>>'{shares,0}'='0' then 'PERSONAL_B' when o.snapshot#>>'{shares,1}'='0' then 'PERSONAL_A'
+      when o.id is not null then 'SHARED' else 'UNASSIGNED' end) as responsibility,
+  coalesce(o.id,r.obligation_id) as obligation_id,coalesce(o.version,r.obligation_version) as obligation_version,i.created_at,i.removed_at
+from private.card_bill_items i join private.card_bills b on b.household_id=i.household_id and b.id=i.bill_id
+left join lateral(
+  select h.responsibility,h.obligation_id,h.obligation_version
+  from public.review_transactions_history_read h
+  where i.transaction_id is not null and h.household_id=i.household_id and h.id=i.transaction_id offset 0
+) r on true
+left join lateral(
+  select a.id,a.household_id,a.obligation_id from private.card_bill_adjustments a
+  where a.household_id=i.household_id and a.item_id=i.id offset 0
+) a on true
+left join private.active_obligations o on o.household_id=a.household_id and o.id=a.obligation_id
+left join lateral(
+  select r.needs_review from public.card_bill_adjustments_read r
+  where a.id is not null and r.household_id=a.household_id and r.id=a.id offset 0
+) review on true
+cross join lateral(select case when i.kind='TRANSACTION' then private.card_bill_transaction_basis(i.household_id,i.transaction_id)
+  when i.imported_charge_id is not null then private.card_bill_charge_basis(i.household_id,b.imported_bill_id,i.imported_charge_id)
+  else i.approved_basis end as basis offset 0) current;
