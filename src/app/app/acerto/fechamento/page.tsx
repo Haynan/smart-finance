@@ -7,7 +7,7 @@ import { incomePeriod } from '@/domain/money/income';
 import { shellQuery } from '@/domain/navigation';
 import { privatePage } from '@/server/auth/access';
 import { parseResult } from '@/server/commands/result';
-import { periodClosureSchema } from './closure-contract';
+import { periodClosureSchema } from '@/domain/period-closure';
 import { PeriodClosureEditor } from './period-closure-editor';
 
 export default async function PeriodClosingPage({

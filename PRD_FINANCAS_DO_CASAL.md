@@ -2049,15 +2049,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-10-04 — Visão geral e saúde financeira
 
-- [ ] **Entregar a história:** Como casal, queremos enxergar compromissos e custos evitáveis sem indicadores enganosos.
+- [x] **Entregar a história:** Como casal, queremos enxergar compromissos e custos evitáveis sem indicadores enganosos.
 
 **Depende de:** US-10-03, US-07-04. **Skills:** B0 + K06, K07.
 
-- [ ] **RED:** Testar E03, denominador ausente, descontos e diferença ainda sem motivo.
-- [ ] Implementar quatro indicadores principais e pendências prioritárias; relatórios por competência/caixa explicitamente separados.
-- [ ] Criar comparativo previsto×pago, custos evitáveis brutos, reajustes, orçamento e fim de parcelas.
-- [ ] Adicionar gráficos simples que facilitem a compreensão das despesas, conforme preferência explícita do proprietário em 16/11/2026; unidade, período, categorias e valores claros, com tabela equivalente, drill-down e fórmula visível. Não criar métricas fictícias nem confundir consumo, caixa e pagamento.
-- [ ] **GREEN/REFACTOR:** executar CT-12, CT-42, CT-48, CT-51; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Testar E03, denominador ausente, descontos e diferença ainda sem motivo.
+- [x] Implementar quatro indicadores principais e pendências prioritárias; relatórios por competência/caixa explicitamente separados.
+- [x] Criar comparativo previsto×pago, custos evitáveis brutos, reajustes, orçamento e fim de parcelas.
+- [x] Adicionar gráficos simples que facilitem a compreensão das despesas, conforme preferência explícita do proprietário em 16/11/2026; unidade, período, categorias e valores claros, com tabela equivalente, drill-down e fórmula visível. Não criar métricas fictícias nem confundir consumo, caixa e pagamento.
+- [x] **GREEN/REFACTOR:** executar CT-12, CT-42, CT-48, CT-51; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** R$ 180 pendentes não aparecem como economia; desconto não oculta multa; renda ausente não gera nota.
 

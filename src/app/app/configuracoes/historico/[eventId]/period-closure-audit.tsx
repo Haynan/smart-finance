@@ -1,9 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import {
-  closureCheckKindSchema,
-  closureCheckLabels,
-} from '@/app/app/acerto/fechamento/closure-contract';
+import { closureCheckKindSchema, closureCheckLabels } from '@/domain/period-closure';
 import { SettlementAmount } from '@/app/app/acerto/monthly-settlement-summary';
 import { CollectionState } from '@/components/collection-state';
 import { MoneyValue } from '@/components/financial-fields';

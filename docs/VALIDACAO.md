@@ -1,5 +1,12 @@
 # Evidências de validação
 
+## US-10-04 — visão geral e relatórios
+
+- RED de 18 falhas esperadas em 35 asserções SQL. Os REDs adicionais reproduziram dois erros no saldo sem pagamento localizado após estorno e dois na leitura de família com um integrante. A interface reproduziu a ausência dos indicadores, do gráfico equivalente à tabela e da indicação de renda insuficiente.
+- Passaram **1.229 asserções pgTAP em 48 suítes** de regressão e **63 no recorte final** das suítes 273–275. CT-12 conferiu o E03. CT-48 mostrou a projeção identificada, sem percentual para renda ausente ou zero. CT-51 excluiu limite e cheque especial do saldo de caixa. Um estorno parcial reduziu a exigibilidade de R$ 100 para R$ 40. O estorno integral zerou o saldo sem pagamento localizado. A migração 047 foi aplicada transacionalmente à stack local sintética. Revisão independente somente leitura **APPROVED**.
+- Passaram **38 Vitest em sete arquivos**, TypeScript, build otimizada e **8 jornadas Chromium**. No E03, a interface mostrou R$ 3.525 previstos, R$ 3.395 pagos, R$ 180 sem pagamento localizado, R$ 55 em encargos e R$ 5 em desconto. O consumo apurado foi de R$ 950. O gráfico e a tabela abriram as mesmas origens. O teste separou os débitos ocorridos em abril da competência de março. Teclado, foco, ocultação, axe e 360 px passaram, incluindo o fechamento após sincronizar o foco do recibo com o encerramento do modal. Logs em `%TEMP%/smart-finance-us1004-vitest.log`, `%TEMP%/smart-finance-us1004-build.log` e `%TEMP%/smart-finance-us1004-chromium.log`.
+- Em medições na mesma amostra sintética com dois integrantes e 1.600 movimentos, a leitura do resumo passou de **6,172 s para 0,840 s** e o detalhe paginado de **1,154 s para 0,138 s**. O total, os valores e a identidade das linhas permaneceram iguais. O benchmark de 50 mil movimentos segue na US-11-04.
+
 ## US-10-03 — fechamento e reabertura
 
 - O RED inicial acumulou 41 falhas esperadas em 67 asserções SQL. Reproduziu projeção alterada depois do fechamento, estorno tardio modificando o mês anterior, fatura aberta fora do checklist e par de lançamentos incorreto apesar de soma zero. O RED de rastreabilidade registrou outras cinco falhas enquanto o leitor das exceções históricas estava ausente. Os testes de interface reproduziram checklist, foco, snapshot, histórico legado e repetição de comando.

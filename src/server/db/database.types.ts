@@ -982,6 +982,9 @@ isOneToOne: false
 "list_financial_evidence":
 { Args: { "p_page"?: number,"p_target_id": string,"p_target_kind": string }; Returns: Json
                            },
+"list_financial_report_category":
+{ Args: { "p_category": string,"p_page"?: number,"p_period": string }; Returns: Json
+                           },
 "list_monthly_settlement_lines":
 { Args: { "p_block": string,"p_page"?: number,"p_period": string }; Returns: Json
                            },
@@ -1110,6 +1113,9 @@ isOneToOne: false
                            },
 "read_debt_agreement":
 { Args: { "p_debt_id": string }; Returns: Json
+                           },
+"read_financial_report":
+{ Args: { "p_page"?: number,"p_period": string }; Returns: Json
                            },
 "read_income_basis":
 { Args: { "p_period": string,"p_projection"?: boolean }; Returns: Json

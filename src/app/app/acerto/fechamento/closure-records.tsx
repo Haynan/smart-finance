@@ -3,7 +3,7 @@ import { ContentPanel } from '@/components/page-layout';
 import { PrivateLink } from '@/components/private-link';
 import { TIME_ZONE } from '@/domain/dates/calendar';
 import { formatPeriod } from '@/domain/dates/civil';
-import { closureCheckLabels, type PeriodClosure } from './closure-contract';
+import { closureCheckLabels, type PeriodClosure } from '@/domain/period-closure';
 
 const moment = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',

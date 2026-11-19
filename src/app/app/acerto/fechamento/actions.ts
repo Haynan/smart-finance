@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { requireAccess } from '@/server/auth/access';
 import { commandLog, parseResult, type CommandResult } from '@/server/commands/result';
-import { closePeriodSchema, reopenPeriodSchema } from './closure-contract';
+import { closePeriodSchema, reopenPeriodSchema } from '@/domain/period-closure';
 
 const receipt = z.object({ id: z.uuid() });
 const command = z.discriminatedUnion('action', [

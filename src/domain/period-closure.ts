@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { incomeBasisSchema, incomePeriod } from '@/domain/money/income';
-import { monthlySettlementSchema } from '@/domain/monthly-settlement';
+import { incomeBasisSchema, incomePeriod } from './money/income';
+import { monthlySettlementSchema } from './monthly-settlement';
 
 export const closureKinds = [
   'UNCLASSIFIED',
@@ -39,18 +39,17 @@ const acceptances = z
   .array(acceptance)
   .max(closureKinds.length - 1)
   .refine((items) => new Set(items).size === items.length);
+export const closureCheckSchema = z.object({
+  kind: closureCheckKindSchema,
+  count,
+  cents: z
+    .string()
+    .regex(/^(0|[1-9]\d*)$/)
+    .nullable(),
+  required: z.boolean(),
+});
 const checks = z
-  .array(
-    z.object({
-      kind: closureCheckKindSchema,
-      count,
-      cents: z
-        .string()
-        .regex(/^(0|[1-9]\d*)$/)
-        .nullable(),
-      required: z.boolean(),
-    }),
-  )
+  .array(closureCheckSchema)
   .length(closureKinds.length)
   .refine(
     (items) =>

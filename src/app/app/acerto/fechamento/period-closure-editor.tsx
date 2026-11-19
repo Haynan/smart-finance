@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FinancialConfirmation } from '@/components/financial-confirmation';
 import { MoneyValue } from '@/components/financial-fields';
@@ -19,7 +19,7 @@ import {
   type ClosureCheckKind,
   type PeriodClosure,
   type ReopenPeriodInput,
-} from './closure-contract';
+} from '@/domain/period-closure';
 
 const statusLabels = {
   OPEN: 'Competência aberta',
@@ -85,12 +85,6 @@ export function PeriodClosureEditor({
   const reviewingReopen = locked ? !('stamp' in review.input) : reopening;
   const awaitingSnapshot = receipt !== null && closure.version < receipt.version;
   const canReview = !hidden && !awaitingSnapshot && (locked || reopening || !integrity);
-
-  useEffect(() => {
-    if (!receipt) return;
-    const frame = requestAnimationFrame(() => recorded.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [receipt]);
 
   function toggle(kind: ClosureAcceptance, checked: boolean) {
     setSelection({
@@ -313,6 +307,7 @@ export function PeriodClosureEditor({
                 }
                 beforeOpen={beforeOpen}
                 onConfirm={confirm}
+                focusAfterSuccess={recorded}
               >
                 {reviewingReopen ? (
                   <p>

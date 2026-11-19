@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, expect, test, vi } from 'vitest';
 import { HiddenValues } from '@/components/privacy';
 import { PeriodClosureEditor } from '@/app/app/acerto/fechamento/period-closure-editor';
-import { periodClosureSchema } from '@/app/app/acerto/fechamento/closure-contract';
+import { periodClosureSchema } from '@/domain/period-closure';
 import { closePeriod, reopenPeriod } from '@/app/app/acerto/fechamento/actions';
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
