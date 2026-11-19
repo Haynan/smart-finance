@@ -2101,15 +2101,15 @@ Cada história abaixo é uma unidade rastreável. O checkbox principal represent
 
 #### US-11-02 — Backup criptografado e restauração demonstrada
 
-- [ ] **Entregar a história:** Como proprietário, quero recuperar classificações, acordos e documentos sem depender da Pluggy.
+- [x] **Entregar a história:** Como proprietário, quero recuperar classificações, acordos e documentos sem depender da Pluggy.
 
 **Depende de:** US-10-05, US-08-04. **Skills:** B0 + K03, K02, K07.
 
-- [ ] **RED:** Exportar fixture, restaurar em banco vazio e comparar totais/IDs/hashes.
-- [ ] Criar scripts locais backup:export e backup:restore:local com manifest, schema_version, hashes e criptografia autenticada.
-- [ ] Incluir tabelas financeiras e bytes dos anexos; excluir tokens/Client Secrets e credenciais OAuth.
-- [ ] Restaurar com validação, remapeamento controlado de identidades e rejeição de versão incompatível; proteger destino.
-- [ ] **GREEN/REFACTOR:** executar CT-43, CT-38, CT-40; aplicar a Definition of Done e registrar evidências.
+- [x] **RED:** Exportar fixture, restaurar em banco vazio e comparar totais/IDs/hashes.
+- [x] Criar scripts locais backup:export e backup:restore:local com manifest, schema_version, hashes e criptografia autenticada.
+- [x] Incluir tabelas financeiras e bytes dos anexos; excluir tokens/Client Secrets e credenciais OAuth.
+- [x] Restaurar com validação, remapeamento controlado de identidades e rejeição de versão incompatível; proteger destino.
+- [x] **GREEN/REFACTOR:** executar CT-43, CT-38, CT-40; aplicar a Definition of Done e registrar evidências.
 
 **Aceite verificável:** CT-43 passa de ponta a ponta; SQL isolado não é considerado backup dos anexos.
 

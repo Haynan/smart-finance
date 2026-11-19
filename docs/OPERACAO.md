@@ -49,7 +49,7 @@ QA para uso pessoal: validar os fluxos alterados em Chromium, com teclado, foco 
 
 PWA: Chrome/Edge oferecem instalação pelo menu do navegador; Safari em iPhone/iPad usa Compartilhar → Adicionar à Tela de Início. No ambiente local, manter o servidor em 127.0.0.1:3000 disponível. A instalação não disponibiliza finanças sem rede. O worker guarda somente offline-v1.html e ícones finance-v1; trocar os nomes/versionamento ao alterar esses recursos e atualizar a allowlist. Nunca adicionar rotas /app, /auth, /api, RSC, anexos ou respostas autenticadas ao cache. Logout limpa storage/cache da origem, e o próximo acesso pode recriar somente o cache público. Se o navegador bloquear service worker, o acesso online continua disponível e a interface informa a indisponibilidade da instalação offline.
 
-GS depende de aplicação de desenvolvimento Pluggy e smoke externo; essa falta não bloqueia a fundação. G1/G2 e produção não foram autorizados. Backup cifrado, restauração, OAuth e webhooks externos serão implementados nas histórias próprias; não declarar operação de produção pronta.
+GS depende de aplicação de desenvolvimento Pluggy e smoke externo; essa falta não bloqueia a fundação. G1/G2 e produção não foram autorizados. O procedimento local de backup e restauração está na US-11-02 deste guia. OAuth e webhooks externos seguem os gates próprios.
 
 ## US-04-01 — configurar conexões sintéticas
 
@@ -108,7 +108,7 @@ Automação é opt-in para novos registros elegíveis, somente de classificaçã
 
 Para aplicar a registros anteriores, abrir a regra, escolher a aplicação explícita, selecionar somente os lançamentos desejados e conferir a prévia. Desligar a regra afeta somente o futuro. No detalhe de uma aplicação, desfazer exige motivo e nova prévia; edições posteriores, fechamento ou pagamento ativo podem impedir a ação. A compra gerada fica inativa, conservando sua composição e os detalhes históricos, inclusive de pagamentos já revertidos. Para corrigir uma decisão posterior, revisar as dependências indicadas; não apagar evidências.
 
-Identificação da contraparte usa HMAC com chave aleatória privada por família; documento bruto é transitório no servidor e não entra em auditoria, UI ou DTO de persistência. A futura implementação de backup/restauração da Sprint 11 deverá preservar essa chave privada com proteção adequada para manter a continuidade dos critérios. Isso não implementa nem valida backup nesta sprint.
+Identificação da contraparte usa HMAC com chave aleatória privada por família; documento bruto é transitório no servidor e não entra em auditoria, UI ou DTO de persistência. O pacote cifrado da US-11-02 preserva a chave privada para manter a continuidade dos critérios.
 
 ## US-05-03 — identificar operação e contraparte
 
@@ -143,3 +143,33 @@ O cron único consulta às 09h UTC, na janela das 06h em Fortaleza. O painel con
 - Em atraso ou falha parcial, confira a execução e as conexões. A rotina seguinte recupera trabalho persistido. O titular pode abrir a conexão e retomar um job elegível. Se o consentimento tiver vencido, use a jornada autorizada da conexão e revise a nova cobertura.
 - O processamento se limita a lotes pequenos por família. Recibos que ainda servem à deduplicação conservam sua identidade. Jobs pendentes, bloqueados e falhas sem resolução continuam disponíveis. Lançamentos, acordos, rateios, pagamentos, auditoria e comprovantes vinculados permanecem no histórico.
 - Registros seguros de erro usam evento e código fixos. Use o horário da execução e o estado no painel como evidência de diagnóstico. O agendamento opera dentro das franquias disponíveis e não oferece SLA.
+
+## US-11-02 — backup criptografado e restauração local
+
+Execute o backup no terminal com Docker, a stack local em mock e o [age v1.3.2 oficial](https://github.com/FiloSottile/age/releases/tag/v1.3.2). Confira o SHA-256 publicado da distribuição antes de instalar. Deixe o executável no PATH ou informe seu caminho em BACKUP_AGE_BIN. A senha é digitada no prompt protegido do age e deve ser guardada separadamente do arquivo.
+
+```powershell
+pnpm backup:export <uuid-da-familia-sintetica> 'C:\Backups\financas.jsonl.gz.age'
+```
+
+Confira a origem e a família que aparecem no terminal. A captura começa depois da confirmação da senha. Use um diretório privado, fora do repositório, em um sistema de arquivos que permita publicação atômica por hard link. Escolha um nome livre e mantenha uma cópia cifrada fora do serviço que hospeda o banco. Faça backup ao concluir um fechamento mensal e antes de aplicar migrações que alterem dados.
+
+A captura mantém o domínio e os metadados do Storage estáveis por uma transação de até cinco minutos. As mutações retomam quando a transação termina. Se houver sincronização em andamento ou o banco estiver ocupado, espere a execução terminar e tente novamente. Eventos novos continuam enfileirados durante a captura. [Travas do PostgreSQL 17](https://www.postgresql.org/docs/17/explicit-locking.html)
+
+O manifesto reúne versão, migração, contagens, totais em centavos, relações de integrantes e SHA-256. O pacote inclui origens financeiras, histórico, fechamentos e bytes dos comprovantes ativos. Metadados de anexos pendentes ou com remoção registrada são preservados. A chave de identificação de contrapartes permanece dentro do pacote cifrado. Sessões, senhas, fatores, Client Secrets, chaves de download e leases da sincronização ficam fora do pacote.
+
+### Preparar o destino isolado
+
+1. Em outro diretório local, copie apenas supabase/config.toml e supabase/migrations do mesmo commit. Use project_id iniciado por smart-finance-restore-, sem vínculo remoto. Em db.seed, defina enabled como false. Não copie supabase/seed.sql ou .env.local.
+2. Configure API 55321, banco 55322, shadow 55320, Studio 55323 e SMTP local 55324. Use um origin de teste distinto se for abrir um aplicativo contra esse banco. Inicie com pnpm exec supabase start --workdir <diretório-do-destino>. Evite registrar a saída de credenciais locais.
+3. Execute o comando abaixo em terminal interativo. Confira projeto, família e versão antes de confirmar. O comando exige o destino Supabase isolado com a migração do arquivo e as tabelas de domínio vazias.
+
+```powershell
+pnpm backup:restore:local 'C:\Backups\financas.jsonl.gz.age' 'C:\Backups\ct43-local'
+```
+
+A restauração decifra todo o arquivo e verifica a integridade do manifesto, os centavos, o esquema e os hashes antes de gravar o domínio. Depois remapeia as identidades de teste, conserva IDs financeiros, verifica novamente cada comprovante no Storage e confirma a transação. Conexões restauradas ficam pausadas e o histórico continua disponível sem Pluggy. Para um novo teste, use outra stack vazia. Se a mesma tentativa for interrompida após um upload, o script reaproveita apenas o objeto cujo caminho e SHA-256 correspondam ao pacote.
+
+O cancelamento normal encerra a captura ou restauração e remove os temporários. Em encerramento forçado ou queda do computador, confira o diretório privado de temporários antes de entregar ou compartilhar a máquina. Backups cifrados intactos já publicados permanecem utilizáveis. A rotina manual cobre somente alterações presentes no último arquivo verificado.
+
+Para parar somente o destino e conservar seu estado, use pnpm exec supabase stop --project-id <projeto-do-destino> --workdir <diretório-do-destino>. Origem, contas pessoais e ambientes remotos ficam fora desse procedimento.
