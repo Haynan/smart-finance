@@ -41,12 +41,13 @@ Privacidade, centavos exatos, confirmação financeira e rascunhos persistentes 
 | Papel                   | Valor base                                                                      |
 | ----------------------- | ------------------------------------------------------------------------------- |
 | Canvas                  | `#0C0A09`                                                                       |
-| Superfície de conteúdo  | Transparente sobre o canvas                                                     |
-| Sobreposição            | Superfície escura opaca, sem dados legíveis por baixo                           |
+| Superfícies em camadas  | `--surface-1: #121216`, `--surface-2: #18181E`, `--surface-3: #202028`          |
+| Superfície de conteúdo  | `--card: transparent` preservado no contrato base; painéis usam `--surface-1`   |
+| Sobreposição            | Superfície escura opaca (`#171717`), sem dados legíveis por baixo               |
 | Texto principal         | `#F2F2F2`                                                                       |
 | Texto secundário        | `#A1A1AA`                                                                       |
 | Borda decorativa        | `#27272A`                                                                       |
-| Borda de controle       | Contraste próprio de pelo menos 3:1; `#71717A` sobre o canvas tem 4,09:1        |
+| Borda de controle       | Contraste próprio de pelo menos 3:1; `#71717A` sobre canvas e superfícies       |
 | Primária                | `#2563EB`, texto branco                                                         |
 | Links e foco            | `#60A5FA`                                                                       |
 | Seleção                 | Azul escuro com texto azul claro e marcador adicional                           |
@@ -62,10 +63,10 @@ A referência contém tokens CSS malformados (`--primary-foreground` sem separad
 
 ## Gramática aplicada
 
-- `AppShell`: identidade, navegação e contexto global; sem repetir o h1 de cada página. Período, perspectiva, privacidade, aviso sintético e todos os destinos continuam disponíveis. Sidebar é uma escolha de organização do produto; usa tipografia, bordas e cores da referência escura.
-- `PageHeader`: um h1, descrição concisa quando necessária e ação contextual existente. Sem saudação/título/título repetidos ou blocos vazios decorativos.
-- `ContentPanel`: uma superfície por contexto, header opcional com h2; `flush` integra toolbar, tabela/cards e paginação. Não repetir o título da página sem propósito.
-- `DataTable`: desktop com colunas legíveis, dinheiro à direita e metadados inteiros; cards mobile equivalentes. Seleção só quando existe ação, com escopo da página. Nenhuma seleção invisível reaparece após mudar filtro/página.
+- `AppShell`: identidade com monograma, navegação com ícones decorativos em todos os nove destinos (sidebar desktop, barra inferior mobile e gaveta "Mais opções") e barra superior em cápsula com seção atual visível inclusive no mobile. Período, perspectiva, privacidade, aviso sintético e rodapé de conta com saída permanecem acessíveis.
+- `PageHeader`: um h1, descrição concisa quando necessária e ações contextuais em chips/pílulas interativas. Menus de ações secundárias (`details.disclosure`) operam como gatilhos em pílula com painel suspenso.
+- `ContentPanel`: superfície elevada (`--surface-1`) por contexto, header opcional com h2; `flush` integra toolbar em faixa (`--surface-2`), tabela/cards e rodapé de paginação. Em grades de indicadores (`section.summary-grid`), adota composição Bento com cabeçalho compacto e valor financeiro em destaque.
+- `DataTable`: desktop com cabeçalho destacado (`--surface-2`), colunas legíveis, dinheiro à direita e metadados inteiros; no mobile (`< 1024 px`), lista de cards elevados (`--surface-2`) com espaçamento próprio e cabeçalho interno limpo. Seleção só quando existe ação, com escopo da página.
 - Detalhes: descrição, valor, estado e ação antes de dados brutos. Origem, memória e histórico completos por divulgação progressiva. Duas colunas apenas quando há espaço.
 - Formulários: Field/FormPanel existentes, grupos alinhados, ajuda/erro junto ao campo, uma instância persistente do editor. Preservar preenchimento, snapshot CAS e recibo após refresh, falha, conflito e recolhimento.
 - Confirmação: Radix existente, resumo e efeito financeiro completos; título focado, Tab/Shift+Tab, Escape, retorno ao acionador, prevenção de envio duplicado e resultado persistente.

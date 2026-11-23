@@ -108,7 +108,7 @@ it('mantém erro de período visível e não navega com um mês inválido', () =
   expect(replace).not.toHaveBeenCalled();
 });
 
-it('distingue os cinco destinos mobile com ícones decorativos sem alterar seus nomes acessíveis', () => {
+it('distingue todos os destinos no desktop, na barra mobile e na gaveta Mais com ícones decorativos sem alterar seus nomes acessíveis', () => {
   render(
     <AppShell displayName="Pessoa sintética B" period="2050-11" synthetic>
       <h1>Revisar lançamentos</h1>
@@ -128,6 +128,27 @@ it('distingue os cinco destinos mobile com ícones decorativos sem alterar seus 
     expect(icon!.querySelector('path')).toHaveAttribute('d');
   }
   expect(nav.queryAllByRole('img')).toHaveLength(0);
+
+  const sidebar = within(screen.getByRole('complementary'));
+  for (const link of sidebar.getAllByRole('link')) {
+    const icon = link.querySelector('svg');
+    expect(icon, `Ícone desktop de ${link.textContent}`).not.toBeNull();
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon!.querySelectorAll('path')).toHaveLength(1);
+  }
+
+  fireEvent.click(nav.getByRole('button', { name: 'Mais' }));
+  const moreNav = within(
+    within(screen.getByRole('dialog', { name: 'Mais opções' })).getByRole('navigation', {
+      name: 'Outras funções',
+    }),
+  );
+  for (const link of moreNav.getAllByRole('link')) {
+    const icon = link.querySelector('svg');
+    expect(icon, `Ícone mobile Mais de ${link.textContent}`).not.toBeNull();
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon!.querySelectorAll('path')).toHaveLength(1);
+  }
 });
 
 it('mantém privacidade e saída identificáveis em botões de ícone sem texto visível', () => {

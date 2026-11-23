@@ -20,11 +20,16 @@ import { formatPeriod, parsePeriod } from '@/domain/dates/civil';
 
 import { shellQuery } from '@/domain/navigation';
 
-const mobileIcons: Record<string, IconName> = {
+const navIcons: Record<string, IconName> = {
   '': 'home',
   lancamentos: 'transactions',
+  contas: 'wallet',
+  importacoes: 'upload',
   compromissos: 'calendar',
   conciliacao: 'check',
+  acerto: 'balance',
+  relatorios: 'chart',
+  configuracoes: 'settings',
 };
 
 export function AppShell({
@@ -76,7 +81,7 @@ export function AppShell({
       href={href(item.href)}
       aria-current={current?.href === item.href ? 'page' : undefined}
     >
-      {mobile && <Icon name={mobileIcons[item.slug]} />}
+      <Icon name={navIcons[item.slug] ?? 'home'} />
       <span>{mobile ? item.mobile : item.label}</span>
     </Link>
   );
@@ -96,13 +101,15 @@ export function AppShell({
             {navigation.filter((n) => n.slug !== 'configuracoes').map((n) => navLink(n))}
           </nav>
           <div className="desktop-footer">
-            <p className="workspace-user">{displayName}</p>
             {navLink(navigation[navigation.length - 1])}
-            <form action="/auth/logout" method="post">
-              <Button variant="outline" size="icon" aria-label="Sair" title="Sair">
-                <Icon name="logout" />
-              </Button>
-            </form>
+            <div className="desktop-account">
+              <p className="workspace-user">{displayName}</p>
+              <form action="/auth/logout" method="post">
+                <Button variant="outline" size="icon" aria-label="Sair" title="Sair">
+                  <Icon name="logout" />
+                </Button>
+              </form>
+            </div>
           </div>
         </aside>
         <main id="conteudo" tabIndex={-1} className="workspace-main">
@@ -189,15 +196,24 @@ export function AppShell({
                   .filter((n) => !n.mobile)
                   .map((n) => (
                     <DialogClose key={n.href} asChild>
-                      <Link href={href(n.href)}>{n.label}</Link>
+                      <Link
+                        href={href(n.href)}
+                        aria-current={current?.href === n.href ? 'page' : undefined}
+                      >
+                        <Icon name={navIcons[n.slug] ?? 'home'} />
+                        <span>{n.label}</span>
+                      </Link>
                     </DialogClose>
                   ))}
               </nav>
-              <form action="/auth/logout" method="post">
-                <Button variant="outline" size="icon" aria-label="Sair" title="Sair">
-                  <Icon name="logout" />
-                </Button>
-              </form>
+              <div className="more-account">
+                <p className="workspace-user">{displayName}</p>
+                <form action="/auth/logout" method="post">
+                  <Button variant="outline" size="icon" aria-label="Sair" title="Sair">
+                    <Icon name="logout" />
+                  </Button>
+                </form>
+              </div>
             </DialogContent>
           </Dialog>
         </nav>

@@ -69,7 +69,14 @@ it('mantém contraste de texto, ação, foco e borda essencial sobre as superfí
   };
   const contrast = (a: string, b: string) =>
     (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
-  for (const surface of ['--background', '--popover', '--secondary']) {
+  for (const surface of [
+    '--background',
+    '--popover',
+    '--secondary',
+    '--surface-1',
+    '--surface-2',
+  ]) {
+    expect(tokens[surface], `Token ${surface}`).toMatch(/^#[\da-f]{6}$/i);
     for (const text of ['--foreground', '--muted-foreground', '--link'])
       expect(
         contrast(tokens[text], tokens[surface]),
@@ -85,4 +92,5 @@ it('mantém contraste de texto, ação, foco e borda essencial sobre as superfí
     ).toBeGreaterThanOrEqual(3);
   }
   expect(contrast(tokens['--primary-foreground'], tokens['--primary'])).toBeGreaterThanOrEqual(4.5);
+  expect(css).not.toMatch(/\.workspace-context\s*\{\s*display:\s*none/);
 });

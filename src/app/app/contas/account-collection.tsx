@@ -30,16 +30,12 @@ export function AccountCollection({ catalog }: { catalog: ManualCatalog }) {
         },
       ]}
       card={(row) => (
-        <div className="stack">
-          <div className="collection-toolbar">
-            <h3>{row.name}</h3>
-            <MoneyValue cents={row.balanceCents} />
-          </div>
+        <>
+          <h3>{row.name}</h3>
           <p>
-            {accountTypeLabels[row.type]} · {owner(row)}
+            {accountTypeLabels[row.type]} · {owner(row)} · <MoneyValue cents={row.balanceCents} />
           </p>
-          <small>Saldo informado; o cadastro não confirma movimentos.</small>
-        </div>
+        </>
       )}
     />
   );
@@ -64,12 +60,12 @@ export function CategoryCollection({ rows }: { rows: ManualCatalog['categories']
           },
         ]}
         card={(row) => (
-          <div className="stack">
+          <>
             <h3>{row.name}</h3>
             <p>
               {categoryKindLabels[row.kind]} · {row.archived ? 'Arquivada' : 'Ativa'}
             </p>
-          </div>
+          </>
         )}
       />
       <FormPanel className="disclosure" title="Arquivar ou reativar categorias">
