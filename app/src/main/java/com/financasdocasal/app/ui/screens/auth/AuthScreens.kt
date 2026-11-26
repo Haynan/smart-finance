@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -83,7 +84,7 @@ fun LoginScreen(
                         .heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = FinancasColors.Primary),
                 ) {
-                    Icon(Icons.Outlined.Login, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Outlined.Login, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Entrar com Google (PKCE)")
                 }
