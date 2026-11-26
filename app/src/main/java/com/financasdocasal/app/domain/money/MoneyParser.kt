@@ -45,7 +45,9 @@ object MoneyParser {
         if (raw == null) return null
         val trimmed = raw.trim()
         if (trimmed.isEmpty() || !dtoIntPattern.matches(trimmed)) return null
-        return Cents(trimmed.toLong())
+        val parsed = trimmed.toLongOrNull() ?: return null
+        if (parsed == Long.MIN_VALUE || kotlin.math.abs(parsed) > Cents.MAX_STORED_MAGNITUDE) return null
+        return Cents(parsed)
     }
 
     fun sumExact(values: List<Cents>): BigInteger =

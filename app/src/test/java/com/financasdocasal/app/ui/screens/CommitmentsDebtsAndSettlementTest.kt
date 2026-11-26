@@ -96,7 +96,7 @@ class CommitmentsDebtsAndSettlementTest {
                     privacyHidden = false,
                     onSelectTab = { vm.selectTab(it) },
                     onExportCsv = {},
-                    onClosePeriod = {},
+                    onClosePeriod = { _, _ -> },
                     onRefresh = {},
                 )
             }

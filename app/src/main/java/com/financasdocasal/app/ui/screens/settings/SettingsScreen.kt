@@ -9,12 +9,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.financasdocasal.app.data.preferences.UserPreferences
+import com.financasdocasal.app.domain.model.CategoryDto
+import com.financasdocasal.app.domain.model.IncomePeriodDto
 import com.financasdocasal.app.domain.money.MoneyParser
+import com.financasdocasal.app.ui.components.MoneyInputField
 import com.financasdocasal.app.ui.components.MoneyText
 import com.financasdocasal.app.ui.components.StatusChip
 import com.financasdocasal.app.ui.components.StatusTone
@@ -29,9 +32,14 @@ fun SettingsScreen(
     preferences: UserPreferences,
     onToggleBiometric: (Boolean) -> Unit,
     onToggleFlagSecure: (Boolean) -> Unit,
+    onUpdateIncome: (IncomePeriodDto, String, Boolean, String, () -> Unit) -> Unit = { _, _, _, _, _ -> },
+    onCreateCategory: (String, String, String, () -> Unit) -> Unit = { _, _, _, _ -> },
+    onToggleCategoryArchived: (CategoryDto, String) -> Unit = { _, _ -> },
     onSignOut: () -> Unit,
     onBack: () -> Unit,
 ) {
+    var editingIncome by remember { mutableStateOf<IncomePeriodDto?>(null) }
+    var showNewCategory by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = FinancasColors.Canvas,
         topBar = {
@@ -84,21 +92,34 @@ fun SettingsScreen(
             items(state.incomes, key = { it.id }) { inc ->
                 Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = FinancasColors.Surface2)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text("Integrante ${inc.memberId.takeLast(1).uppercase()}", style = MaterialTheme.typography.titleSmall)
                             StatusChip(if (inc.confirmed) "Confirmada" else "Projeção", if (inc.confirmed) StatusTone.SUCCESS else StatusTone.WARNING)
                         }
-                        MoneyText(MoneyParser.parseDtoCents(inc.cents), hidden = preferences.privacyHidden)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MoneyText(MoneyParser.parseDtoCents(inc.cents), hidden = preferences.privacyHidden)
+                            TextButton(onClick = { editingIncome = inc }) { Text("Editar") }
+                        }
                     }
                 }
             }
 
-            item { Text("Categorias (${state.categories.size})", style = MaterialTheme.typography.titleMedium) }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Categorias (${state.categories.size})", style = MaterialTheme.typography.titleMedium)
+                    OutlinedButton(onClick = { showNewCategory = true }) { Text("+ Categoria") }
+                }
+            }
             items(state.categories, key = { it.id }) { cat ->
                 Card(shape = RoundedCornerShape(10.dp), colors = CardDefaults.cardColors(containerColor = FinancasColors.Surface2)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(cat.name, style = MaterialTheme.typography.bodyLarge)
-                        StatusChip(if (cat.archived) "Arquivada" else "Ativa", if (cat.archived) StatusTone.NEUTRAL else StatusTone.PRIMARY)
+                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(cat.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatusChip(if (cat.archived) "Arquivada" else "Ativa", if (cat.archived) StatusTone.NEUTRAL else StatusTone.PRIMARY)
+                            TextButton(onClick = { onToggleCategoryArchived(cat, "Atualização de categoria") }) {
+                                Text(if (cat.archived) "Ativar" else "Arquivar")
+                            }
+                        }
                     }
                 }
             }
@@ -136,5 +157,66 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    editingIncome?.let { inc ->
+        var amountRaw by remember(inc.id) { mutableStateOf("") }
+        var confirmed by remember(inc.id) { mutableStateOf(inc.confirmed) }
+        AlertDialog(
+            onDismissRequest = { if (!state.isSubmitting) editingIncome = null },
+            containerColor = FinancasColors.OverlaySurface,
+            title = { Text("Atualizar renda do período") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MoneyInputField("Renda em BRL", amountRaw, { amountRaw = it })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
+                        Text("Renda confirmada")
+                    }
+                    if (!state.formError.isNullOrBlank()) {
+                        Text(state.formError, color = FinancasColors.Danger, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !state.isSubmitting && amountRaw.isNotBlank(),
+                    onClick = {
+                        onUpdateIncome(inc, amountRaw, confirmed, "Atualização de renda do período") {
+                            editingIncome = null
+                        }
+                    },
+                ) { Text("Salvar") }
+            },
+            dismissButton = { TextButton(onClick = { editingIncome = null }) { Text("Cancelar") } },
+        )
+    }
+
+    if (showNewCategory) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { if (!state.isSubmitting) showNewCategory = false },
+            containerColor = FinancasColors.OverlaySurface,
+            title = { Text("Nova categoria") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nome da categoria") }, singleLine = true)
+                    if (!state.formError.isNullOrBlank()) {
+                        Text(state.formError, color = FinancasColors.Danger, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !state.isSubmitting && name.trim().length >= 2,
+                    onClick = {
+                        onCreateCategory(name, "CONSUMPTION", "Nova categoria") {
+                            showNewCategory = false
+                        }
+                    },
+                ) { Text("Criar") }
+            },
+            dismissButton = { TextButton(onClick = { showNewCategory = false }) { Text("Cancelar") } },
+        )
     }
 }

@@ -1,7 +1,9 @@
 package com.financasdocasal.app.domain.importexport
 
 import com.financasdocasal.app.domain.money.MoneyParser
+import java.nio.ByteBuffer
 import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -42,8 +44,19 @@ object CsvParser {
         if (bytes.isEmpty() || bytes.size > MAX_FILE_BYTES) {
             return Result.failure(IllegalArgumentException("Use um arquivo não vazio de até 2 MiB; segmente extratos maiores."))
         }
-        val text = String(bytes, charset).removePrefix("\uFEFF")
-        val records = splitCsvRecords(text, delimiter)
+        val decoded = runCatching {
+            charset.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes))
+                .toString()
+        }.getOrElse {
+            return Result.failure(IllegalArgumentException("Codificação inválida para ${charset.name()}."))
+        }
+        val text = decoded.removePrefix("\uFEFF")
+        val records = splitCsvRecords(text, delimiter).getOrElse {
+            return Result.failure(it)
+        }
         if (records.size <= 1) {
             return Result.failure(IllegalArgumentException("Arquivo CSV sem linhas de movimentação."))
         }
@@ -100,7 +113,7 @@ object CsvParser {
         }
     }.getOrNull()
 
-    private fun splitCsvRecords(text: String, delimiter: Char): List<List<String>> {
+    private fun splitCsvRecords(text: String, delimiter: Char): Result<List<List<String>>> {
         val records = mutableListOf<List<String>>()
         val currentRow = mutableListOf<String>()
         val field = StringBuilder()
@@ -145,11 +158,14 @@ object CsvParser {
             }
             i++
         }
+        if (inQuotes) {
+            return Result.failure(IllegalArgumentException("CSV malformado: aspas abertas sem fechamento."))
+        }
         if (field.isNotEmpty() || currentRow.isNotEmpty()) {
             currentRow.add(field.toString())
             records.add(currentRow.toList())
         }
-        return records
+        return Result.success(records)
     }
 
     internal fun sha256Hex(bytes: ByteArray): String =

@@ -1,5 +1,6 @@
 package com.financasdocasal.app.ui.screens.auth
 
+import androidx.lifecycle.ViewModel
 import com.financasdocasal.app.data.preferences.PreferencesRepository
 import com.financasdocasal.app.data.repository.AuthRepository
 import com.financasdocasal.app.data.repository.AuthSessionState
@@ -21,7 +22,7 @@ class AuthViewModel(
     private val preferences: PreferencesRepository,
     private val householdRepository: HouseholdRepository? = null,
     private val onClearCaches: () -> Unit = {},
-) {
+) : ViewModel() {
     val sessionState: StateFlow<AuthSessionState> = authRepository.sessionState
 
     private val _uiState = MutableStateFlow(AuthUiState())
@@ -31,6 +32,18 @@ class AuthViewModel(
         get() = authRepository.isBackendConfigured
 
     fun buildGoogleOAuthUrl(): String = authRepository.buildGoogleOAuthUrl()
+
+    fun setErrorMessage(message: String?) {
+        _uiState.value = _uiState.value.copy(errorMessage = message)
+    }
+
+    suspend fun exchangeOAuthCode(code: String, state: String?) {
+        _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+        when (val res = authRepository.exchangeOAuthCode(code, state)) {
+            is CommandResult.Ok -> _uiState.value = _uiState.value.copy(isLoading = false)
+            is CommandResult.Failure -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = res.message)
+        }
+    }
 
     suspend fun signInWithEmail(email: String, password: String) {
         _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
@@ -92,12 +105,13 @@ class AuthViewModel(
     }
 
     fun unlockBiometric() {
+        _uiState.value = _uiState.value.copy(errorMessage = null)
         authRepository.unlockBiometric()
     }
 
     suspend fun signOut() {
-        authRepository.signOut()
         preferences.resetSensitiveState()
+        authRepository.signOut()
         onClearCaches()
         _uiState.value = AuthUiState()
     }

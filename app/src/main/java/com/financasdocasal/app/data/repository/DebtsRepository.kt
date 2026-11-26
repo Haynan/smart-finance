@@ -1,14 +1,17 @@
 package com.financasdocasal.app.data.repository
 
 import com.financasdocasal.app.data.remote.RemoteGateway
+import com.financasdocasal.app.data.remote.SupabaseJsonHelpers
 import com.financasdocasal.app.data.remote.rpc
 import com.financasdocasal.app.data.remote.selectView
 import com.financasdocasal.app.domain.dates.CivilDateMath
 import com.financasdocasal.app.domain.model.CashLoanDto
+import com.financasdocasal.app.domain.model.CommandErrorCode
 import com.financasdocasal.app.domain.model.CommandResult
 import com.financasdocasal.app.domain.model.FundingPendingDto
 import com.financasdocasal.app.domain.model.ThirdPartyCardDto
 import com.financasdocasal.app.domain.model.ThirdPartyDto
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -26,11 +29,20 @@ class DebtsRepository(private val gateway: RemoteGateway) {
     suspend fun listThirdPartyCards(): CommandResult<List<ThirdPartyCardDto>> =
         gateway.selectView("third_party_cards_read", mapOf("order" to "next_due_date.asc.nullslast"))
 
-    suspend fun listFundingPending(period: YearMonth): CommandResult<List<FundingPendingDto>> =
-        gateway.rpc(
+    suspend fun listFundingPending(period: YearMonth): CommandResult<List<FundingPendingDto>> {
+        val res = gateway.rpc<JsonElement>(
             "list_purchase_funding_pending",
             buildJsonObject { put("p_period", CivilDateMath.periodToIsoDate(period)) },
         )
+        return when (res) {
+            is CommandResult.Ok -> runCatching {
+                CommandResult.Ok(SupabaseJsonHelpers.decodeRowsOrArray(res.data, FundingPendingDto.serializer()), res.version, res.correlationId)
+            }.getOrElse {
+                CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Resposta inválida ao listar origens financiadas.")
+            }
+            is CommandResult.Failure -> res
+        }
+    }
 
     suspend fun createCashLoan(
         payload: JsonObject,

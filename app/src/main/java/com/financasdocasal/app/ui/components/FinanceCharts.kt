@@ -30,7 +30,9 @@ fun CategoryBreakdownChart(
     onCategoryClick: (CategoryExpenseItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val totalCents = items.sumOf { it.cents.coerceAtLeast(0L) }
+    val totalBig = items.fold(java.math.BigInteger.ZERO) { acc, item ->
+        acc.add(java.math.BigInteger.valueOf(item.cents.coerceAtLeast(0L)))
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -52,7 +54,7 @@ fun CategoryBreakdownChart(
                 StatusChip("$periodLabel · BRL", StatusTone.PRIMARY)
             }
 
-            if (items.isEmpty() || totalCents == 0L) {
+            if (items.isEmpty() || totalBig <= java.math.BigInteger.ZERO) {
                 Text(
                     "Sem despesas categorizadas no período.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -66,7 +68,11 @@ fun CategoryBreakdownChart(
                 ) {
                     var startX = 0f
                     items.forEachIndexed { idx, item ->
-                        val ratio = item.cents.coerceAtLeast(0L).toFloat() / totalCents.toFloat()
+                        val bps = java.math.BigInteger.valueOf(item.cents.coerceAtLeast(0L))
+                            .multiply(java.math.BigInteger.valueOf(10_000L))
+                            .divide(totalBig)
+                            .toInt()
+                        val ratio = bps / 10_000f
                         val segWidth = (size.width * ratio).coerceAtLeast(4f)
                         val color = FinancasColors.ChartPalette[idx % FinancasColors.ChartPalette.size]
                         drawRoundRect(
@@ -83,7 +89,13 @@ fun CategoryBreakdownChart(
 
                 items.forEachIndexed { idx, item ->
                     val color = FinancasColors.ChartPalette[idx % FinancasColors.ChartPalette.size]
-                    val pct = (item.cents * 10000L / totalCents) / 100.0
+                    val tenths = java.math.BigInteger.valueOf(item.cents.coerceAtLeast(0L))
+                        .multiply(java.math.BigInteger.valueOf(1_000L))
+                        .divide(totalBig)
+                        .toLong()
+                    val whole = tenths / 10L
+                    val frac = tenths % 10L
+                    val pctLabel = "$whole,$frac%"
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -115,7 +127,7 @@ fun CategoryBreakdownChart(
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             Text(
-                                text = if (hidden) "••%" else String.format(java.util.Locale("pt", "BR"), "%.1f%%", pct),
+                                text = if (hidden) "••%" else pctLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = FinancasColors.TextSecondary,
                             )

@@ -14,7 +14,7 @@ object OfxParser {
             return Result.failure(IllegalArgumentException("Use um arquivo OFX não vazio de até 2 MiB."))
         }
         val asciiHeader = String(bytes.copyOf(bytes.size.coerceAtMost(512)), Charsets.ISO_8859_1)
-        val charset = if (asciiHeader.contains("1252") || asciiHeader.contains("ISO-8859-1")) {
+        val charset = if (asciiHeader.contains("1252", ignoreCase = true) || asciiHeader.contains("ISO-8859-1", ignoreCase = true)) {
             Charset.forName("windows-1252")
         } else {
             Charsets.UTF_8
@@ -71,6 +71,9 @@ object OfxParser {
                     externalId = fitId,
                 ),
             )
+        }
+        if (rows.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Nenhuma transação com valor diferente de zero encontrada no OFX."))
         }
         return Result.success(
             ParsedStatement(

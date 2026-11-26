@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.financasdocasal.app.domain.model.AccountDto
 import com.financasdocasal.app.domain.model.DuplicateCandidateDto
+import com.financasdocasal.app.domain.model.ImportBatchDto
 import com.financasdocasal.app.domain.model.ReviewTransactionDto
 import com.financasdocasal.app.domain.money.Cents
 import com.financasdocasal.app.domain.money.MoneyParser
@@ -33,13 +34,16 @@ fun TransactionsScreen(
     onSearchChange: (String) -> Unit,
     onToggleOnlyPending: () -> Unit,
     onToggleSelect: (String) -> Unit,
-    onClassifyBatch: (ResponsibilityMode, String?, String) -> Unit,
+    onRequestBatchPreview: (ResponsibilityMode, String?) -> Unit = { _, _ -> },
+    onClassifyBatch: (ResponsibilityMode, String?, String, () -> Unit) -> Unit,
     onUpdateRuleName: (String) -> Unit,
     onUpdateRuleMode: (String) -> Unit,
     onSaveRule: (String) -> Unit,
     onMarkDistinct: (DuplicateCandidateDto, String) -> Unit,
     onPickStatementFile: () -> Unit,
+    onPreviewStatement: (String, Int) -> Unit = { _, _ -> },
     onCommitStatement: (String, Int, String) -> Unit,
+    onUndoImportBatch: (ImportBatchDto, String) -> Unit = { _, _ -> },
     onRefresh: () -> Unit,
 ) {
     var showBatchSheet by remember { mutableStateOf(false) }
@@ -133,7 +137,10 @@ fun TransactionsScreen(
                             ) {
                                 Text("${state.selectedIds.size} selecionado(s) na página", color = FinancasColors.Accent)
                                 Button(
-                                    onClick = { showBatchSheet = true },
+                                    onClick = {
+                                        onRequestBatchPreview(batchMode, state.categories.firstOrNull()?.id)
+                                        showBatchSheet = true
+                                    },
                                     colors = ButtonDefaults.buttonColors(containerColor = FinancasColors.Primary),
                                 ) {
                                     Text("Classificar lote")
@@ -345,11 +352,21 @@ fun TransactionsScreen(
                                     val firstAcc = state.accounts.firstOrNull()
                                     Text("${parsed.format}: ${parsed.rows.size} movimentos prontos (SHA-256 ${parsed.fileHash.take(12)}…)", color = FinancasColors.Accent)
                                     if (firstAcc != null) {
-                                        Button(
-                                            onClick = { onCommitStatement(firstAcc.id, firstAcc.version, "Importação extrato ${parsed.format}") },
-                                            enabled = !state.isSubmitting,
-                                        ) {
-                                            Text("Enviar prévia e confirmar importação")
+                                        if (state.statementServerPreview == null) {
+                                            OutlinedButton(
+                                                onClick = { onPreviewStatement(firstAcc.id, firstAcc.version) },
+                                                enabled = !state.isSubmitting,
+                                            ) {
+                                                Text("Gerar prévia do servidor")
+                                            }
+                                        } else {
+                                            Button(
+                                                onClick = { onCommitStatement(firstAcc.id, firstAcc.version, "Importação extrato ${parsed.format}") },
+                                                enabled = !state.isSubmitting,
+                                                colors = ButtonDefaults.buttonColors(containerColor = FinancasColors.Primary),
+                                            ) {
+                                                Text("Confirmar importação")
+                                            }
                                         }
                                     }
                                 }
@@ -358,9 +375,17 @@ fun TransactionsScreen(
                     }
                     items(state.importBatches, key = { it.id }) { batch ->
                         Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = FinancasColors.Surface2)) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("Lote ${batch.format} · ${batch.totalRows} linhas", style = MaterialTheme.typography.titleSmall)
                                 Text("Inseridos: ${batch.inserted} · Inalterados: ${batch.unchanged} · Revisão: ${batch.review}", style = MaterialTheme.typography.labelMedium)
+                                if (batch.undoneAt == null) {
+                                    OutlinedButton(
+                                        onClick = { onUndoImportBatch(batch, "Desfazer importação do extrato") },
+                                        enabled = !state.isSubmitting,
+                                    ) {
+                                        Text("Desfazer lote")
+                                    }
+                                }
                             }
                         }
                     }
@@ -372,15 +397,19 @@ fun TransactionsScreen(
     if (showBatchSheet) {
         ConfirmFinancialSheet(
             title = "Classificar ${state.selectedIds.size} lançamento(s)",
-            summary = "Política escolhida: ${batchMode.name}. Classificar não confirma pagamento nem altera renda.",
+            summary = state.batchPreviewSummary
+                ?: "Política escolhida: ${batchMode.name}. Classificar não confirma pagamento nem altera renda.",
             reason = batchReason,
             onReasonChange = { batchReason = it },
             isSubmitting = state.isSubmitting,
             errorMessage = state.formError,
             versionConflictMessage = state.versionConflictMessage,
+            onReloadPreservingDraft = onRefresh,
             onConfirm = {
-                onClassifyBatch(batchMode, state.categories.firstOrNull()?.id, batchReason)
-                showBatchSheet = false
+                onClassifyBatch(batchMode, state.categories.firstOrNull()?.id, batchReason) {
+                    showBatchSheet = false
+                    batchReason = ""
+                }
             },
             onDismiss = { showBatchSheet = false },
         )
@@ -399,7 +428,8 @@ fun TransactionsScreen(
                     Text("Banco: ${tx.status} · Revisão: ${tx.reviewState}", style = MaterialTheme.typography.bodyMedium)
                     Text("Responsabilidade: ${tx.responsibility ?: "Não classificada"}", style = MaterialTheme.typography.bodyMedium)
                     if (!tx.originalCurrency.isNullOrBlank()) {
-                        Text("Moeda original preservada: ${tx.originalCurrency} ${tx.originalCents ?: ""}", color = FinancasColors.Warning)
+                        val origLabel = if (privacyHidden) "•••••" else (tx.originalCents ?: "")
+                        Text("Moeda original preservada: ${tx.originalCurrency} $origLabel", color = FinancasColors.Warning)
                     }
                 }
             },

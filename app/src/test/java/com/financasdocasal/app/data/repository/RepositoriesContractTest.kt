@@ -63,7 +63,7 @@ class RepositoriesContractTest {
     @Test
     fun repositoriesSendVersionAndIdempotencyKeyAndVerifyExportSha256() = runTest {
         val seenPaths = mutableListOf<String>()
-        val expectedRowsJson = """[["2026-11-10","Supermercado","100000"]]"""
+        val expectedRowsJson = """["2026-11-10","Supermercado","100000"]"""
         val sha = CsvParser.sha256Hex(expectedRowsJson.toByteArray(Charsets.UTF_8))
 
         val engine = MockEngine { request ->

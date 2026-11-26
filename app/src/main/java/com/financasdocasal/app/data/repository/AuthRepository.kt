@@ -20,12 +20,17 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.IOException
 import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
 
 enum class AuthGateState {
     UNAUTHENTICATED,
@@ -59,7 +64,7 @@ data class AuthSessionState(
 )
 
 @Serializable
-private data class PersistedSession(
+internal data class PersistedSession(
     val accessToken: String,
     val refreshToken: String,
     val userId: String,
@@ -77,14 +82,26 @@ class AuthRepository(
     private val _sessionState = MutableStateFlow(AuthSessionState())
     val sessionState: StateFlow<AuthSessionState> = _sessionState.asStateFlow()
 
+    private val sessionWipedListeners = CopyOnWriteArrayList<() -> Unit>()
+
+    @Volatile
+    private var pendingPkceVerifier: String? = null
+
+    @Volatile
+    private var pendingOAuthState: String? = null
+
     val isBackendConfigured: Boolean
         get() = SupabaseClientFactory.isConfigured(baseUrl, publishableKey)
 
     fun currentAccessToken(): String? = _sessionState.value.accessToken
 
-    fun restorePersistedSession(requireBiometricLock: Boolean = false) {
-        val raw = sessionStorage.loadSessionJson() ?: return
-        val saved = runCatching { json.decodeFromString<PersistedSession>(raw) }.getOrNull() ?: return
+    fun addOnSessionWipedListener(listener: () -> Unit) {
+        sessionWipedListeners.add(listener)
+    }
+
+    fun restorePersistedSession(requireBiometricLock: Boolean = false): Boolean {
+        val raw = sessionStorage.loadSessionJson() ?: return false
+        val saved = runCatching { json.decodeFromString<PersistedSession>(raw) }.getOrNull() ?: return false
         val gate = if (saved.aal2) AuthGateState.READY_AAL2 else AuthGateState.MFA_CHALLENGE_REQUIRED
         _sessionState.value = _sessionState.value.copy(
             gate = gate,
@@ -94,6 +111,7 @@ class AuthRepository(
             verifiedFactorId = saved.verifiedFactorId,
             biometricLocked = requireBiometricLock && gate == AuthGateState.READY_AAL2,
         )
+        return true
     }
 
     fun unlockBiometric() {
@@ -107,8 +125,57 @@ class AuthRepository(
     }
 
     fun buildGoogleOAuthUrl(): String {
+        val verifier = generateRandomUrlSafe(48)
+        val challenge = base64UrlNoPadding(
+            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
+        )
+        val state = generateRandomUrlSafe(24)
+        pendingPkceVerifier = verifier
+        pendingOAuthState = state
         val redirect = URLEncoder.encode("financasdocasal://auth/callback", "UTF-8")
-        return "${baseUrl.trimEnd('/')}/auth/v1/authorize?provider=google&redirect_to=$redirect"
+        return "${baseUrl.trimEnd('/')}/auth/v1/authorize" +
+            "?provider=google" +
+            "&redirect_to=$redirect" +
+            "&code_challenge=$challenge" +
+            "&code_challenge_method=S256" +
+            "&state=$state"
+    }
+
+    suspend fun exchangeOAuthCode(code: String, state: String?): CommandResult<Unit> {
+        val expectedState = pendingOAuthState
+        val verifier = pendingPkceVerifier
+        if (verifier.isNullOrBlank()) {
+            return CommandResult.Failure(CommandErrorCode.AUTH_REQUIRED, "Fluxo OAuth expirado. Tente entrar novamente.")
+        }
+        if (expectedState != null && state != expectedState) {
+            pendingPkceVerifier = null
+            pendingOAuthState = null
+            return CommandResult.Failure(CommandErrorCode.FORBIDDEN, "Estado OAuth inválido. Repita o login.")
+        }
+        pendingPkceVerifier = null
+        pendingOAuthState = null
+        return try {
+            val response = httpClient.post("${baseUrl.trimEnd('/')}/auth/v1/token?grant_type=pkce") {
+                header("apikey", publishableKey)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("auth_code", code)
+                        put("code_verifier", verifier)
+                    }.toString(),
+                )
+            }
+            if (response.status.value !in 200..299) {
+                return CommandResult.Failure(CommandErrorCode.AUTH_REQUIRED, "Não foi possível concluir o login Google.")
+            }
+            val payload = json.parseToJsonElement(response.bodyAsText()).jsonObject
+            applyAuthTokenPayload(payload)
+            CommandResult.Ok(Unit)
+        } catch (_: IOException) {
+            CommandResult.Failure(CommandErrorCode.OFFLINE, "Sem conexão para concluir o login Google.")
+        } catch (_: Exception) {
+            CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Erro ao validar retorno do Google.")
+        }
     }
 
     suspend fun signInWithEmail(email: String, password: String): CommandResult<Unit> {
@@ -142,8 +209,18 @@ class AuthRepository(
         }
     }
 
-    fun handleOAuthCallback(accessToken: String, refreshToken: String, userId: String, hasVerifiedFactor: Boolean, factorId: String? = null) {
-        val gate = if (hasVerifiedFactor) AuthGateState.MFA_CHALLENGE_REQUIRED else AuthGateState.MFA_ENROLL_REQUIRED
+    fun handleOAuthCallback(
+        accessToken: String,
+        refreshToken: String,
+        userId: String,
+        hasVerifiedFactor: Boolean,
+        factorId: String? = null,
+    ) {
+        val gate = if (hasVerifiedFactor && !factorId.isNullOrBlank()) {
+            AuthGateState.MFA_CHALLENGE_REQUIRED
+        } else {
+            AuthGateState.MFA_ENROLL_REQUIRED
+        }
         sessionStorage.saveSessionJson(
             json.encodeToString(
                 PersistedSession.serializer(),
@@ -156,6 +233,17 @@ class AuthRepository(
             refreshToken = refreshToken,
             userId = userId,
             verifiedFactorId = factorId,
+        )
+    }
+
+    suspend fun resolveFactorsForCallback(accessToken: String, refreshToken: String, userId: String) {
+        val verifiedId = fetchVerifiedTotpFactorId(accessToken)
+        handleOAuthCallback(
+            accessToken = accessToken,
+            refreshToken = refreshToken,
+            userId = userId,
+            hasVerifiedFactor = verifiedId != null,
+            factorId = verifiedId,
         )
     }
 
@@ -177,10 +265,10 @@ class AuthRepository(
                 return CommandResult.Failure(CommandErrorCode.MFA_REQUIRED, "Não foi possível iniciar o cadastro do autenticador.")
             }
             val obj = json.parseToJsonElement(response.bodyAsText()).jsonObject
-            val factorId = obj["id"]?.jsonPrimitive?.content.orEmpty()
+            val factorId = obj["id"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val totp = obj["totp"]?.jsonObject
-            val uri = totp?.get("uri")?.jsonPrimitive?.content.orEmpty()
-            val secret = totp?.get("secret")?.jsonPrimitive?.content.orEmpty()
+            val uri = totp?.get("uri")?.jsonPrimitive?.contentOrNull.orEmpty()
+            val secret = totp?.get("secret")?.jsonPrimitive?.contentOrNull.orEmpty()
             _sessionState.value = _sessionState.value.copy(verifiedFactorId = factorId)
             CommandResult.Ok(TotpEnrollment(factorId = factorId, qrUri = uri, secret = secret))
         } catch (_: IOException) {
@@ -204,7 +292,7 @@ class AuthRepository(
             if (challengeRes.status.value !in 200..299) {
                 return CommandResult.Failure(CommandErrorCode.MFA_REQUIRED, "Não foi possível abrir o desafio MFA.")
             }
-            val challengeId = json.parseToJsonElement(challengeRes.bodyAsText()).jsonObject["id"]?.jsonPrimitive?.content.orEmpty()
+            val challengeId = json.parseToJsonElement(challengeRes.bodyAsText()).jsonObject["id"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val verifyRes = httpClient.post("${baseUrl.trimEnd('/')}/auth/v1/factors/$factorId/verify") {
                 header("apikey", publishableKey)
                 header(HttpHeaders.Authorization, "Bearer $token")
@@ -220,8 +308,8 @@ class AuthRepository(
                 return CommandResult.Failure(CommandErrorCode.MFA_REQUIRED, "Código TOTP inválido ou expirado.")
             }
             val obj = json.parseToJsonElement(verifyRes.bodyAsText()).jsonObject
-            val newAccess = obj["access_token"]?.jsonPrimitive?.content ?: token
-            val newRefresh = obj["refresh_token"]?.jsonPrimitive?.content ?: _sessionState.value.refreshToken.orEmpty()
+            val newAccess = obj["access_token"]?.jsonPrimitive?.contentOrNull ?: token
+            val newRefresh = obj["refresh_token"]?.jsonPrimitive?.contentOrNull ?: _sessionState.value.refreshToken.orEmpty()
             val uid = _sessionState.value.userId.orEmpty()
             sessionStorage.saveSessionJson(
                 json.encodeToString(
@@ -234,46 +322,72 @@ class AuthRepository(
                 refreshToken = newRefresh,
                 verifiedFactorId = factorId,
             )
-            refreshMembershipGate()
+            val membershipOk = refreshMembershipGate()
+            if (!membershipOk) {
+                return CommandResult.Failure(
+                    CommandErrorCode.FORBIDDEN,
+                    "Não foi possível confirmar seu vínculo na casa. Tente novamente.",
+                )
+            }
             CommandResult.Ok(Unit)
         } catch (_: IOException) {
             CommandResult.Failure(CommandErrorCode.OFFLINE, "Sem conexão para validar o código MFA.")
         }
     }
 
-    suspend fun refreshMembershipGate() {
-        val token = currentAccessToken() ?: return
+    /**
+     * Fail-closed: nunca libera READY_AAL2 se my_membership falhar, retornar [] ou tiver aceite SQL null.
+     */
+    suspend fun refreshMembershipGate(): Boolean {
+        val token = currentAccessToken() ?: return false
         val res = runCatching {
             httpClient.get("${baseUrl.trimEnd('/')}/rest/v1/my_membership?select=*") {
                 header("apikey", publishableKey)
                 header(HttpHeaders.Authorization, "Bearer $token")
             }
         }.getOrNull()
-        if (res != null && res.status.value in 200..299) {
+
+        if (res == null) {
+            if (_sessionState.value.gate == AuthGateState.READY_AAL2) {
+                _sessionState.value = _sessionState.value.copy(gate = AuthGateState.ONBOARDING_REQUIRED)
+            }
+            return false
+        }
+        if (res.status.value == 401) {
+            signOut()
+            return false
+        }
+        if (res.status.value in 200..299) {
             val arr = runCatching { json.parseToJsonElement(res.bodyAsText()).jsonArray }.getOrNull()
             val row = arr?.firstOrNull()?.jsonObject
             if (row != null) {
-                val acceptedAt = row["shared_policy_accepted_at"]?.jsonPrimitive?.content
-                val acceptedVersion = row["accepted_policy_version"]?.jsonPrimitive?.content
-                val sharedVersion = row["shared_policy_version"]?.jsonPrimitive?.content ?: "1"
+                val acceptedAt = row["shared_policy_accepted_at"]?.jsonPrimitive?.contentOrNull
+                val acceptedVersion = row["accepted_policy_version"]?.jsonPrimitive?.contentOrNull
+                val sharedVersion = row["shared_policy_version"]?.jsonPrimitive?.contentOrNull ?: "1"
                 val accepted = !acceptedAt.isNullOrBlank() && acceptedVersion == sharedVersion
                 _sessionState.value = _sessionState.value.copy(
                     gate = if (accepted) AuthGateState.READY_AAL2 else AuthGateState.ONBOARDING_REQUIRED,
-                    householdId = row["household_id"]?.jsonPrimitive?.content,
-                    memberId = row["member_id"]?.jsonPrimitive?.content,
-                    displayName = row["display_name"]?.jsonPrimitive?.content ?: "",
+                    householdId = row["household_id"]?.jsonPrimitive?.contentOrNull,
+                    memberId = row["member_id"]?.jsonPrimitive?.contentOrNull,
+                    displayName = row["display_name"]?.jsonPrimitive?.contentOrNull ?: "",
                     policyAccepted = accepted,
                     sharedPolicyVersion = sharedVersion,
-                    membershipVersion = row["version"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1,
+                    membershipVersion = row["version"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 1,
                 )
-                return
+                return true
             }
         }
-        _sessionState.value = _sessionState.value.copy(gate = AuthGateState.READY_AAL2)
+        // Fail closed: membership vazio ou erro HTTP não libera READY_AAL2
+        if (_sessionState.value.gate == AuthGateState.READY_AAL2) {
+            _sessionState.value = _sessionState.value.copy(gate = AuthGateState.ONBOARDING_REQUIRED, policyAccepted = false)
+        }
+        return false
     }
 
     fun requireMfaChallenge() {
-        if (_sessionState.value.gate != AuthGateState.DEMO_MODE) {
+        if (_sessionState.value.gate != AuthGateState.DEMO_MODE &&
+            _sessionState.value.gate != AuthGateState.UNAUTHENTICATED
+        ) {
             _sessionState.value = _sessionState.value.copy(gate = AuthGateState.MFA_CHALLENGE_REQUIRED)
         }
     }
@@ -298,21 +412,28 @@ class AuthRepository(
     }
 
     fun signOut() {
+        pendingPkceVerifier = null
+        pendingOAuthState = null
         sessionStorage.clear()
         _sessionState.value = AuthSessionState(gate = AuthGateState.UNAUTHENTICATED)
+        sessionWipedListeners.forEach { listener -> runCatching { listener() } }
     }
 
-    private fun applyAuthTokenPayload(payload: JsonObject) {
-        val access = payload["access_token"]?.jsonPrimitive?.content.orEmpty()
-        val refresh = payload["refresh_token"]?.jsonPrimitive?.content.orEmpty()
+    private suspend fun applyAuthTokenPayload(payload: JsonObject) {
+        val access = payload["access_token"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val refresh = payload["refresh_token"]?.jsonPrimitive?.contentOrNull.orEmpty()
         val userObj = payload["user"]?.jsonObject
-        val uid = userObj?.get("id")?.jsonPrimitive?.content.orEmpty()
+        val uid = userObj?.get("id")?.jsonPrimitive?.contentOrNull.orEmpty()
         val factors = userObj?.get("factors")?.jsonArray.orEmpty()
-        val verified = factors.firstOrNull {
+        var verified = factors.firstOrNull {
             val f = it.jsonObject
-            f["factor_type"]?.jsonPrimitive?.content == "totp" &&
-                f["status"]?.jsonPrimitive?.content == "verified"
-        }?.jsonObject?.get("id")?.jsonPrimitive?.content
+            f["factor_type"]?.jsonPrimitive?.contentOrNull == "totp" &&
+                f["status"]?.jsonPrimitive?.contentOrNull == "verified"
+        }?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull
+
+        if (verified == null && factors.isEmpty() && access.isNotBlank()) {
+            verified = fetchVerifiedTotpFactorId(access)
+        }
 
         // Sempre exigir AAL2 após login inicial (AAL1 nunca libera finanças)
         val nextGate = if (verified != null) {
@@ -334,4 +455,27 @@ class AuthRepository(
             verifiedFactorId = verified,
         )
     }
+
+    private suspend fun fetchVerifiedTotpFactorId(accessToken: String): String? = runCatching {
+        val res = httpClient.get("${baseUrl.trimEnd('/')}/auth/v1/user") {
+            header("apikey", publishableKey)
+            header(HttpHeaders.Authorization, "Bearer $accessToken")
+        }
+        if (res.status.value !in 200..299) return@runCatching null
+        val user = json.parseToJsonElement(res.bodyAsText()).jsonObject
+        user["factors"]?.jsonArray?.firstOrNull {
+            val f = it.jsonObject
+            f["factor_type"]?.jsonPrimitive?.contentOrNull == "totp" &&
+                f["status"]?.jsonPrimitive?.contentOrNull == "verified"
+        }?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+
+    private fun generateRandomUrlSafe(byteCount: Int): String {
+        val bytes = ByteArray(byteCount)
+        SecureRandom().nextBytes(bytes)
+        return base64UrlNoPadding(bytes)
+    }
+
+    private fun base64UrlNoPadding(bytes: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 }

@@ -14,6 +14,13 @@
 -keepclasseswithmembers class com.financasdocasal.app.domain.model.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+-keep,includedescriptorclasses class com.financasdocasal.app.data.repository.PersistedSession** { *; }
+-keepclassmembers class com.financasdocasal.app.data.repository.PersistedSession {
+    *** Companion;
+}
+-keepclasseswithmembers class com.financasdocasal.app.data.repository.PersistedSession {
+    kotlinx.serialization.KSerializer serializer(...);
+}
 
 # Ktor / OkHttp / Supabase-kt
 -dontwarn io.ktor.**

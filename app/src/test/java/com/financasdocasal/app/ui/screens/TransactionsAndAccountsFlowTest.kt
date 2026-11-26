@@ -98,8 +98,8 @@ class TransactionsAndAccountsFlowTest {
                     privacyHidden = false,
                     onSelectTab = { vm.selectTab(it) },
                     onRefresh = {},
-                    onCreateAccount = { _, _, _, _, _ -> },
-                    onPayBillPreview = { _, _, _ -> },
+                    onCreateAccount = { _, _, _, _, _, _ -> },
+                    onPayBillPreview = { _, _, _, _ -> },
                 )
             }
         }

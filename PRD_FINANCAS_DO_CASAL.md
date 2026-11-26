@@ -147,18 +147,18 @@ Todas as regras financeiras definidas na versão original permanecem vinculantes
 
 ### 7.2 Checklist de Entrega Android (Plano `2026-11-26-android-kotlin-refactoring.md`)
 
-- [ ] **Task 1:** Tag `archive/web-v1-final`, contrato congelado `docs/SUPABASE_CONTRATO.md` e reescrita completa da documentação.
-- [ ] **Task 2:** Toolchain local (JDK 17 + Android SDK 35).
-- [ ] **Task 3:** Remoção do legado web/Supabase e scaffold Gradle/Kotlin/Compose + CI Android.
-- [ ] **Task 4:** Domínio financeiro puro (`Cents`, `AllocationEngine`, `CivilDateMath`, `CsvParser`/`OfxParser`/`CsvExporter`, `EvidenceValidator`).
-- [ ] **Task 5:** Cliente `supabase-kt`/Ktor, Auth PKCE/E-mail, MFA TOTP AAL2, Keystore AES-GCM, `BiometricPrompt`, `FLAG_SECURE`, `DataStore`.
-- [ ] **Task 6:** Repositórios de domínio, Modo Demo (`E01`–`E06`) e `AppContainer`.
-- [ ] **Task 7:** Design System preto & azul + Mulish, componentes financeiros, gráficos `Canvas` + tabela e `FinancasAppShell` (5 abas).
-- [ ] **Task 8:** Acesso (Login, MFA, Onboarding, Biometria) e Início / Visão Geral.
-- [ ] **Task 9:** Lançamentos, Revisão, Regras, Transferências, Duplicados e Importação OFX/CSV.
-- [ ] **Task 10:** Contas, Cartões Próprios, Faturas e Parcelamentos.
-- [ ] **Task 11:** Compromissos (Lista/Calendário), Recorrências, Orçamento, Conciliação, Diferenças e Comprovantes.
-- [ ] **Task 12:** Empréstimos, Cartões de Terceiros e `funding_links`.
-- [ ] **Task 13:** Acerto bilateral, Reembolsos, Fechamento, Relatórios, Exportação CSV e Configurações.
-- [ ] **Task 14:** Hardening final, verificação completa do APK, revisão independente `APPROVED` e evidências em `docs/VALIDACAO.md`.
+- [x] **Task 1:** Tag `archive/web-v1-final`, contrato congelado `docs/SUPABASE_CONTRATO.md` e reescrita completa da documentação.
+- [x] **Task 2:** Toolchain local (JDK 17 + Android SDK 35).
+- [x] **Task 3:** Remoção do legado web/Supabase e scaffold Gradle/Kotlin/Compose + CI Android.
+- [x] **Task 4:** Domínio financeiro puro (`Cents`, `AllocationEngine`, `CivilDateMath`, `CsvParser`/`OfxParser`/`CsvExporter`, `EvidenceValidator`).
+- [x] **Task 5:** Cliente `supabase-kt`/Ktor, Auth PKCE/E-mail, MFA TOTP AAL2, Keystore AES-GCM, `BiometricPrompt`, `FLAG_SECURE`, `DataStore`.
+- [x] **Task 6:** Repositórios de domínio, Modo Demo (`E01`–`E06`) e `AppContainer`.
+- [x] **Task 7:** Design System preto & azul + Mulish, componentes financeiros, gráficos `Canvas` + tabela e `FinancasAppShell` (5 abas).
+- [x] **Task 8:** Acesso (Login, MFA, Onboarding, Biometria) e Início / Visão Geral.
+- [x] **Task 9:** Lançamentos, Revisão, Regras, Transferências, Duplicados e Importação OFX/CSV.
+- [x] **Task 10:** Contas, Cartões Próprios, Faturas e Parcelamentos.
+- [x] **Task 11:** Compromissos (Lista/Calendário), Recorrências, Orçamento, Conciliação, Diferenças e Comprovantes.
+- [x] **Task 12:** Empréstimos, Cartões de Terceiros e `funding_links`.
+- [x] **Task 13:** Acerto bilateral, Reembolsos, Fechamento, Relatórios, Exportação CSV e Configurações.
+- [x] **Task 14:** Hardening final, verificação completa do APK (`44/44` testes, `0` erros Lint, `app-debug.apk` e `app-release-unsigned.apk`), revisão independente com correções TDD verificadas e evidências em `docs/VALIDACAO.md`.
 - [ ] **Gate Ao Vivo (pós-backend):** validação ponta a ponta contra projeto Supabase real (`NOT_RUN` nesta etapa).

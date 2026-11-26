@@ -22,7 +22,7 @@ fun SettlementAndReportsScreen(
     privacyHidden: Boolean,
     onSelectTab: (SettlementTab) -> Unit,
     onExportCsv: (String) -> Unit,
-    onClosePeriod: (String) -> Unit,
+    onClosePeriod: (String, () -> Unit) -> Unit = { _, _ -> },
     onRefresh: () -> Unit,
 ) {
     var showCloseSheet by remember { mutableStateOf(false) }
@@ -56,6 +56,14 @@ fun SettlementAndReportsScreen(
             Text(
                 text = state.feedbackMessage,
                 color = FinancasColors.Accent,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        if (!state.formError.isNullOrBlank()) {
+            Text(
+                text = state.formError,
+                color = FinancasColors.Danger,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
@@ -240,9 +248,14 @@ fun SettlementAndReportsScreen(
             reason = closeReason,
             onReasonChange = { closeReason = it },
             isSubmitting = state.isSubmitting,
+            errorMessage = state.formError,
+            versionConflictMessage = state.versionConflictMessage,
+            onReloadPreservingDraft = onRefresh,
             onConfirm = {
-                onClosePeriod(closeReason)
-                showCloseSheet = false
+                onClosePeriod(closeReason) {
+                    showCloseSheet = false
+                    closeReason = ""
+                }
             },
             onDismiss = { showCloseSheet = false },
         )

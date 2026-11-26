@@ -1,43 +1,67 @@
 package com.financasdocasal.app.data.repository
 
 import com.financasdocasal.app.data.remote.RemoteGateway
+import com.financasdocasal.app.data.remote.SupabaseJsonHelpers
 import com.financasdocasal.app.data.remote.invokeFunction
 import com.financasdocasal.app.data.remote.rpc
 import com.financasdocasal.app.domain.dates.CivilDateMath
 import com.financasdocasal.app.domain.importexport.ValidatedEvidence
+import com.financasdocasal.app.domain.model.CommandErrorCode
 import com.financasdocasal.app.domain.model.CommandResult
 import com.financasdocasal.app.domain.model.EvidenceItemDto
 import com.financasdocasal.app.domain.model.PaymentCandidateDto
 import com.financasdocasal.app.domain.model.ReconciliationTargetDto
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.time.YearMonth
 import java.util.UUID
 
 class ReconciliationRepository(private val gateway: RemoteGateway) {
 
-    suspend fun listTargets(period: YearMonth, page: Int = 1): CommandResult<List<ReconciliationTargetDto>> =
-        gateway.rpc(
+    suspend fun listTargets(period: YearMonth, page: Int = 1): CommandResult<List<ReconciliationTargetDto>> {
+        val res = gateway.rpc<JsonElement>(
             "list_reconciliation_targets",
             buildJsonObject {
                 put("p_period", CivilDateMath.periodToIsoDate(period))
                 put("p_page", page)
             },
         )
+        return when (res) {
+            is CommandResult.Ok -> runCatching {
+                CommandResult.Ok(SupabaseJsonHelpers.decodeRowsOrArray(res.data, ReconciliationTargetDto.serializer()), res.version, res.correlationId)
+            }.getOrElse {
+                CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Resposta inválida ao listar conciliações.")
+            }
+            is CommandResult.Failure -> res
+        }
+    }
 
     suspend fun readCandidates(
         obligationId: String,
         mode: String = "INITIAL",
         term: String? = null,
-    ): CommandResult<List<PaymentCandidateDto>> = gateway.rpc(
-        "read_payment_candidates",
-        buildJsonObject {
-            put("p_obligation_id", obligationId)
-            put("p_mode", mode)
-            term?.takeIf { it.isNotBlank() }?.let { put("p_term", it) }
-        },
-    )
+    ): CommandResult<List<PaymentCandidateDto>> {
+        val res = gateway.rpc<JsonElement>(
+            "read_payment_candidates",
+            buildJsonObject {
+                put("p_obligation_id", obligationId)
+                put("p_mode", mode)
+                term?.takeIf { it.isNotBlank() }?.let { put("p_term", it) }
+            },
+        )
+        return when (res) {
+            is CommandResult.Ok -> runCatching {
+                CommandResult.Ok(SupabaseJsonHelpers.decodeRowsOrArray(res.data, PaymentCandidateDto.serializer()), res.version, res.correlationId)
+            }.getOrElse {
+                CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Resposta inválida ao listar candidatos.")
+            }
+            is CommandResult.Failure -> res
+        }
+    }
 
     suspend fun previewReconciliation(payload: JsonObject): CommandResult<JsonObject> =
         gateway.rpc("preview_bank_reconciliation", buildJsonObject { put("p_payload", payload) })
@@ -93,14 +117,62 @@ class ReconciliationRepository(private val gateway: RemoteGateway) {
         },
     )
 
-    suspend fun listEvidence(targetKind: String, targetId: String): CommandResult<List<EvidenceItemDto>> =
-        gateway.rpc(
+    suspend fun listEvidence(targetKind: String, targetId: String): CommandResult<List<EvidenceItemDto>> {
+        val res = gateway.rpc<JsonElement>(
             "list_financial_evidence",
             buildJsonObject {
                 put("p_target_kind", targetKind)
                 put("p_target_id", targetId)
             },
         )
+        return when (res) {
+            is CommandResult.Ok -> runCatching {
+                CommandResult.Ok(SupabaseJsonHelpers.decodeRowsOrArray(res.data, EvidenceItemDto.serializer()), res.version, res.correlationId)
+            }.getOrElse {
+                CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Resposta inválida ao listar comprovantes.")
+            }
+            is CommandResult.Failure -> res
+        }
+    }
+
+    /**
+     * Fluxo completo em 3 etapas da Edge Function evidence-gateway:
+     * 1) PREPARE (reserva + URL assinada), 2) HTTP PUT dos bytes, 3) CONFIRM (finalize_financial_evidence).
+     */
+    suspend fun uploadEvidence(
+        targetKind: String,
+        targetId: String,
+        evidence: ValidatedEvidence,
+        bytes: ByteArray,
+        key: String = UUID.randomUUID().toString(),
+    ): CommandResult<JsonObject> {
+        val prep = prepareEvidenceUpload(targetKind, targetId, evidence, key)
+        if (prep is CommandResult.Failure) return prep
+        val prepData = (prep as CommandResult.Ok).data
+        val uploadUrl = prepData["uploadUrl"]?.jsonPrimitive?.contentOrNull
+            ?: prepData["signedUrl"]?.jsonPrimitive?.contentOrNull
+        val evidenceId = prepData["id"]?.jsonPrimitive?.contentOrNull
+            ?: prepData["evidenceId"]?.jsonPrimitive?.contentOrNull
+        val storagePath = prepData["storagePath"]?.jsonPrimitive?.contentOrNull
+            ?: prepData["path"]?.jsonPrimitive?.contentOrNull
+
+        if (!uploadUrl.isNullOrBlank()) {
+            val putRes = gateway.uploadBinaryPut(uploadUrl, evidence.mimeType, bytes)
+            if (putRes is CommandResult.Failure) return putRes
+        }
+        return gateway.invokeFunction(
+            functionName = "evidence-gateway",
+            body = buildJsonObject {
+                put("action", "CONFIRM")
+                evidenceId?.let { put("id", it) }
+                storagePath?.let { put("storagePath", it) }
+                put("sha256", evidence.sha256Hex)
+                put("size", evidence.sizeBytes)
+                put("version", prep.version)
+                put("key", key)
+            },
+        )
+    }
 
     suspend fun prepareEvidenceUpload(
         targetKind: String,

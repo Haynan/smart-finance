@@ -1,8 +1,10 @@
 package com.financasdocasal.app
 
+import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -14,10 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import com.financasdocasal.app.data.preferences.FinancialPerspective
 import com.financasdocasal.app.data.preferences.UserPreferences
 import com.financasdocasal.app.data.repository.AuthGateState
 import com.financasdocasal.app.domain.dates.CivilDateMath
+import com.financasdocasal.app.domain.importexport.CsvParser
+import com.financasdocasal.app.domain.importexport.EvidenceValidator
 import com.financasdocasal.app.ui.navigation.AppDestination
 import com.financasdocasal.app.ui.navigation.FinancasAppShell
 import com.financasdocasal.app.ui.screens.accounts.AccountsScreen
@@ -34,14 +43,31 @@ import com.financasdocasal.app.ui.screens.transactions.ManualTransactionSheet
 import com.financasdocasal.app.ui.screens.transactions.TransactionsScreen
 import com.financasdocasal.app.ui.screens.transactions.TransactionsViewModel
 import com.financasdocasal.app.ui.theme.FinancasTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
 
 class MainActivity : FragmentActivity() {
+
+    private lateinit var authVm: AuthViewModel
+    private lateinit var homeVm: HomeViewModel
+    private lateinit var txVm: TransactionsViewModel
+    private lateinit var accountsVm: AccountsViewModel
+    private lateinit var commitmentsVm: CommitmentsViewModel
+    private lateinit var settlementVm: SettlementReportsViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as FinancasApplication).container
+        val vmProvider = ViewModelProvider(this, container.viewModelFactory)
+        authVm = vmProvider[AuthViewModel::class.java]
+        homeVm = vmProvider[HomeViewModel::class.java]
+        txVm = vmProvider[TransactionsViewModel::class.java]
+        accountsVm = vmProvider[AccountsViewModel::class.java]
+        commitmentsVm = vmProvider[CommitmentsViewModel::class.java]
+        settlementVm = vmProvider[SettlementReportsViewModel::class.java]
+
         handleAuthIntent(intent, container)
 
         setContent {
@@ -57,40 +83,27 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            val homeVm = remember { HomeViewModel(container.settlementReportsRepository, container.recurrencesRepository) }
-            val txVm = remember { TransactionsViewModel(container.transactionsRepository, container.householdRepository) }
-            val accountsVm = remember { AccountsViewModel(container.householdRepository, container.cardsRepository) }
-            val commitmentsVm = remember {
-                CommitmentsViewModel(
-                    container.recurrencesRepository,
-                    container.reconciliationRepository,
-                    container.debtsRepository,
-                )
-            }
-            val settlementVm = remember {
-                SettlementReportsViewModel(
-                    container.settlementReportsRepository,
-                    container.householdRepository,
-                    container.preferences,
-                )
-            }
-            val authVm = remember {
-                AuthViewModel(
-                    authRepository = container.authRepository,
-                    preferences = container.preferences,
-                    householdRepository = container.householdRepository,
-                    onClearCaches = {
-                        homeVm.clearInMemoryState()
-                        txVm.clearInMemoryState()
-                        accountsVm.clearInMemoryState()
-                        commitmentsVm.clearInMemoryState()
-                        settlementVm.clearInMemoryState()
-                    },
-                )
+            // Bloqueio biométrico ao ir para segundo plano (ON_STOP)
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner, preferences.biometricEnabled) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_STOP && preferences.biometricEnabled) {
+                        container.authRepository.lockForBiometric()
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
 
+            // Cold-start seguro: aguarda DataStore emitir preferências reais antes de restaurar sessão + revalida membership
             LaunchedEffect(Unit) {
-                container.authRepository.restorePersistedSession(requireBiometricLock = preferences.biometricEnabled)
+                val realPrefs = container.preferences.preferences.first()
+                val restored = container.authRepository.restorePersistedSession(
+                    requireBiometricLock = realPrefs.biometricEnabled,
+                )
+                if (restored && container.authRepository.sessionState.value.gate == AuthGateState.READY_AAL2) {
+                    container.authRepository.refreshMembershipGate()
+                }
             }
 
             val session by authVm.sessionState.collectAsState()
@@ -101,20 +114,54 @@ class MainActivity : FragmentActivity() {
             var pendingEvidenceObligationId by remember { mutableStateOf<String?>(null) }
             var pendingCsvBytes by remember { mutableStateOf<ByteArray?>(null) }
 
+            // Limpeza integral de caches e estado transitório em qualquer signOut (manual ou HTTP 401)
+            DisposableEffect(container.authRepository) {
+                val wipeListener: () -> Unit = {
+                    homeVm.clearInMemoryState()
+                    txVm.clearInMemoryState()
+                    accountsVm.clearInMemoryState()
+                    commitmentsVm.clearInMemoryState()
+                    settlementVm.clearInMemoryState()
+                    pendingCsvBytes = null
+                    pendingEvidenceObligationId = null
+                    showManualSheet = false
+                    showSettings = false
+                    currentDestination = AppDestination.HOME
+                    scope.launch { container.preferences.resetSensitiveState() }
+                }
+                container.authRepository.addOnSessionWipedListener(wipeListener)
+                onDispose { }
+            }
+
             val statementPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                 uri?.let {
-                    val bytes = contentResolver.openInputStream(it)?.use { s -> s.readBytes() } ?: return@let
-                    val name = it.lastPathSegment ?: "extrato.csv"
-                    txVm.parseLocalStatement(name, bytes)
+                    val name = resolveDisplayName(contentResolver, it, "extrato.csv")
+                    val bytes = readBytesBounded(contentResolver, it, CsvParser.MAX_FILE_BYTES)
+                    if (bytes == null) {
+                        txVm.parseLocalStatement(name, ByteArray(CsvParser.MAX_FILE_BYTES + 1))
+                    } else {
+                        txVm.parseLocalStatement(name, bytes)
+                    }
                 }
             }
 
             val evidencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                 val targetId = pendingEvidenceObligationId ?: return@rememberLauncherForActivityResult
                 uri?.let {
-                    val bytes = contentResolver.openInputStream(it)?.use { s -> s.readBytes() } ?: return@let
-                    val name = it.lastPathSegment ?: "comprovante.pdf"
-                    scope.launch { commitmentsVm.validateAndUploadEvidence("OBLIGATION", targetId, name, bytes) }
+                    val name = resolveDisplayName(contentResolver, it, "comprovante.pdf")
+                    val bytes = readBytesBounded(contentResolver, it, EvidenceValidator.MAX_EVIDENCE_BYTES)
+                    scope.launch {
+                        if (bytes == null) {
+                            commitmentsVm.validateAndUploadEvidence(
+                                "OBLIGATION",
+                                targetId,
+                                name,
+                                ByteArray(EvidenceValidator.MAX_EVIDENCE_BYTES + 1),
+                            )
+                        } else {
+                            commitmentsVm.validateAndUploadEvidence("OBLIGATION", targetId, name, bytes)
+                        }
+                    }
                 }
             }
 
@@ -140,15 +187,19 @@ class MainActivity : FragmentActivity() {
             FinancasTheme {
                 when {
                     session.biometricLocked -> BiometricGateScreen(
+                        errorMessage = authUi.errorMessage,
                         onRequestUnlock = {
                             if (container.biometricLockManager.canAuthenticate()) {
                                 container.biometricLockManager.authenticate(
                                     activity = this@MainActivity,
                                     onSuccess = { authVm.unlockBiometric() },
-                                    onError = {},
+                                    onError = { msg -> authVm.setErrorMessage(msg) },
                                 )
                             } else {
-                                authVm.unlockBiometric()
+                                // Fail closed: nunca desbloqueia sem autenticação do dispositivo
+                                authVm.setErrorMessage(
+                                    "Configure um PIN, senha ou biometria nas configurações do Android para desbloquear, ou encerre a sessão.",
+                                )
                             }
                         },
                         onSignOut = { scope.launch { authVm.signOut() } },
@@ -193,6 +244,23 @@ class MainActivity : FragmentActivity() {
                             preferences = preferences,
                             onToggleBiometric = { scope.launch { settlementVm.setBiometricEnabled(it) } },
                             onToggleFlagSecure = { scope.launch { settlementVm.setFlagSecureEnabled(it) } },
+                            onUpdateIncome = { inc, amountRaw, confirmed, reason, onSuccess ->
+                                scope.launch {
+                                    if (settlementVm.updateIncome(inc, preferences.selectedPeriod, amountRaw, confirmed, reason)) {
+                                        onSuccess()
+                                    }
+                                }
+                            },
+                            onCreateCategory = { name, kind, reason, onSuccess ->
+                                scope.launch {
+                                    if (settlementVm.createCategory(name, kind, reason, preferences.selectedPeriod)) {
+                                        onSuccess()
+                                    }
+                                }
+                            },
+                            onToggleCategoryArchived = { cat, reason ->
+                                scope.launch { settlementVm.toggleCategoryArchived(cat, reason, preferences.selectedPeriod) }
+                            },
                             onSignOut = {
                                 showSettings = false
                                 scope.launch { authVm.signOut() }
@@ -244,16 +312,38 @@ class MainActivity : FragmentActivity() {
                                             onSearchChange = txVm::updateSearch,
                                             onToggleOnlyPending = txVm::toggleOnlyPending,
                                             onToggleSelect = txVm::toggleSelection,
-                                            onClassifyBatch = { mode, catId, reason ->
-                                                scope.launch { txVm.classifySelectedBatch(mode, catId, reason) }
+                                            onRequestBatchPreview = { mode, catId ->
+                                                scope.launch { txVm.loadBatchClassificationPreview(mode, catId) }
+                                            },
+                                            onClassifyBatch = { mode, catId, reason, onSuccess ->
+                                                scope.launch {
+                                                    if (txVm.classifySelectedBatch(mode, catId, reason)) {
+                                                        onSuccess()
+                                                        txVm.load(preferences.selectedPeriod)
+                                                    }
+                                                }
                                             },
                                             onUpdateRuleName = txVm::updateRuleDraftName,
                                             onUpdateRuleMode = txVm::updateRuleDraftMode,
                                             onSaveRule = { reason -> scope.launch { txVm.saveRuleDraft(null, 0, reason) } },
                                             onMarkDistinct = { dup, reason -> scope.launch { txVm.markDuplicateDistinct(dup, reason) } },
                                             onPickStatementFile = { statementPicker.launch(arrayOf("*/*")) },
+                                            onPreviewStatement = { accId, ver ->
+                                                scope.launch { txVm.requestStatementServerPreview(accId, ver) }
+                                            },
                                             onCommitStatement = { accId, ver, reason ->
-                                                scope.launch { txVm.previewAndCommitStatement(accId, ver, reason) }
+                                                scope.launch {
+                                                    if (txVm.previewAndCommitStatement(accId, ver, reason)) {
+                                                        txVm.load(preferences.selectedPeriod)
+                                                    }
+                                                }
+                                            },
+                                            onUndoImportBatch = { batch, reason ->
+                                                scope.launch {
+                                                    if (txVm.undoImportBatch(batch, reason)) {
+                                                        txVm.load(preferences.selectedPeriod)
+                                                    }
+                                                }
                                             },
                                             onRefresh = { scope.launch { txVm.load(preferences.selectedPeriod) } },
                                         )
@@ -266,11 +356,23 @@ class MainActivity : FragmentActivity() {
                                             privacyHidden = preferences.privacyHidden,
                                             onSelectTab = accountsVm::selectTab,
                                             onRefresh = { scope.launch { accountsVm.load() } },
-                                            onCreateAccount = { name, type, own, bal, reason ->
-                                                scope.launch { accountsVm.createAccount(name, type, own, bal, reason) }
+                                            onCreateAccount = { name, type, own, bal, reason, onSuccess ->
+                                                scope.launch {
+                                                    if (accountsVm.createAccount(name, type, own, bal, reason)) {
+                                                        onSuccess()
+                                                    }
+                                                }
                                             },
-                                            onPayBillPreview = { bill, dist, reason ->
-                                                scope.launch { accountsVm.previewAndPayBill(bill, dist, reason) }
+                                            onLoadBillPreview = { bill, dist ->
+                                                scope.launch { accountsVm.loadBillPaymentPreview(bill, dist) }
+                                            },
+                                            onPayBillPreview = { bill, dist, reason, onSuccess ->
+                                                scope.launch {
+                                                    if (accountsVm.previewAndPayBill(bill, dist, reason)) {
+                                                        onSuccess()
+                                                        accountsVm.load()
+                                                    }
+                                                }
                                             },
                                         )
                                     }
@@ -286,6 +388,17 @@ class MainActivity : FragmentActivity() {
                                             onPickEvidenceFile = { id ->
                                                 pendingEvidenceObligationId = id
                                                 evidencePicker.launch(arrayOf("application/pdf", "image/jpeg", "image/png"))
+                                            },
+                                            onPreviewReconciliation = { target, cand ->
+                                                scope.launch { commitmentsVm.loadReconciliationPreview(target, cand) }
+                                            },
+                                            onConfirmReconciliation = { target, cand, reason, onSuccess ->
+                                                scope.launch {
+                                                    if (commitmentsVm.confirmReconciliation(target, cand, reason)) {
+                                                        onSuccess()
+                                                        commitmentsVm.load(preferences.selectedPeriod)
+                                                    }
+                                                }
                                             },
                                             onRefresh = { scope.launch { commitmentsVm.load(preferences.selectedPeriod) } },
                                         )
@@ -307,7 +420,14 @@ class MainActivity : FragmentActivity() {
                                                     }
                                                 }
                                             },
-                                            onClosePeriod = { reason -> scope.launch { settlementVm.closePeriod(preferences.selectedPeriod, reason) } },
+                                            onClosePeriod = { reason, onSuccess ->
+                                                scope.launch {
+                                                    if (settlementVm.closePeriod(preferences.selectedPeriod, reason)) {
+                                                        onSuccess()
+                                                        settlementVm.load(preferences.selectedPeriod)
+                                                    }
+                                                }
+                                            },
                                             onRefresh = { scope.launch { settlementVm.load(preferences.selectedPeriod) } },
                                         )
                                     }
@@ -320,11 +440,10 @@ class MainActivity : FragmentActivity() {
                             ManualTransactionSheet(
                                 accounts = txState.accounts,
                                 isSubmitting = txState.isSubmitting,
-                                errorMessage = txState.formError,
+                                errorMessage = txState.formError ?: txState.versionConflictMessage,
                                 onSubmit = { draft ->
                                     scope.launch {
-                                        txVm.submitManualEntry(draft)
-                                        if (txVm.uiState.value.formError == null) {
+                                        if (txVm.submitManualEntry(draft)) {
                                             showManualSheet = false
                                             txVm.load(preferences.selectedPeriod)
                                         }
@@ -347,6 +466,14 @@ class MainActivity : FragmentActivity() {
     private fun handleAuthIntent(intent: Intent?, container: com.financasdocasal.app.di.AppContainer) {
         val data = intent?.data ?: return
         if (data.scheme == "financasdocasal" && data.host == "auth") {
+            val code = data.getQueryParameter("code")
+            val state = data.getQueryParameter("state")
+            if (!code.isNullOrBlank()) {
+                lifecycleScope.launch {
+                    authVm.exchangeOAuthCode(code, state)
+                }
+                return
+            }
             val fragment = data.fragment.orEmpty()
             val params = fragment.split("&").mapNotNull { part ->
                 val idx = part.indexOf('=')
@@ -354,12 +481,46 @@ class MainActivity : FragmentActivity() {
             }.toMap()
             val access = params["access_token"] ?: return
             val refresh = params["refresh_token"].orEmpty()
-            container.authRepository.handleOAuthCallback(
-                accessToken = access,
-                refreshToken = refresh,
-                userId = params["user_id"].orEmpty(),
-                hasVerifiedFactor = true,
-            )
+            lifecycleScope.launch {
+                container.authRepository.resolveFactorsForCallback(
+                    accessToken = access,
+                    refreshToken = refresh,
+                    userId = params["user_id"].orEmpty(),
+                )
+            }
+        }
+    }
+
+    private fun resolveDisplayName(resolver: ContentResolver, uri: Uri, fallback: String): String {
+        runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0 && cursor.moveToFirst()) {
+                    val name = cursor.getString(idx)
+                    if (!name.isNullOrBlank()) return name
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { fallback } ?: fallback
+    }
+
+    /**
+     * Leitura limitada para evitar OOM ao abrir arquivos grandes via SAF.
+     * Retorna null se o fluxo exceder maxBytes.
+     */
+    private fun readBytesBounded(resolver: ContentResolver, uri: Uri, maxBytes: Int): ByteArray? {
+        return resolver.openInputStream(uri)?.use { input ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                total += read
+                if (total > maxBytes) return null
+                out.write(buf, 0, read)
+            }
+            out.toByteArray()
         }
     }
 }

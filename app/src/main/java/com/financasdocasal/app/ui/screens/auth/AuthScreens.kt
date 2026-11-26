@@ -40,6 +40,8 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(FinancasColors.Canvas)
+            .systemBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
@@ -175,6 +177,8 @@ fun MfaScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(FinancasColors.Canvas)
+            .systemBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -268,6 +272,8 @@ fun OnboardingScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(FinancasColors.Canvas)
+            .systemBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -321,6 +327,7 @@ fun OnboardingScreen(
 
 @Composable
 fun BiometricGateScreen(
+    errorMessage: String? = null,
     onRequestUnlock: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -328,6 +335,8 @@ fun BiometricGateScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(FinancasColors.Canvas)
+            .systemBarsPadding()
+            .imePadding()
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -335,6 +344,9 @@ fun BiometricGateScreen(
         Icon(Icons.Outlined.Fingerprint, contentDescription = null, tint = FinancasColors.Accent, modifier = Modifier.size(56.dp))
         Text("Sessão protegida", style = MaterialTheme.typography.headlineSmall)
         Text("Confirme sua biometria ou PIN do aparelho para exibir os valores.", style = MaterialTheme.typography.bodyMedium)
+        if (!errorMessage.isNullOrBlank()) {
+            Text(errorMessage, color = FinancasColors.Danger, style = MaterialTheme.typography.bodyMedium)
+        }
         Button(
             onClick = onRequestUnlock,
             modifier = Modifier

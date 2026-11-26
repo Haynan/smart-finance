@@ -60,7 +60,7 @@ class KeystoreSessionStorage(context: Context) : SessionStorage {
     }
 
     override fun clear() {
-        prefs.edit().clear().apply()
+        prefs.edit().clear().commit()
     }
 
     private fun getOrCreateSecretKey(): SecretKey {

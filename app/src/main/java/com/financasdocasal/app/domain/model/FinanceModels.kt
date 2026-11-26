@@ -280,7 +280,7 @@ data class CashLoanDto(
     @SerialName("agreement_status") val agreementStatus: String? = "ACTIVE",
     @SerialName("agreement_version") val agreementVersion: Int = 1,
 ) {
-    val openCents: Long get() = openCentsRaw?.toLongOrNull() ?: 0L
+    val openCents: Long? get() = com.financasdocasal.app.domain.money.MoneyParser.parseDtoCents(openCentsRaw)?.value
 }
 
 @Serializable
@@ -296,7 +296,7 @@ data class ThirdPartyCardDto(
     @SerialName("agreement_status") val agreementStatus: String? = "ACTIVE",
     @SerialName("agreement_version") val agreementVersion: Int = 1,
 ) {
-    val openCents: Long get() = openCentsRaw?.toLongOrNull() ?: 0L
+    val openCents: Long? get() = com.financasdocasal.app.domain.money.MoneyParser.parseDtoCents(openCentsRaw)?.value
 }
 
 @Serializable

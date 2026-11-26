@@ -9,6 +9,7 @@ import com.financasdocasal.app.domain.importexport.ParsedStatement
 import com.financasdocasal.app.domain.model.*
 import com.financasdocasal.app.domain.money.Cents
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -40,26 +41,37 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
         economicType: String,
         categoryId: String?,
         payerId: String?,
+        operatorId: String? = payerId,
+        obligationId: String? = null,
         reason: String,
         key: String = UUID.randomUUID().toString(),
-    ): CommandResult<JsonObject> = gateway.rpc(
-        "record_manual_entry",
-        buildJsonObject {
-            put("p_payload", buildJsonObject {
-                put("accountId", accountId)
-                put("civilDate", civilDate)
-                put("description", description.trim())
-                put("cents", cents.toDtoString())
-                put("direction", direction)
-                put("economicType", economicType)
-                categoryId?.let { put("categoryId", it) }
-                payerId?.let { put("payerId", it) }
-            })
-            put("p_version", 0)
-            put("p_key", key)
-            put("p_reason", reason.trim())
-        },
-    )
+    ): CommandResult<JsonObject> {
+        val canonicalDirection = when (direction.uppercase()) {
+            "DEBIT", "OUT" -> "OUT"
+            "CREDIT", "IN" -> "IN"
+            else -> direction.uppercase()
+        }
+        return gateway.rpc(
+            "record_manual_entry",
+            buildJsonObject {
+                put("p_payload", buildJsonObject {
+                    put("accountId", accountId)
+                    put("date", civilDate)
+                    put("description", description.trim())
+                    put("cents", cents.toDtoString())
+                    put("direction", canonicalDirection)
+                    put("economicType", economicType)
+                    put("categoryId", categoryId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
+                    put("payerId", payerId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
+                    put("operatorId", operatorId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
+                    put("obligationId", obligationId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
+                })
+                put("p_version", 0)
+                put("p_key", key)
+                put("p_reason", reason.trim())
+            },
+        )
+    }
 
     suspend fun previewClassification(payload: JsonObject): CommandResult<JsonObject> =
         gateway.rpc("preview_transaction_classification", buildJsonObject { put("p_payload", payload) })
@@ -173,28 +185,48 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
         accountId: String,
         accountVersion: Int,
         statement: ParsedStatement,
-    ): CommandResult<JsonObject> = gateway.invokeFunction(
-        functionName = "import-gateway",
-        body = buildJsonObject {
-            put("action", "PREVIEW")
-            put("accountId", accountId)
-            put("accountVersion", accountVersion)
-            put("format", statement.format)
-            put("fileHash", statement.fileHash)
-            put("fileBytes", statement.fileBytes)
-            put("rows", JsonArray(statement.rows.map { row ->
-                buildJsonObject {
-                    put("ordinal", row.ordinal)
-                    put("civilDate", row.civilDate)
-                    put("description", row.description)
-                    put("amountCents", row.amountCents.toString())
-                    put("direction", row.direction)
-                    put("currency", row.currency)
-                    row.externalId?.let { put("externalId", it) }
-                }
-            }))
-        },
-    )
+    ): CommandResult<JsonObject> {
+        val chunks = statement.rows.chunked(STATEMENT_BATCH_SIZE)
+        var lastResult: CommandResult.Ok<JsonObject>? = null
+        var previewToken: String? = null
+        for ((index, chunk) in chunks.withIndex()) {
+            val res = gateway.invokeFunction<JsonObject>(
+                functionName = "import-gateway",
+                body = buildJsonObject {
+                    put("action", "PREVIEW")
+                    put("accountId", accountId)
+                    put("accountVersion", accountVersion)
+                    put("format", statement.format)
+                    put("fileHash", statement.fileHash)
+                    put("fileBytes", statement.fileBytes)
+                    put("batchIndex", index)
+                    put("totalBatches", chunks.size)
+                    previewToken?.let { put("previewId", it) }
+                    put("rows", JsonArray(chunk.map { row ->
+                        buildJsonObject {
+                            put("ordinal", row.ordinal)
+                            put("civilDate", row.civilDate)
+                            put("description", row.description)
+                            put("amountCents", row.amountCents.toString())
+                            put("direction", row.direction)
+                            put("currency", row.currency)
+                            row.externalId?.let { put("externalId", it) }
+                        }
+                    }))
+                },
+            )
+            if (res is CommandResult.Failure) return res
+            val ok = res as CommandResult.Ok<JsonObject>
+            previewToken = (ok.data["previewId"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                ?: previewToken
+            lastResult = ok
+        }
+        return lastResult ?: CommandResult.Failure(CommandErrorCode.VALIDATION_ERROR, "Extrato sem linhas para prévia.")
+    }
+
+    companion object {
+        const val STATEMENT_BATCH_SIZE = 200
+    }
 
     suspend fun commitStatementImport(
         accountId: String,

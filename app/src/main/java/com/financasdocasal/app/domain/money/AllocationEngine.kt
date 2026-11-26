@@ -94,14 +94,21 @@ object AllocationEngine {
             if (open < 0L) return Result.failure(IllegalArgumentException("Uso excede capacidade no item $i."))
             open
         }
-        val totalOpen = openBalances.sum()
-        if (newPayment.value > totalOpen) {
+        val totalOpenBig = openBalances.fold(BigInteger.ZERO) { acc, v -> acc.add(BigInteger.valueOf(v)) }
+        val newPaymentBig = BigInteger.valueOf(newPayment.value)
+        if (newPaymentBig > totalOpenBig) {
             return Result.failure(IllegalArgumentException("Pagamento excede saldo aberto total."))
         }
         if (newPayment.value == 0L) {
             return Result.success(List(capacities.size) { Cents.ZERO })
         }
-        val cumulativeTargetTotal = Cents(alreadyUsed.sumOf { it.value } + newPayment.value)
+        val alreadyUsedSumBig = alreadyUsed.fold(BigInteger.ZERO) { acc, v -> acc.add(BigInteger.valueOf(v.value)) }
+        val cumulativeBig = alreadyUsedSumBig.add(newPaymentBig)
+        val maxMag = BigInteger.valueOf(Cents.MAX_STORED_MAGNITUDE)
+        if (cumulativeBig > maxMag) {
+            return Result.failure(IllegalArgumentException("Somatório cumulativo excede o limite suportado."))
+        }
+        val cumulativeTargetTotal = Cents(cumulativeBig.toLong())
         val targets = splitByWeights(cumulativeTargetTotal, capacities.map { it.value }).getOrElse {
             return Result.failure(it)
         }
@@ -109,15 +116,15 @@ object AllocationEngine {
             val diff = targets[i].value - alreadyUsed[i].value
             diff.coerceAtLeast(0L).coerceAtMost(openBalances[i])
         }
-        val sumPositive = positiveDeltas.sum()
+        val sumPositiveBig = positiveDeltas.fold(BigInteger.ZERO) { acc, v -> acc.add(BigInteger.valueOf(v)) }
         val allocated = when {
-            sumPositive == newPayment.value -> positiveDeltas
-            sumPositive > newPayment.value -> {
+            sumPositiveBig == newPaymentBig -> positiveDeltas
+            sumPositiveBig > newPaymentBig -> {
                 splitByWeights(newPayment, positiveDeltas).getOrElse { return Result.failure(it) }
                     .mapIndexed { i, c -> c.value.coerceAtMost(openBalances[i]) }
             }
             else -> {
-                val extraNeeded = Cents(newPayment.value - sumPositive)
+                val extraNeeded = Cents(newPaymentBig.subtract(sumPositiveBig).toLong())
                 val remainingOpen = capacities.indices.map { i -> openBalances[i] - positiveDeltas[i] }
                 val extra = splitByWeights(extraNeeded, remainingOpen).getOrElse { return Result.failure(it) }
                 capacities.indices.map { i -> positiveDeltas[i] + extra[i].value }

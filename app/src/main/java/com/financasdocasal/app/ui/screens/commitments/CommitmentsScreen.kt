@@ -11,10 +11,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.financasdocasal.app.domain.model.PaymentCandidateDto
+import com.financasdocasal.app.domain.model.ReconciliationTargetDto
 import com.financasdocasal.app.domain.money.Cents
 import com.financasdocasal.app.domain.money.MoneyParser
 import com.financasdocasal.app.ui.components.*
@@ -28,8 +30,12 @@ fun CommitmentsScreen(
     onToggleCalendarView: () -> Unit,
     onLoadCandidates: (String) -> Unit,
     onPickEvidenceFile: (String) -> Unit,
+    onPreviewReconciliation: (ReconciliationTargetDto, PaymentCandidateDto) -> Unit = { _, _ -> },
+    onConfirmReconciliation: (ReconciliationTargetDto, PaymentCandidateDto, String, () -> Unit) -> Unit = { _, _, _, _ -> },
     onRefresh: () -> Unit,
 ) {
+    var pendingRecPair by remember { mutableStateOf<Pair<ReconciliationTargetDto, PaymentCandidateDto>?>(null) }
+    var recReason by remember { mutableStateOf("") }
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -184,9 +190,16 @@ fun CommitmentsScreen(
                                     }
                                     Text("${cand.accountName} · ${cand.civilDate} · Pontuação ${cand.score}/100", style = MaterialTheme.typography.labelMedium)
                                     Text(cand.reasons.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = FinancasColors.Accent)
+                                    val selectedTarget = state.reconciliationTargets.firstOrNull { it.obligationId == state.selectedObligationId }
+                                        ?: state.reconciliationTargets.firstOrNull()
                                     Button(
-                                        onClick = {},
-                                        enabled = cand.eligible && cand.status == "POSTED",
+                                        onClick = {
+                                            selectedTarget?.let { target ->
+                                                onPreviewReconciliation(target, cand)
+                                                pendingRecPair = target to cand
+                                            }
+                                        },
+                                        enabled = cand.eligible && cand.status == "POSTED" && selectedTarget != null,
                                         colors = ButtonDefaults.buttonColors(containerColor = FinancasColors.Primary),
                                     ) {
                                         Text(if (cand.eligible && cand.status == "POSTED") "Prévia de conciliação" else "Agendamento (bloqueado)")
@@ -240,7 +253,7 @@ fun CommitmentsScreen(
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("Saldo externo aberto:", style = MaterialTheme.typography.bodyMedium)
-                                    MoneyText(Cents(card.openCents), hidden = privacyHidden)
+                                    MoneyText(card.openCents?.let { Cents(it) }, hidden = privacyHidden)
                                 }
                                 Text(
                                     "Aquisição até ${card.acquisitionLastDueDate ?: "-"} · Reembolso até ${card.repaymentLastDueDate ?: "-"}",
@@ -258,7 +271,7 @@ fun CommitmentsScreen(
                                     Text(loan.description, style = MaterialTheme.typography.titleSmall)
                                     Text("${loan.creditorName} · Próx. venc. ${loan.nextDueDate ?: "-"}", style = MaterialTheme.typography.labelMedium)
                                 }
-                                MoneyText(Cents(loan.openCents), hidden = privacyHidden)
+                                MoneyText(loan.openCents?.let { Cents(it) }, hidden = privacyHidden)
                             }
                         }
                     }
@@ -274,5 +287,26 @@ fun CommitmentsScreen(
                 }
             }
         }
+    }
+
+    pendingRecPair?.let { (target, candidate) ->
+        ConfirmFinancialSheet(
+            title = "Confirmar conciliação bancária",
+            summary = state.reconciliationPreviewSummary
+                ?: "Conciliar '${candidate.description}' com '${target.description}'. A confirmação exige revisão humana e gera trilha auditável.",
+            reason = recReason,
+            onReasonChange = { recReason = it },
+            isSubmitting = state.isSubmitting,
+            errorMessage = state.formError,
+            versionConflictMessage = state.versionConflictMessage,
+            onReloadPreservingDraft = onRefresh,
+            onConfirm = {
+                onConfirmReconciliation(target, candidate, recReason) {
+                    pendingRecPair = null
+                    recReason = ""
+                }
+            },
+            onDismiss = { pendingRecPair = null },
+        )
     }
 }

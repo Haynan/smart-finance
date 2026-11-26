@@ -22,8 +22,9 @@ fun AccountsScreen(
     privacyHidden: Boolean,
     onSelectTab: (AccountsTab) -> Unit = {},
     onRefresh: () -> Unit,
-    onCreateAccount: (String, String, String, String, String) -> Unit,
-    onPayBillPreview: (CardBillDto, String, String) -> Unit,
+    onCreateAccount: (String, String, String, String, String, () -> Unit) -> Unit = { _, _, _, _, _, _ -> },
+    onLoadBillPreview: (CardBillDto, String) -> Unit = { _, _ -> },
+    onPayBillPreview: (CardBillDto, String, String, () -> Unit) -> Unit = { _, _, _, _ -> },
 ) {
     var payBillTarget by remember { mutableStateOf<CardBillDto?>(null) }
     var payReason by remember { mutableStateOf("") }
@@ -146,7 +147,10 @@ fun AccountsScreen(
                                     }
                                 }
                                 Button(
-                                    onClick = { payBillTarget = bill },
+                                    onClick = {
+                                        onLoadBillPreview(bill, "PROPORTIONAL")
+                                        payBillTarget = bill
+                                    },
                                     colors = ButtonDefaults.buttonColors(containerColor = FinancasColors.Primary),
                                 ) {
                                     Text("Quitar / Alocar fatura")
@@ -186,13 +190,19 @@ fun AccountsScreen(
     payBillTarget?.let { bill ->
         ConfirmFinancialSheet(
             title = "Quitar fatura ${bill.accountName}",
-            summary = "Distribuição proporcional cumulativa aos itens conhecidos (protegida contra paradoxo do Alabama). Itens sem classificação permanecem como pendência de acerto.",
+            summary = state.pendingBillPreviewSummary
+                ?: "Distribuição proporcional cumulativa aos itens conhecidos (protegida contra paradoxo do Alabama). Itens sem classificação permanecem como pendência de acerto.",
             reason = payReason,
             onReasonChange = { payReason = it },
             isSubmitting = state.isSubmitting,
+            errorMessage = state.formError,
+            versionConflictMessage = state.versionConflictMessage,
+            onReloadPreservingDraft = onRefresh,
             onConfirm = {
-                onPayBillPreview(bill, "PROPORTIONAL", payReason)
-                payBillTarget = null
+                onPayBillPreview(bill, "PROPORTIONAL", payReason) {
+                    payBillTarget = null
+                    payReason = ""
+                }
             },
             onDismiss = { payBillTarget = null },
         )
@@ -204,7 +214,7 @@ fun AccountsScreen(
         var ownership by remember { mutableStateOf("INDIVIDUAL") }
         var balance by remember { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { showNewAccount = false },
+            onDismissRequest = { if (!state.isSubmitting) showNewAccount = false },
             containerColor = FinancasColors.OverlaySurface,
             title = { Text("Nova conta ou cartão") },
             text = {
@@ -220,18 +230,22 @@ fun AccountsScreen(
                         FilterChip(selected = ownership == "JOINT", onClick = { ownership = "JOINT" }, label = { Text("Conjunta") })
                     }
                     MoneyInputField("Saldo conhecido (opcional)", balance, { balance = it })
+                    if (!state.formError.isNullOrBlank()) {
+                        Text(state.formError, color = FinancasColors.Danger, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onCreateAccount(name, type, ownership, balance, "Cadastro de conta")
-                        showNewAccount = false
+                        onCreateAccount(name, type, ownership, balance, "Cadastro de conta") {
+                            showNewAccount = false
+                        }
                     },
-                    enabled = name.isNotBlank(),
-                ) { Text("Salvar") }
+                    enabled = !state.isSubmitting && name.isNotBlank(),
+                ) { Text(if (state.isSubmitting) "Salvando..." else "Salvar") }
             },
-            dismissButton = { TextButton(onClick = { showNewAccount = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(enabled = !state.isSubmitting, onClick = { showNewAccount = false }) { Text("Cancelar") } },
         )
     }
 }

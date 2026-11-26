@@ -7,6 +7,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -50,6 +52,12 @@ interface RemoteGateway {
         functionName: String,
         body: JsonObject,
     ): CommandResult<ByteArray>
+
+    suspend fun uploadBinaryPut(
+        uploadUrl: String,
+        mimeType: String,
+        bytes: ByteArray,
+    ): CommandResult<Unit>
 }
 
 suspend inline fun <reified T> RemoteGateway.rpc(
@@ -145,10 +153,7 @@ class SupabaseGateway(
                     onAuthRequired()
                     CommandResult.Failure(CommandErrorCode.AUTH_REQUIRED, "Sessão expirada. Entre novamente.")
                 }
-                403 -> {
-                    onMfaRequired()
-                    CommandResult.Failure(CommandErrorCode.MFA_REQUIRED, "Confirme o segundo fator (MFA) para acessar.")
-                }
+                403 -> parseCommandEnvelope(response.status.value, text, deserializer)
                 else -> parseCommandEnvelope(response.status.value, text, deserializer)
             }
         } catch (_: IOException) {
@@ -221,6 +226,34 @@ class SupabaseGateway(
         }
     }
 
+    override suspend fun uploadBinaryPut(
+        uploadUrl: String,
+        mimeType: String,
+        bytes: ByteArray,
+    ): CommandResult<Unit> {
+        if (uploadUrl.isBlank()) {
+            return CommandResult.Failure(CommandErrorCode.VALIDATION_ERROR, "URL de envio ausente.")
+        }
+        return try {
+            val response = httpClient.put(uploadUrl) {
+                header(HttpHeaders.ContentType, mimeType)
+                setBody(bytes)
+            }
+            if (response.status.value in 200..299) {
+                CommandResult.Ok(Unit)
+            } else {
+                CommandResult.Failure(
+                    CommandErrorCode.PROVIDER_UNAVAILABLE,
+                    "Falha ao enviar arquivo ao armazenamento (HTTP ${response.status.value}).",
+                )
+            }
+        } catch (_: IOException) {
+            CommandResult.Failure(CommandErrorCode.OFFLINE, "Sem conexão para enviar o comprovante.")
+        } catch (_: Exception) {
+            CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Não foi possível enviar o comprovante.")
+        }
+    }
+
     private fun io.ktor.client.request.HttpRequestBuilder.applySupabaseHeaders() {
         header("apikey", publishableKey)
         accessTokenProvider()?.takeIf { it.isNotBlank() }?.let { token ->
@@ -233,6 +266,15 @@ class SupabaseGateway(
         bodyText: String,
         deserializer: KSerializer<T>,
     ): CommandResult<T> {
+        // HTTP 204 / resposta 2xx vazia (ex.: RPC void accept_shared_policy)
+        if (httpStatus in 200..299 && bodyText.isBlank()) {
+            return runCatching {
+                CommandResult.Ok(json.decodeFromJsonElement(deserializer, JsonObject(emptyMap())))
+            }.getOrElse {
+                CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Resposta vazia inesperada do servidor.")
+            }
+        }
+
         val element = runCatching { json.parseToJsonElement(bodyText) }.getOrNull()
         val obj = element as? JsonObject
         val okFlag = obj?.get("ok")?.jsonPrimitive?.booleanOrNull
@@ -241,18 +283,18 @@ class SupabaseGateway(
             val dataEl = obj["data"] ?: JsonObject(emptyMap())
             val parsedData = json.decodeFromJsonElement(deserializer, dataEl)
             val version = obj["version"]?.jsonPrimitive?.intOrNull ?: 1
-            val corrId = obj["correlationId"]?.jsonPrimitive?.content ?: UUID.randomUUID().toString()
+            val corrId = obj["correlationId"]?.jsonPrimitive?.contentOrNull ?: UUID.randomUUID().toString()
             return CommandResult.Ok(parsedData, version, corrId)
         }
 
         if (okFlag == false) {
-            val rawCode = obj["code"]?.jsonPrimitive?.content ?: "PROVIDER_UNAVAILABLE"
+            val rawCode = obj["code"]?.jsonPrimitive?.contentOrNull ?: "PROVIDER_UNAVAILABLE"
             val errorCode = CommandErrorCode.entries.firstOrNull { it.name == rawCode }
                 ?: CommandErrorCode.PROVIDER_UNAVAILABLE
             if (errorCode == CommandErrorCode.MFA_REQUIRED) onMfaRequired()
             if (errorCode == CommandErrorCode.AUTH_REQUIRED) onAuthRequired()
-            val message = obj["message"]?.jsonPrimitive?.content ?: "Não foi possível concluir a operação."
-            val corrId = obj["correlationId"]?.jsonPrimitive?.content ?: UUID.randomUUID().toString()
+            val message = obj["message"]?.jsonPrimitive?.contentOrNull ?: "Não foi possível concluir a operação."
+            val corrId = obj["correlationId"]?.jsonPrimitive?.contentOrNull ?: UUID.randomUUID().toString()
             val retry = obj["retryAfterSeconds"]?.jsonPrimitive?.intOrNull
             return CommandResult.Failure(errorCode, message, corrId, retry)
         }
@@ -265,19 +307,29 @@ class SupabaseGateway(
             }
         }
 
+        val postgrestMsg = obj?.get("message")?.jsonPrimitive?.contentOrNull.orEmpty()
+        val postgrestCode = obj?.get("code")?.jsonPrimitive?.contentOrNull.orEmpty()
         val fallbackCode = when (httpStatus) {
             401 -> {
                 onAuthRequired()
                 CommandErrorCode.AUTH_REQUIRED
             }
             403 -> {
-                onMfaRequired()
-                CommandErrorCode.FORBIDDEN
+                val isExplicitMfa = postgrestCode == "MFA_REQUIRED" ||
+                    postgrestMsg.contains("MFA_REQUIRED", ignoreCase = true) ||
+                    postgrestMsg.contains("aal2", ignoreCase = true)
+                if (isExplicitMfa) {
+                    onMfaRequired()
+                    CommandErrorCode.MFA_REQUIRED
+                } else {
+                    CommandErrorCode.FORBIDDEN
+                }
             }
             409 -> CommandErrorCode.VERSION_CONFLICT
             429 -> CommandErrorCode.RATE_LIMITED
             else -> CommandErrorCode.PROVIDER_UNAVAILABLE
         }
-        return CommandResult.Failure(fallbackCode, "Não foi possível concluir (HTTP $httpStatus).")
+        val msg = postgrestMsg.ifBlank { "Não foi possível concluir (HTTP $httpStatus)." }
+        return CommandResult.Failure(fallbackCode, msg)
     }
 }

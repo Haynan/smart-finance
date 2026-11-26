@@ -95,6 +95,12 @@ class DemoGateway : RemoteGateway {
         body: JsonObject,
     ): CommandResult<ByteArray> = CommandResult.Failure(CommandErrorCode.FORBIDDEN, DEMO_WRITE_MESSAGE)
 
+    override suspend fun uploadBinaryPut(
+        uploadUrl: String,
+        mimeType: String,
+        bytes: ByteArray,
+    ): CommandResult<Unit> = CommandResult.Failure(CommandErrorCode.FORBIDDEN, DEMO_WRITE_MESSAGE)
+
     companion object {
         const val DEMO_WRITE_MESSAGE = "Modo demonstração — conecte ao Supabase para salvar alterações."
     }
