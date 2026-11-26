@@ -1,0 +1,5 @@
+# Copie este arquivo para local.properties (ignorado pelo Git).
+# NUNCA adicione SUPABASE_SERVICE_ROLE_KEY, PLUGGY_CLIENT_SECRET ou senhas aqui.
+sdk.dir=C:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk
+SUPABASE_URL=https://<projeto>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=<chave-publica-anon-ou-publishable>

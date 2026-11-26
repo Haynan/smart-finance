@@ -1,19 +1,28 @@
-node_modules/
-.next/
-out/
-.vercel/
-.env*
-!.env.example
-coverage/
-playwright-report/
-test-results/
-*.tsbuildinfo
-next-env.d.ts
-*.log
+# Gradle & Android build artifacts
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local configuration & secrets (NEVER commit)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
 *.pem
-*.key
-*.dump
-*.age
-supabase/.temp/
-supabase/.branches/
-.playwright-mcp/
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Superpowers working scratch
+.superpowers/

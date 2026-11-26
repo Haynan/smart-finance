@@ -1,4 +1,4 @@
-name: Qualidade
+name: Qualidade Android
 
 on:
   workflow_dispatch:
@@ -9,33 +9,31 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    env:
-      APP_ENV: test
-      PLUGGY_MODE: mock
-      NEXT_TELEMETRY_DISABLED: '1'
-      SUPABASE_TELEMETRY_DISABLED: '1'
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
         with:
-          version: 10.34.9
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Permissão de execução do Gradle Wrapper
+        run: chmod +x ./gradlew
+
+      - name: Testes, Lint e Build APK (dados sintéticos)
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
+
+      - name: Publicar APK debug sintético (curta retenção)
+        uses: actions/upload-artifact@v4
         with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm db:start
-      - run: pnpm verify
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: failure()
-        with:
-          name: testes-sinteticos
-          path: |
-            coverage/coverage-summary.json
-            coverage/auth-artifacts-check.json
+          name: financas-do-casal-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 3
-          if-no-files-found: ignore
