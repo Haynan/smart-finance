@@ -53,12 +53,12 @@ Publicação na Google Play Store, Play Billing, Firebase/Crashlytics, pagamento
 
 | Camada | Tecnologia Definida | Aplicação |
 |---|---|---|
-| Linguagem | Kotlin 2.1.x | 100% do código do aplicativo e testes |
-| Build & SDK | Gradle 8.11.x (Kotlin DSL + `libs.versions.toml`), AGP 8.7.x, JDK 17 LTS | Módulo único `:app`; `minSdk = 26`, `compileSdk = 35`, `targetSdk = 35` |
-| Interface | Jetpack Compose + Material 3 + Navigation Compose | Frontend moderno mobile-first, preto & azul + Mulish local |
+| Linguagem | Kotlin 2.4.21 | 100% do código do aplicativo e testes |
+| Build & SDK | Gradle 9.9.2 (Kotlin DSL + `libs.versions.toml`), AGP 9.5.3 (Kotlin nativo), JDK 21 LTS | Módulo único `:app`; `minSdk = 26`, `compileSdk = 37.2`, `targetSdk = 37` |
+| Interface | Jetpack Compose (BOM `2026.11.01`) + Material 3 + Navigation Compose `2.10.2` | Frontend moderno mobile-first, preto & azul + Mulish local |
 | Gráficos | Compose `Canvas` nativo | Até 2 gráficos simultâneos com tabela equivalente e drill-down |
 | Dinheiro e Datas | `Long` (`Cents`) + `BigInteger` + `BigDecimal` (só parsing) + `java.time` | Zero `Float`/`Double` monetário; datas civis com âncora |
-| Rede / Backend | `supabase-kt` 3.x (`auth-kt`, `postgrest-kt`, `functions-kt`) + Ktor 3.x (`OkHttp`) + `kotlinx.serialization` | Views `public.*_read`, RPCs `public.*` e 3 Edge Functions com JWT AAL2 |
+| Rede / Backend | `supabase-kt` 3.9.0 (`auth-kt`, `postgrest-kt`, `functions-kt`) + Ktor 3.6.2 (`OkHttp`) + `kotlinx.serialization` 1.13.0 | Views `public.*_read`, RPCs `public.*` e 3 Edge Functions com JWT AAL2 |
 | DI | Injeção manual (`AppContainer`) | Sem Hilt/Dagger/Koin; simples, rápido e testável |
 | Preferências & Sessão | `DataStore Preferences` + Android Keystore (AES-256-GCM) | Preferências de UI e sessão JWT cifrada (sem cache de extratos no disco) |
 | Segurança Local | `BiometricPrompt` + `FLAG_SECURE` + `LogRedactor` | Desbloqueio rápido, proteção contra captura e redação de logs |

@@ -6,8 +6,8 @@ Aplicativo Android nativo de gestão financeira pessoal e compartilhada para uso
 
 ## Requisitos locais
 
-- **JDK 17 LTS** (Eclipse Temurin 17)
-- **Android SDK 35** (`platform-tools`, `build-tools;35.0.0`, `platforms;android-35`)
+- **JDK 21 LTS** (Amazon Corretto / Eclipse Temurin 21)
+- **Android SDK 37.2** (`platform-tools`, `build-tools;37.0.0`, `platforms;android-37.2`)
 - Opcional: **Android Studio** ou dispositivo Android (API 26+) com depuração USB / sideload habilitado
 
 ## Configuração local

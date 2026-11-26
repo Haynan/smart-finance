@@ -54,3 +54,7 @@
 4. **Pendências explícitas (`NOT_RUN` — dependem de ambiente externo):**
    - Homologação ao vivo com projeto Supabase provisionado (53 migrações extraídas de `archive/web-v1-final` + deploy das 3 Edge Functions + redirect `financasdocasal://auth/callback` no Google OAuth).
    - Assinatura do APK `release` com `keystore.properties` pessoal (mantido fora do git).
+
+### 26/11/2026 — Atualização Integral da Stack para Versões LTS / Estáveis de Novembro de 2026
+- **Stack atualizada:** JDK 21 LTS (`21.0.13.1`), Gradle `9.9.2`, AGP `9.5.3` (Kotlin nativo sem `kotlin-android`), Kotlin `2.4.21`, Android SDK `37.2` (`compileSdk = 37.2`, `targetSdk = 37`, `build-tools 37.0.0`), Compose BOM `2026.11.01`, `core-ktx 1.19.1`, `lifecycle 2.11.1`, `activity-compose 1.13.0`, `navigation-compose 2.10.2`, `datastore 1.3.0`, `browser 1.10.0`, `coroutines 1.11.0`, `serialization 1.13.0`, `supabase-kt 3.9.0`, `ktor 3.6.2`, `robolectric 4.18.1`, GitHub Actions (`checkout@v7`, `setup-java@v6`, `upload-artifact@v7`).
+- **Verificação local:** `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleRelease --console=plain` → **BUILD SUCCESSFUL** (`44/44` testes PASS, `0` falhas, `0` erros Lint, `app-debug.apk` 26,62 MB, `app-release-unsigned.apk` 4,20 MB).

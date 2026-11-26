@@ -11,11 +11,11 @@
 
 ## Stack e execução Android
 
-- **Kotlin 2.1.x**, **Jetpack Compose + Material 3**, **Navigation Compose**, **`supabase-kt` 3.x** (`auth-kt`, `postgrest-kt`, `functions-kt`), **Ktor 3.x (`OkHttp` + `MockEngine`)**, **`kotlinx.serialization`**, **`kotlinx.coroutines`**, **`DataStore Preferences`**, **`androidx.biometric`**, **JDK 17 LTS**, **Android SDK 35** (`minSdk = 26`, `compileSdk = 35`, `targetSdk = 35`).
+- **Kotlin 2.4.x**, **Jetpack Compose (BOM 2026.11.01) + Material 3**, **Navigation Compose 2.10.x**, **`supabase-kt` 3.9.x** (`auth-kt`, `postgrest-kt`, `functions-kt`), **Ktor 3.6.x (`OkHttp` + `MockEngine`)**, **`kotlinx.serialization` 1.13.x**, **`kotlinx.coroutines` 1.11.x**, **`DataStore Preferences` 1.3.x**, **`androidx.biometric`**, **JDK 21 LTS**, **Gradle 9.9.x / AGP 9.5.x (Kotlin nativo)**, **Android SDK 37.2** (`minSdk = 26`, `compileSdk = 37.2`, `targetSdk = 37`).
 - Arquitetura enxuta: **módulo único Gradle (`:app`)** e **injeção manual (`AppContainer`)** — sem Hilt/Dagger/Koin, sem multi-módulo prematuro, sem espelho Room das 53 migrações PostgreSQL e sem Firebase/Play Billing.
 - Visual obrigatório: frontend Android moderno para controle financeiro pessoal preservando a paleta escura **preto e azul** (`#0C0A09`, `#121216`, `#18181E`, `#202028`, `#2563EB`, `#60A5FA`, `#F2F2F2`, `#A1A1AA`) e fonte **Mulish** local (`res/font/mulish_variable.ttf`). Tokens completos em `docs/DESIGN_SYSTEM.md`.
 - Dinheiro exclusivamente em centavos inteiros (`Long` / `BigInteger` em somatórios; DTOs como string decimal inteira; `BigDecimal` apenas no parsing de entrada). **Proibido** `Float`/`Double` em cálculos financeiros. Desconhecido é `null`, nunca `0`.
-- Verificação local obrigatória: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease`. O workflow `.github/workflows/ci.yml` executa a mesma verificação com JDK 17 e dados sintéticos (sem segredos de produção nem publicação em loja).
+- Verificação local obrigatória: `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease`. O workflow `.github/workflows/ci.yml` executa a mesma verificação com JDK 21 LTS, Android SDK 37.2 e dados sintéticos (sem segredos de produção nem publicação em loja).
 
 ## Skills, Git e progresso
 
