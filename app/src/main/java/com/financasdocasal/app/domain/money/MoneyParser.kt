@@ -37,7 +37,7 @@ object MoneyParser {
             if (scaled.abs() > max) {
                 throw IllegalArgumentException("Valor fora do limite suportado.")
             }
-            Cents(scaled.longValueExact())
+            Cents(scaled.toLong())
         }
     }
 

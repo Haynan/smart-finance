@@ -101,10 +101,11 @@ class AuthAndHomeTest {
         val vm = HomeViewModel(SettlementReportsRepository(demo), RecurrencesRepository(demo))
         vm.load(YearMonth.of(2026, 11))
 
+        val snapshot = vm.uiState.value
         composeRule.setContent {
             FinancasTheme {
                 HomeScreen(
-                    state = vm.uiState.value,
+                    state = snapshot,
                     periodLabel = "Nov/2026",
                     privacyHidden = false,
                     onRetry = {},

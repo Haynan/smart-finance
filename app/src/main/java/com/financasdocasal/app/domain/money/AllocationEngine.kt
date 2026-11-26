@@ -38,7 +38,8 @@ object AllocationEngine {
         for (i in weights.indices) {
             val numerator = totalBig.multiply(BigInteger.valueOf(weights[i]))
             val (q, r) = numerator.divideAndRemainder(totalWeight)
-            quotients[i] = q.longValueExact()
+            require(q.bitLength() <= 63) { "Quociente monetário excede 64 bits." }
+            quotients[i] = q.toLong()
             remainders[i] = r
             assigned += quotients[i]
         }
