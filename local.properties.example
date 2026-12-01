@@ -1,5 +1,11 @@
 # Copie este arquivo para local.properties (ignorado pelo Git).
 # NUNCA adicione SUPABASE_SERVICE_ROLE_KEY, PLUGGY_CLIENT_SECRET ou senhas aqui.
 sdk.dir=C:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk
+
+# Opção 1 — Supabase local no Docker (Emulador Android):
+# SUPABASE_URL=http://10.0.2.2:54321
+# Opção 2 — Supabase local no Docker (Aparelho físico via `adb reverse tcp:54321 tcp:54321`):
+# SUPABASE_URL=http://127.0.0.1:54321
+# Opção 3 — Supabase Cloud:
 SUPABASE_URL=https://<projeto>.supabase.co
 SUPABASE_PUBLISHABLE_KEY=<chave-publica-anon-ou-publishable>

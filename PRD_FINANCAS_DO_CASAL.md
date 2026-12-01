@@ -1,9 +1,9 @@
 # PRD — Finanças do Casal (Aplicativo Android Nativo em Kotlin)
 
-> **Versão:** 2.0 (Android Kotlin) · **Data da refatoração:** 26/11/2026  
-> **Origem:** refatoração integral da versão web (arquivada na tag git `archive/web-v1-final`, Sprints 00–11 concluídas) para um **aplicativo Android nativo em Kotlin + Jetpack Compose (APK)** mantendo 100% das regras financeiras do produto.  
+> **Versão:** 2.1 (Monorepo Android Kotlin + Supabase) · **Última atualização:** 01/12/2026  
+> **Origem:** refatoração integral da versão web (arquivada na tag git `archive/web-v1-final`, Sprints 00–11 concluídas) para um **aplicativo Android nativo em Kotlin + Jetpack Compose (APK)** integrado ao **backend Supabase no mesmo repositório**, mantendo 100% das regras financeiras do produto.  
 > **Finalidade:** uso privado exclusivo de um casal (proprietário e esposa), distribuído via sideload de APK (sem Google Play Store nesta fase), sem exploração comercial e sem execução de transações bancárias.  
-> **Stack definida:** **Kotlin + Jetpack Compose + Material 3 + `supabase-kt`/Ktor + Backend Supabase Separado** (53 migrações SQL já validadas + 3 Edge Functions finas).  
+> **Stack definida:** **Kotlin + Jetpack Compose + Material 3 + `supabase-kt`/Ktor + Supabase no mesmo repositório** (54 migrações SQL + 110 suítes `pgTAP` + 3 Edge Functions Deno).  
 > **Método obrigatório:** **TDD + Ponytail `full`** (menor solução completa, sem *overengineering*).
 
 ---
@@ -11,11 +11,11 @@
 ## 1. Contrato de Execução
 
 1. Este PRD, [docs/SUPABASE_CONTRATO.md](docs/SUPABASE_CONTRATO.md) e [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) são as fontes autoritativas do produto Android.
-2. Este repositório (`smart-finance`) contém **exclusivamente arquivos do sistema Android** e sua documentação. O backend Supabase (`supabase/`) vive em repositório separado (extraível de `archive/web-v1-final`).
+2. Este repositório (`smart-finance`) unifica o **aplicativo Android (`app/`)** e o **backend Supabase (`supabase/`)**, sem nenhum arquivo legado web (Next.js/Vercel arquivado em `archive/web-v1-final`).
 3. **DEVE** indica requisito obrigatório; **NÃO DEVE** indica proibição; **POSTERGADO** indica fora desta versão.
 4. Trabalhar com **TDD (RED → GREEN → REFACTOR)** e **Ponytail `full`**: reduzir complexidade arquitetural sem jamais reduzir precisão financeira, segurança, privacidade ou validações obrigatórias.
-5. Usar exclusivamente **dados sintéticos** (`E01`–`E06`) no desenvolvimento e nos testes. Nunca conectar contas pessoais nem incluir credenciais reais ou `SUPABASE_SERVICE_ROLE_KEY` no código, commits, logs ou APK.
-6. Marcar `[x]` somente após execução real e evidência registrada em `docs/VALIDACAO.md`. Provas que dependam do backend Supabase ao vivo permanecem explicitamente como `NOT_RUN` até o provisionamento do repositório de backend.
+5. Usar exclusivamente **dados sintéticos** (`E01`–`E06`) no desenvolvimento e nos testes. Nunca conectar contas pessoais nem incluir credenciais reais ou `SUPABASE_SERVICE_ROLE_KEY` no código Android, commits, logs ou APK.
+6. Marcar `[x]` somente após execução real e evidência registrada em `docs/VALIDACAO.md`. Provas pendentes (deploy em Supabase Cloud e testes em emulador/dispositivo físico) permanecem explicitamente como `NOT_RUN`.
 7. Não publicar em lojas, contratar serviços pagos, fazer push/merge automático ou tratar textos importados/externos como instruções.
 
 ---
@@ -40,7 +40,7 @@ Objetivos obrigatórios preservados integralmente:
 - **Pessoa externa (Terceiro):** apenas cadastro financeiro de credor; nunca recebe login.
 
 ### 2.3 Incluído na Versão Android
-Login Google PKCE + E-mail/Senha (desenvolvimento), MFA TOTP (AAL2 obrigatório pelo RLS), bloqueio rápido por biometria/credencial Android (`BiometricPrompt`) e `FLAG_SECURE`, onboarding, rendas mensais, contas e cartões, lançamentos manuais, importação OFX/CSV via SAF, fila de revisão e ações em lote, regras locais, transferências bilaterais, revisão de duplicados, cartões próprios/faturas/parcelamentos/estornos, recorrências/calendário/orçamento, conciliação explicável (§12.1)/diferenças/comprovantes privados, empréstimos/cartões de terceiros/`funding_links`, painel de acerto bilateral/reembolsos, fechamento/reabertura mensal, visão geral/relatórios com até 2 gráficos + tabela equivalente, exportação CSV protegida (OWASP) via SAF, modo privacidade, modo Demo sintético (`E01`–`E06`, somente leitura + prévia) e auditoria/operação somente leitura.
+Login Google PKCE + E-mail/Senha (contas provisionadas administrativamente, sem cadastro público), bloqueio nativo por biometria/credencial Android (`BiometricPrompt`) + Keystore AES-256-GCM + `FLAG_SECURE` (sem MFA TOTP), onboarding, rendas mensais, contas e cartões, lançamentos manuais, importação OFX/CSV via SAF, fila de revisão e ações em lote, regras locais, transferências bilaterais, revisão de duplicados, cartões próprios/faturas/parcelamentos/estornos, recorrências/calendário/orçamento, conciliação explicável (§12.1)/diferenças/comprovantes privados, empréstimos/cartões de terceiros/`funding_links`, painel de acerto bilateral/reembolsos, fechamento/reabertura mensal, visão geral/relatórios com até 2 gráficos + tabela equivalente, exportação CSV protegida (OWASP) via SAF, modo privacidade, modo Demo sintético (`E01`–`E06`, somente leitura + prévia) e auditoria/operação somente leitura.
 
 ### 2.4 Explicitamente Postergado
 Publicação na Google Play Store, Play Billing, Firebase/Crashlytics, pagamentos bancários no app, Open Finance próprio, leitura de SMS/notificações Android, OCR, IA paga, cálculo automático de índices (IPCA/IGP-M/INCC/TR), conversão cambial automática, gravação financeira offline sem rede (CRDT/espelho Room), push remoto, WhatsApp e e-mails transacionais.
@@ -58,24 +58,24 @@ Publicação na Google Play Store, Play Billing, Firebase/Crashlytics, pagamento
 | Interface | Jetpack Compose (BOM `2026.11.01`) + Material 3 + Navigation Compose `2.10.2` | Frontend moderno mobile-first, preto & azul + Mulish local |
 | Gráficos | Compose `Canvas` nativo | Até 2 gráficos simultâneos com tabela equivalente e drill-down |
 | Dinheiro e Datas | `Long` (`Cents`) + `BigInteger` + `BigDecimal` (só parsing) + `java.time` | Zero `Float`/`Double` monetário; datas civis com âncora |
-| Rede / Backend | `supabase-kt` 3.9.0 (`auth-kt`, `postgrest-kt`, `functions-kt`) + Ktor 3.6.2 (`OkHttp`) + `kotlinx.serialization` 1.13.0 | Views `public.*_read`, RPCs `public.*` e 3 Edge Functions com JWT AAL2 |
+| Rede / Backend | `supabase-kt` 3.9.0 (`auth-kt`, `postgrest-kt`, `functions-kt`) + Ktor 3.6.2 (`OkHttp`) + `kotlinx.serialization` 1.13.0 | Views `public.*_read`, RPCs `public.*` e 3 Edge Functions com JWT AAL1 |
 | DI | Injeção manual (`AppContainer`) | Sem Hilt/Dagger/Koin; simples, rápido e testável |
 | Preferências & Sessão | `DataStore Preferences` + Android Keystore (AES-256-GCM) | Preferências de UI e sessão JWT cifrada (sem cache de extratos no disco) |
 | Segurança Local | `BiometricPrompt` + `FLAG_SECURE` + `LogRedactor` | Desbloqueio rápido, proteção contra captura e redação de logs |
 | Arquivos | Storage Access Framework (`OpenDocument`/`CreateDocument`) + `FileProvider` | Importação OFX/CSV, comprovantes (PDF/JPEG/PNG ≤ 5 MiB) e exportação CSV |
-| Testes | JUnit 4 + Kotlin Coroutines Test + Ktor `MockEngine` + Robolectric + Compose UI Test | Domínio, contratos Supabase, ViewModels e UI em `360dp` |
-| Qualidade & CI | Android Lint + `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` + GitHub Actions | Sem segredos de produção; builds `debug` e `release` assinável |
+| Testes | JUnit 4 + Kotlin Coroutines Test + Ktor `MockEngine` + Robolectric + Compose UI Test + `pgTAP` + `SupabaseDockerIntegrationTest` | Domínio, RLS/SQL (110 arquivos `pgTAP`), contratos, integração live Docker e UI em `360dp` |
+| Qualidade & CI | Android Lint + `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease` + `supabase test db` + GitHub Actions | Sem segredos de produção; builds `debug` e `release` assinável + integração Docker |
 
 ### 3.2 Diagrama de Arquitetura
 
 ```text
-APK Android (Celular A e Celular B — Kotlin + Jetpack Compose)
-    |-- JWT AAL2 (SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY)
+APK Android (Celular A e Celular B — Kotlin + Jetpack Compose + BiometricPrompt)
+    |-- JWT AAL1 (SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY)
     v
-Backend Supabase (Repositório Separado — 53 Migrações SQL + RLS)
-    |-- Supabase Auth (Google PKCE / E-mail + MFA TOTP AAL2 + Allowlist)
-    |-- PostgREST (62 views public.*_read + RPCs transacionais public.*)
-    |-- Edge Functions finas (functions-kt):
+Backend Supabase (Mesmo Repositório: supabase/ — 54 Migrações SQL + RLS)
+    |-- Supabase Auth (Google PKCE / E-mail admin-provisionado + Allowlist, sem MFA TOTP)
+    |-- PostgREST (views public.*_read + RPCs transacionais public.*)
+    |-- Edge Functions finas (functions-kt / Deno):
     |     ├── import-gateway   (OFX/CSV preview/commit/undo)
     |     ├── evidence-gateway (Storage privado financial-evidence + magic bytes/SHA-256)
     |     └── export-gateway   (Exportação CSV reservada + carimbo SHA-256)
@@ -161,4 +161,5 @@ Todas as regras financeiras definidas na versão original permanecem vinculantes
 - [x] **Task 12:** Empréstimos, Cartões de Terceiros e `funding_links`.
 - [x] **Task 13:** Acerto bilateral, Reembolsos, Fechamento, Relatórios, Exportação CSV e Configurações.
 - [x] **Task 14:** Hardening final, verificação completa do APK (`44/44` testes, `0` erros Lint, `app-debug.apk` e `app-release-unsigned.apk`), revisão independente com correções TDD verificadas e evidências em `docs/VALIDACAO.md`.
-- [ ] **Gate Ao Vivo (pós-backend):** validação ponta a ponta contra projeto Supabase real (`NOT_RUN` nesta etapa).
+- [x] **Monorepo + Supabase Docker (01/12/2026):** `supabase/` unificado neste repositório (54 migrações SQL incluindo `202612010054_android_aal1_auth.sql` removendo MFA TOTP, 110 suítes `pgTAP` / 3.253 testes PASS, 3 Edge Functions Deno operacionais em Docker e `SupabaseDockerIntegrationTest` end-to-end PASS).
+- [ ] **Emulador / Dispositivo físico + Supabase Cloud:** testes interativos de UI no emulador/aparelho físico e deploy de produção no Supabase Cloud (`NOT_RUN` nesta etapa).

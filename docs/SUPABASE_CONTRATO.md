@@ -1,7 +1,9 @@
-# Contrato Congelado do Backend Supabase — Finanças do Casal (Android)
+# Contrato do Backend Supabase — Finanças do Casal (Monorepo Android + Supabase)
 
-**Origem:** extraído integralmente de `supabase/migrations/` (53 migrações) e `src/server/db/database.types.ts` na tag `archive/web-v1-final` antes da limpeza do repositório para Android puro.  
-**Autorização:** todas as leituras (`public.*_read`, `security_invoker = true`) e RPCs autenticadas exigem JWT válido do Supabase Auth em **`aal2`** (MFA TOTP) + membership ativo + aceite da versão atual da política de visibilidade compartilhada. **Nenhuma `service_role` key é embutida no APK.**
+**Origem:** 53 migrações originais restauradas de `archive/web-v1-final` + migração aditiva `202612010054_android_aal1_auth.sql` (`supabase/migrations/`, total de 54 migrações) + 3 Edge Functions Deno (`supabase/functions/`), unificadas neste mesmo repositório.  
+**Autorização:** todas as leituras (`public.*_read`, `security_invoker = true`) e RPCs autenticadas exigem JWT válido do Supabase Auth em **`aal1`** (sem MFA TOTP) + membership ativo na allowlist (`private.allowed_identities`) + aceite da versão atual da política de visibilidade compartilhada (`my_membership`). A proteção de dispositivo é feita nativamente no Android via `BiometricPrompt` + Keystore AES-256-GCM + `FLAG_SECURE`. **Nenhuma `service_role` key é embutida no APK.**
+
+> **Nota sobre e-mail/senha (Opção A):** `[auth.email] enable_signup = false` em `supabase/config.toml` e o hook `private.before_user_created` continuam bloqueando cadastros públicos via `/auth/v1/signup`. Contas por e-mail são provisionadas apenas administrativamente (ou via `seed.sql` local) e vinculadas à allowlist por `private.link_authorized_user`. Google OAuth PKCE (`financasdocasal://auth/callback`) aceita apenas e-mails presentes na allowlist.
 
 ---
 
@@ -37,7 +39,7 @@ Todas as RPCs de comando e Edge Functions retornam JSON estrito no formato:
 
 ---
 
-## 2. Tabelas e Views `public.*_read` (PostgREST com JWT AAL2)
+## 2. Tabelas e Views `public.*_read` (PostgREST com JWT AAL1)
 
 Paginação padrão das coleções: 50 registros por página com ordenação determinística.
 
@@ -95,7 +97,7 @@ Paginação padrão das coleções: 50 registros por página com ordenação det
 
 ---
 
-## 3. RPCs `public.*` Chamadas Diretamente pelo APK (JWT AAL2)
+## 3. RPCs `public.*` Chamadas Diretamente pelo APK (JWT AAL1)
 
 | Domínio | RPCs de Leitura / Prévia | RPCs de Comando (`p_key`, `p_version`, `p_reason`) |
 |---|---|---|
@@ -112,25 +114,25 @@ Paginação padrão das coleções: 50 registros por página com ordenação det
 
 ---
 
-## 4. Contrato das 3 Supabase Edge Functions (`functions-kt`, JWT AAL2)
+## 4. Contrato das 3 Supabase Edge Functions (`supabase/functions/`, JWT AAL1)
 
-As 53 migrações originais permanecem intactas. Os 3 fluxos cujas RPCs/Storage exigem `service_role` nas migrações `0016`, `0033`, `0036` e `0052` são encapsulados por 3 Edge Functions finas no repositório de backend Supabase (todas validam JWT AAL2 + membership + aceite de política antes de acionar `service_role` no servidor):
+As 53 migrações originais permanecem preservadas e complementadas por `202612010054_android_aal1_auth.sql`. Os 3 fluxos cujas RPCs/Storage exigem `service_role` nas migrações `0016`, `0033`, `0036` e `0052` são encapsulados por 3 Edge Functions Deno finas em `supabase/functions/` (todas validam JWT via `auth.getUser(token)` em `_shared/auth.ts`, `verify_jwt = false` no `config.toml`, antes de acionar `service_role` somente no servidor):
 
 ### 4.1 `import-gateway` (Importação e Undo OFX/CSV)
 - `POST /functions/v1/import-gateway` com JSON `{ "action": "PREVIEW" | "COMMIT" | "PREVIEW_UNDO" | "UNDO", ... }`:
-  - `PREVIEW`: recebe `{ accountId, accountVersion, manifest, rows }` (blocos de até 200 linhas, arquivo ≤ 2 MiB e ≤ 10.000 linhas) → executa `preview_file_import_batch` e retorna `CommandResult<FileImportPreview>` com `approvals`, `counts`, `candidates` e `batch`.
-  - `COMMIT`: recebe `{ accountId, accountVersion, manifest, rows, approved, version, key, reason }` → executa `commit_file_import_batch` por bloco de 200 linhas e retorna `CommandResult<FileImportCommit>`.
-  - `PREVIEW_UNDO`: recebe `{ batchId }` → executa `preview_undo_file_import` e retorna `CommandResult<FileImportUndoPreview>`.
-  - `UNDO`: recebe `{ batchId, approved, version, key, reason }` → executa `undo_file_import` e retorna `CommandResult<FileImportUndoResult>`.
+  - `PREVIEW`: recebe `{ accountId, accountVersion, format, fileHash, fileBytes, totalRows, startOrdinal, currency, sourceAccountReference, sourceAccountType, rows }` (blocos de até 200 linhas, arquivo ≤ 2 MiB e ≤ 10.000 linhas) → executa `preview_file_import_batch` e retorna `CommandResult` (normalizando `version = 0` quando `batch === null`).
+  - `COMMIT`: extrai o bloco interno `approval` de `approved`, resolve `p_version` (`0` para lote novo) e executa `commit_file_import_batch` por bloco de 200 linhas.
+  - `PREVIEW_UNDO`: recebe `{ batchId }` → executa `preview_undo_file_import`.
+  - `UNDO`: recebe `{ batchId, approved, version, key, reason }`, extrai `approval` e executa `undo_file_import`.
 
 ### 4.2 `evidence-gateway` (Comprovantes Privados `financial-evidence`)
 - `POST /functions/v1/evidence-gateway` com JSON `{ "action": "PREPARE" | "CONFIRM" | "DOWNLOAD_TICKET" | "DELETE", ... }`:
-  - `PREPARE`: `{ target: { kind: "OBLIGATION"|"PAYMENT"|"JUSTIFICATION", id }, name, type, size, key }` → reserva via `reserve_financial_evidence` e retorna URL assinada de upload ao bucket `financial-evidence` (`id`, `version`, `path`, `uploadUrl`, `mimeType`).
-  - `CONFIRM`: `{ id, version, key }` → baixa/valida magic bytes, tamanho (≤ 5 MiB) e `SHA-256` no servidor e chama `finalize_financial_evidence`.
-  - `DOWNLOAD_TICKET`: `{ id }` → emite ticket de 60s via `issue_financial_evidence_download` + `consume_financial_evidence_download` e transmite bytes privados (`application/pdf`, `image/jpeg` ou `image/png`) com `Cache-Control: private, no-store`.
-  - `DELETE`: `{ id, version, key, confirmed: true, reason }` → chama `request_delete_financial_evidence` e agenda limpeza física segura.
+  - `PREPARE`: `{ target: { kind: "OBLIGATION"|"PAYMENT"|"JUSTIFICATION", id }, name, type, size, key }` → reserva via `reserve_financial_evidence` (JWT do usuário) e gera URL assinada de upload no bucket privado `financial-evidence` (caminho relativo `/storage/v1/...` em HTTP local para compatibilidade com Docker, emulador `10.0.2.2` e LAN; HTTPS absoluto no Cloud).
+  - `CONFIRM`: `{ id, storagePath, sha256, version, key }` → baixa o objeto do bucket privado, valida **magic bytes reais** (`PDF`/`JPEG`/`PNG`), tamanho (≤ 5 MiB) e `SHA-256` no servidor (removendo o objeto do Storage e devolvendo `VALIDATION_ERROR` se forjado) e chama `finalize_financial_evidence`.
+  - `DOWNLOAD_TICKET`: `{ id }` → emite e consome ticket de 60s via `issue_financial_evidence_download` + `consume_financial_evidence_download` e devolve os bytes privados com `Cache-Control: private, no-store` e `X-Content-Type-Options: nosniff`.
+  - `DELETE`: `{ id, version, key, confirmed: true, reason }` → chama `request_delete_financial_evidence`, remove fisicamente o arquivo do bucket quando `removalReady = true` e conclui com `finish_delete_financial_evidence`.
 
 ### 4.3 `export-gateway` (Exportação CSV Reservada com `SHA-256`)
-- `POST /functions/v1/export-gateway` com JSON `{ "filters": { "dataset": "transactions"|"obligations"|"shares"|"debts"|"reconciliations", "fromMonth": "YYYY-MM", "toMonth": "YYYY-MM", "source"?: ..., "status"?: ... }, "cursor"?: { "date": "YYYY-MM-DD", "id": "uuid" } }`:
-  - Executa `reserve_financial_export` (JWT do usuário) seguido de `read_reserved_financial_export` (`service_role` no servidor).
-  - Retorna `CommandResult<ExportPage>` contendo `rows` (até 50 linhas), `nextCursor`, `totalRows` e `sha256` (na primeira e na última página). O cliente Android confere o `SHA-256` localmente antes de gravar o arquivo CSV protegido (UTF-8 BOM, `;`, escape OWASP) via SAF.
+- `POST /functions/v1/export-gateway` com JSON `{ "filters": { "dataset": "transactions"|"obligations"|"shares"|"debts"|"reconciliations", "fromMonth": "YYYY-MM", "toMonth": "YYYY-MM" }, "cursor"?: { "date": "YYYY-MM-DD", "id": "uuid" } }`:
+  - Normaliza `dataset` para maiúsculas e `from`/`to` para `YYYY-MM-01`, executa `reserve_financial_export` (JWT do usuário) seguido de `read_reserved_financial_export` (`service_role` no servidor).
+  - Retorna `CommandResult<ExportPageDto>` contendo `columns`, `rows` (matrizes de strings ordenadas), `nextCursor`, `totalRows` e `sha256` compatível com o cálculo local do Android (`rows.joinToString("\n")` em JSON compacto) antes de gravar o CSV protegido (UTF-8 BOM, `;`, escape OWASP) via SAF.

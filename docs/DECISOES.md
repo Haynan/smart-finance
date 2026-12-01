@@ -30,3 +30,16 @@ Todas as regras financeiras definidas nas Sprints 00–11 permanecem inalteradas
 - **Conciliação e evidências (US-08-01..05):** score determinístico 0–100 (§12.1), máximo 5 sugestões, confirmação humana obrigatória; diferença separada em reajuste regular, encargo evitável bruto e desconto; comprovantes PDF/JPEG/PNG até 5 MiB validados por magic bytes e SHA-256; reversão auditada sem apagar movimento.
 - **Empréstimos e cartões de terceiros (US-09-01..05):** dois calendários independentes (`E04`/`E05`), renegociação preservando pagos, `funding_links` (`E06`) evitando acerto duplo.
 - **Acerto, fechamento e relatórios (US-10-01..05):** acerto bilateral com soma zero (`E01`), reembolso conciliado, fechamento com exceções explícitas, relatórios competência vs caixa com denominador confirmado e exportação CSV UTF-8 BOM `;` protegida contra OWASP CSV Injection.
+
+## Integração Monorepo Android + Supabase em Docker e Remoção de MFA TOTP (01/12/2026)
+
+- **Contexto:** o proprietário decidiu unificar o aplicativo Android (`app/`) e o backend Supabase (`supabase/`) em um único repositório (`smart-finance`), validando tudo primeiro via **Supabase Docker local** antes de avançar para emulador Android e deploy em nuvem.
+- **Abordagem 1 aprovada (53 migrações restauradas + 1 migração aditiva + 3 Edge Functions Deno):**
+  - Restauradas integralmente as 53 migrações SQL, `seed.sql` e 99 suítes `pgTAP` da tag `archive/web-v1-final`, sem trazer nenhum arquivo web (Next.js/TypeScript).
+  - Adicionada a migração `supabase/migrations/202612010054_android_aal1_auth.sql` para remover a exigência de `aal2`/MFA TOTP nas 30 funções PostgreSQL, preservar 100% do isolamento RLS por `household_id` + allowlist (`private.allowed_identities`) + aceite de política compartilhada e garantir o bucket privado `financial-evidence`.
+  - Implementadas as 3 Edge Functions Deno (`import-gateway`, `evidence-gateway`, `export-gateway`) em `supabase/functions/`, validando JWT via `auth.getUser(token)` antes de acionar `service_role` exclusivamente no servidor.
+- **Remoção de MFA TOTP e Opção A para e-mail/senha:**
+  - Como o app é privado para dois celulares (fora da Play Store), a proteção de dispositivo usa **biometria/PIN nativo do Android (`BiometricPrompt`) + Keystore AES-256-GCM + `FLAG_SECURE`** em vez de TOTP no Supabase.
+  - E-mail/senha funciona apenas para contas provisionadas administrativamente (`[auth.email] enable_signup = false` + hook `private.before_user_created` bloqueando cadastros públicos); `private.link_authorized_user` vincula contas `email` e `google` presentes na allowlist.
+- **Contratos reais alinhados pela suíte live Docker (`SupabaseDockerIntegrationTest`):**
+  - `save_onboarding` (`step = "ready"`, `version = 0`), `create_manual_account` (`ownerId` explícito inclusive `null` para contas `JOINT`), `import-gateway` (`version = 0` para lote novo e extração de `approval`), `evidence-gateway` (URL relativa em HTTP local para compatibilidade com JVM `127.0.0.1`, emulador `10.0.2.2` e LAN + validação server-side de magic bytes/SHA-256) e `SettlementReportsRepository` (mapeamento dos payloads aninhados reais do PostgreSQL 17).

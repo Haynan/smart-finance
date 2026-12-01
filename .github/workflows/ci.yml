@@ -1,4 +1,4 @@
-name: Qualidade Android
+name: Qualidade Android e Integração Supabase
 
 on:
   push:
@@ -43,3 +43,61 @@ jobs:
           name: financas-do-casal-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 3
+
+  supabase-integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar JDK 21 LTS
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Configurar Android SDK 37.2
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"
+
+      - name: Configurar Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Subir Supabase local no Docker
+        run: supabase start
+
+      - name: Executar testes pgTAP (54 migrações + RLS + AAL1)
+        run: supabase test db
+
+      - name: Servir Edge Functions e executar integração live do cliente Android
+        run: |
+          chmod +x ./gradlew
+          supabase functions serve --no-verify-jwt > /tmp/supabase-functions.log 2>&1 &
+          FN_PID=$!
+          trap 'kill $FN_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 30); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:54321/functions/v1/export-gateway -H "Content-Type: application/json" -d '{}' || true)
+            if [ "$STATUS" = "401" ]; then
+              echo "Edge Functions prontas (HTTP 401 esperado sem JWT)."
+              break
+            fi
+            sleep 1
+          done
+
+          supabase status -o env > /tmp/supabase.env
+          API_URL=$(grep -E '^API_URL=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')
+          ANON_KEY=$(grep -E '^ANON_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')
+
+          SUPABASE_LIVE_URL="$API_URL" SUPABASE_LIVE_ANON_KEY="$ANON_KEY" \
+            ./gradlew testDebugUnitTest --tests "*SupabaseDockerIntegrationTest" --rerun --no-daemon
+
+      - name: Encerrar Supabase Docker
+        if: always()
+        run: supabase stop --no-backup || true
