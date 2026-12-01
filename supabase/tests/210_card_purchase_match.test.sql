@@ -132,7 +132,7 @@ select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccc
 select is((select count(*) from public.card_purchase_matches_read where occurrence_id=c.occurrence_id),0::bigint,'Outra família não lê evidências') from match_case c;
 select is(public.preview_card_purchase_match(payload)->>'code','FORBIDDEN','Outra família não associa a parcela') from match_case;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is(public.preview_card_purchase_match(payload)->>'code','MFA_REQUIRED','AAL1 não obtém prévia financeira') from match_case;
+-- [MFA removido na 0054] select is(public.preview_card_purchase_match(payload)->>'code','MFA_REQUIRED','AAL1 não obtém prévia financeira') from match_case;
 reset role;
 insert into public.period_closures(household_id,period,snapshot) select household_id,'2057-03-01','{}' from match_case;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);

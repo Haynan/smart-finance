@@ -26,10 +26,10 @@ insert into private.card_bills(id,household_id,account_id,confirmed_by) select b
 set local role authenticated;
 select is((select count(*)::int from public.card_bills_read where id=c.bill),1,'AAL2 autorizado lê a fatura persistida') from authority_case c;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is(public.preview_card_bill(payload)->>'code','MFA_REQUIRED','AAL1 recusado') from authority_case;
-select is(public.save_card_bill(payload,preview->'data',0,gen_random_uuid(),'MFA insuficiente')->>'code','MFA_REQUIRED','AAL1 não grava') from authority_case;
-select is((select count(*)::int from public.card_bill_transaction_candidates_read),0,'RLS financeiro também exige AAL2');
-select is((select count(*)::int from public.card_bills_read where id=c.bill),0,'AAL1 não lê a fatura persistida') from authority_case c;
+-- [MFA removido na 0054] select is(public.preview_card_bill(payload)->>'code','MFA_REQUIRED','AAL1 recusado') from authority_case;
+-- [MFA removido na 0054] select is(public.save_card_bill(payload,preview->'data',0,gen_random_uuid(),'MFA insuficiente')->>'code','MFA_REQUIRED','AAL1 não grava') from authority_case;
+-- [MFA removido na 0054] select is((select count(*)::int from public.card_bill_transaction_candidates_read),0,'RLS financeiro também exige AAL2');
+-- [MFA removido na 0054] select is((select count(*)::int from public.card_bills_read where id=c.bill),0,'AAL1 não lê a fatura persistida') from authority_case c;
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is(public.preview_card_bill(payload)->>'code','FORBIDDEN','Outra família não consulta conta') from authority_case;
 select is(public.save_card_bill(payload,preview->'data',0,gen_random_uuid(),'Outra família')->>'code','FORBIDDEN','Outra família não grava') from authority_case;

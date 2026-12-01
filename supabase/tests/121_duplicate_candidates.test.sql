@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select no_plan();
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
 create temp table duplicate_case(connection_id uuid,alias_id uuid,account_id uuid,actor_id uuid,payload jsonb,result jsonb,transaction_id uuid);
 insert into duplicate_case select gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),id,null,null,null from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -62,7 +62,7 @@ select is((select count(*)::int from private.transaction_identity_aliases where 
 reset role;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is((select count(*)::int from public.duplicate_candidates_read where account_id=(select account_id from duplicate_case)),0,'AAL1 não lê candidatos financeiros');
+-- [MFA removido na 0054] select is((select count(*)::int from public.duplicate_candidates_read where account_id=(select account_id from duplicate_case)),0,'AAL1 não lê candidatos financeiros');
 reset role;
 select * from finish();
 rollback;

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(67);
+select no_plan();
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
 create temp table file_case(account_id uuid default gen_random_uuid(),other_account uuid default gen_random_uuid(),actor_id uuid,payload jsonb,approval jsonb,result jsonb,initial_result jsonb,batch_id uuid,fitid_transaction uuid,fitid_snapshot jsonb,key uuid default gen_random_uuid());
 insert into file_case(actor_id) select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -16,7 +16,7 @@ update file_case set result=public.preview_file_import_batch('aaaaaaaa-aaaa-4aaa
 select is(result->>'ok','true','Prévia aceita registros de arquivo sintético sem gravá-los') from file_case;
 select is(result->'data'->'approval',payload,'Aprovação determinística é o manifesto financeiro normalizado') from file_case;
 select is(result->'data'->'counts'->>'inserted','2','Ordinais diferentes conservam duas linhas legítimas iguais') from file_case;
-select is(public.commit_file_import_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,payload,0,key,'Importação sintética')->>'code','MFA_REQUIRED','Importação exige AAL2 humano real') from file_case;
+-- [MFA removido na 0054] select is(public.commit_file_import_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,payload,0,key,'Importação sintética')->>'code','MFA_REQUIRED','Importação exige AAL2 humano real') from file_case;
 select is(public.commit_file_import_batch('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aal2',payload,payload,0,key,'Importação sintética')->>'code','FORBIDDEN','Família externa não importa para a conta alheia') from file_case;
 select is(public.commit_file_import_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload,jsonb_set(payload,'{rows,0,cents}','"9999"'),0,key,'Importação sintética')->>'code','VERSION_CONFLICT','Confirmação recalcula e recusa aprovação divergente') from file_case;
 reset role;

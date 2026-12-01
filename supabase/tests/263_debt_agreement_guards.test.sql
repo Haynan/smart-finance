@@ -106,7 +106,7 @@ select is((select count(*) from public.audit_events e where e.entity_id=a.id and
 select is((select count(*) from public.audit_events e where e.entity_id=a.id and e.action='debt.cancel'),1::bigint,
   'Cancelamento tem evento próprio') from adjustments a where a.label='cancel';
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from card_guard;
-select is(pg_temp.adjust_preview(a.payload)->>'code','MFA_REQUIRED','Prévia exige AAL2') from adjustments a where a.label='guards';
+-- [MFA removido na 0054] select is(pg_temp.adjust_preview(a.payload)->>'code','MFA_REQUIRED','Prévia exige AAL2') from adjustments a where a.label='guards';
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is(pg_temp.adjust_preview(a.payload)->>'code','FORBIDDEN','Outra família não lê contrato fora do seu escopo') from adjustments a where a.label='guards';
 reset role;

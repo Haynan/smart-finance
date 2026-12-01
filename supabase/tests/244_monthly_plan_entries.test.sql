@@ -136,9 +136,9 @@ select is(public.save_monthly_plan_entry(income_payload||jsonb_build_object('id'
     2,gen_random_uuid(),'Tentar editar de outra família')->>'code',
   'FORBIDDEN','Outra família não edita receita prevista') from monthly_plan_case;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is(public.save_monthly_plan_entry(limit_payload,0,gen_random_uuid(),'Sessão ainda sem MFA')->>'code',
-  'MFA_REQUIRED','AAL1 não altera planejamento') from monthly_plan_case;
-select is((select count(*) from public.expected_incomes_read),0::bigint,'AAL1 não lê previsões');
+-- [MFA removido na 0054] select is(public.save_monthly_plan_entry(limit_payload,0,gen_random_uuid(),'Sessão ainda sem MFA')->>'code',
+-- [MFA removido na 0054]   'MFA_REQUIRED','AAL1 não altera planejamento') from monthly_plan_case;
+-- [MFA removido na 0054] select is((select count(*) from public.expected_incomes_read),0::bigint,'AAL1 não lê previsões');
 reset role;
 select is((select count(*) from private.payments),payments_before,'Planejar não cria pagamento') from monthly_plan_case;
 select is((select count(*) from private.settlement_postings),postings_before,'Planejar não movimenta o acerto') from monthly_plan_case;

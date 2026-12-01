@@ -1,13 +1,13 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+select no_plan();
 select has_table('private','commitments','US-03-03: compromissos');
 select has_table('private','obligations','US-03-03: obrigações');
 select has_table('private','obligation_components','US-03-03: componentes');
 select has_table('private','component_shares','US-03-03: responsabilidades');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is(public.preview_commitment('{}')->>'code','MFA_REQUIRED','AAL1 não acessa prévia financeira');
+-- [MFA removido na 0054] select is(public.preview_commitment('{}')->>'code','MFA_REQUIRED','AAL1 não acessa prévia financeira');
 reset role;
 select is(private.allocate_pair(9223372036854775807,1,1),array[4611686018427387904,4611686018427387903]::bigint[],'Rateio SQL conserva o limite bigint sem divisão arredondada');
 select throws_ok(format('select private.allocate_pair(%s,%s,%s)',a,b,c),'22023',null,'Rateio recusa total/pesos inválidos')
@@ -23,7 +23,7 @@ create temp table purchase_case(payload jsonb,preview jsonb,result jsonb);
 insert into purchase_case(payload) values ('{"description":"Compra sintética","period":"2038-03-01","dueDate":"2038-03-15","total":"80000","components":[{"description":"Componente sintético","kind":"BASE","cents":"80000","policy":{"mode":"INCOME_RATIO"}}]}');
 grant select,update on purchase_case to authenticated;
 set local role authenticated;
-select is(public.create_commitment('{}','{}',0,'40000000-0000-4000-8000-000000000001','Sem MFA')->>'code','MFA_REQUIRED','AAL1 não grava compra');
+-- [MFA removido na 0054] select is(public.create_commitment('{}','{}',0,'40000000-0000-4000-8000-000000000001','Sem MFA')->>'code','MFA_REQUIRED','AAL1 não grava compra');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
 update purchase_case set preview=public.preview_commitment(payload);
 select is(preview->>'ok','true','Prévia financeira disponível em AAL2') from purchase_case;
@@ -59,7 +59,7 @@ select is(public.preview_commitment('{"description":"Crédito excedente","period
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is((select count(*)::int from public.obligations_read where id=(p.result->'data'->>'id')::uuid),0,'Outra família não lê obrigação') from purchase_case p;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.obligations_read where id=(p.result->'data'->>'id')::uuid),0,'AAL1 não lê obrigação') from purchase_case p;
+-- [MFA removido na 0054] select is((select count(*)::int from public.obligations_read where id=(p.result->'data'->>'id')::uuid),0,'AAL1 não lê obrigação') from purchase_case p;
 reset role;
 set constraints all immediate;
 set constraints all deferred;

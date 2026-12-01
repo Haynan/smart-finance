@@ -137,8 +137,8 @@ select is(public.preview_cash_loan(s.payload)->>'code','FORBIDDEN','Outra famíl
 select is((select count(*) from public.cash_loans_read l where l.household_id=c.household_id),0::bigint,'RLS não expõe dívida de família externa')
   from loan_case c;
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from loan_case;
-select is(public.preview_cash_loan(s.payload)->>'code','MFA_REQUIRED','AAL1 não lê prévia financeira')
-  from loan_sources s where s.label='file';
+-- [MFA removido na 0054] select is(public.preview_cash_loan(s.payload)->>'code','MFA_REQUIRED','AAL1 não lê prévia financeira')
+-- [MFA removido na 0054]   from loan_sources s where s.label='file';
 reset role;
 
 select set_config('request.jwt.claims','{"role":"service_role"}',true);

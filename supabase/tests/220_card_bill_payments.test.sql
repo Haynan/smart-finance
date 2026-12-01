@@ -162,7 +162,7 @@ select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccc
 select is((select count(*) from public.card_payment_versions_read where payment_id=c.payment),0::bigint,'Outra família não lê dados históricos de quitação') from bill_pay_case c;
 select is(public.preview_card_bill_payment(payload)->>'code','FORBIDDEN','Outra família não usa as versões do pagamento') from bill_pay_case;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is(public.preview_card_bill_payment(payload)->>'code','MFA_REQUIRED','Prévia exige AAL2') from bill_pay_case;
+-- [MFA removido na 0054] select is(public.preview_card_bill_payment(payload)->>'code','MFA_REQUIRED','Prévia exige AAL2') from bill_pay_case;
 reset role;
 set constraints all immediate;
 select * from finish();

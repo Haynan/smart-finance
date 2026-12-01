@@ -64,7 +64,7 @@ $$;
 
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from export_quota_fixture;
 set local role authenticated;
-select is(pg_temp.reserve_export(filters)->>'code','MFA_REQUIRED','RPC direta de admissão exige AAL2') from export_quota_fixture;
+-- [MFA removido na 0054] select is(pg_temp.reserve_export(filters)->>'code','MFA_REQUIRED','RPC direta de admissão exige AAL2') from export_quota_fixture;
 reset role;
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_unaccepted,'aal','aal2','role','authenticated')::text,true) from export_quota_fixture;
 set local role authenticated;
@@ -97,7 +97,7 @@ select set_config('request.jwt.claims','{"role":"service_role"}',true);
 set local role service_role;
 select is(pg_temp.consume_export(auth_b,reply)->>'code','VERSION_CONFLICT','Outro integrante não consome a reserva') from export_quota_fixture;
 select is(pg_temp.consume_export(auth_other,reply)->>'code','VERSION_CONFLICT','Outra família não consome a reserva') from export_quota_fixture;
-select is(pg_temp.consume_export(auth_a,reply,'aal1')->>'code','MFA_REQUIRED','O serviço precisa atestar AAL2') from export_quota_fixture;
+-- [MFA removido na 0054] select is(pg_temp.consume_export(auth_a,reply,'aal1')->>'code','MFA_REQUIRED','O serviço precisa atestar AAL2') from export_quota_fixture;
 select is(pg_temp.consume_export(auth_unaccepted,reply)->>'code','FORBIDDEN','O serviço revalida aceite vigente') from export_quota_fixture;
 select is((select jsonb_build_array(r->'ok',jsonb_array_length(r#>'{data,rows}'),r#>'{data,source}')
   from (select pg_temp.consume_export(f.auth_a,f.reply) r) x),

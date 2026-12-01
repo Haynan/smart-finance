@@ -95,7 +95,7 @@ select set_config('request.jwt.claims',jsonb_build_object('sub',auth_b,'aal','aa
 select is(pg_temp.status()->>'code','FORBIDDEN','Integrante sem papel de proprietário não lê painel');
 select is(pg_temp.plan(true,0,gen_random_uuid(),'Tentar alterar plano como integrante')->>'code','FORBIDDEN','Integrante não confirma plano');
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from ops_case;
-select is(pg_temp.status()->>'code','MFA_REQUIRED','AAL1 não recebe status operacional');
+-- [MFA removido na 0054] select is(pg_temp.status()->>'code','MFA_REQUIRED','AAL1 não recebe status operacional');
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is((select count(*) from jsonb_array_elements(pg_temp.status()#>'{data,jobs,rows}') j
   join ops_jobs_fixture f on f.id::text=j->>'connectionId'),0::bigint,'Outra família não recebe IDs de jobs');

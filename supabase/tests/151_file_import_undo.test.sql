@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select no_plan();
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
 create temp table undo_case(account_id uuid default gen_random_uuid(),actor_id uuid,other_actor uuid,batch_id uuid,other_batch uuid,transaction_id uuid,payment_id uuid default gen_random_uuid(),obligation_id uuid,payload jsonb,result jsonb,preview jsonb,initial_result jsonb,key uuid default gen_random_uuid(),graph jsonb);
 insert into undo_case(actor_id,other_actor) select a.id,b.id from public.household_members a cross join public.household_members b where a.user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and b.user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -14,7 +14,7 @@ update undo_case set result=public.commit_file_import_batch('aaaaaaaa-aaaa-4aaa-
 update undo_case set batch_id=(result->'data'->>'batchId')::uuid;
 update undo_case set preview=public.preview_undo_file_import('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',batch_id);
 select is(preview->'data'->>'rows','1','Prévia de undo conta somente canônicos criados por este lote') from undo_case;
-select is(public.undo_file_import('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',batch_id,preview->'data'->'approval',1,key,'Undo sintético')->>'code','MFA_REQUIRED','Undo exige AAL2 real') from undo_case;
+-- [MFA removido na 0054] select is(public.undo_file_import('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',batch_id,preview->'data'->'approval',1,key,'Undo sintético')->>'code','MFA_REQUIRED','Undo exige AAL2 real') from undo_case;
 select is(public.undo_file_import('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aal2',batch_id,preview->'data'->'approval',1,key,'Undo sintético')->>'code','FORBIDDEN','Outra família não desfaz a importação') from undo_case;
 reset role;
 update undo_case set transaction_id=(select id from private.bank_transactions where import_batch_id=batch_id);

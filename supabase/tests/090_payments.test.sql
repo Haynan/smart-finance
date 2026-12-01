@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select no_plan();
 select has_table('private','payments','US-03-05: pagamentos persistidos');
 select has_table('private','payment_contributions','US-03-05: recursos próprios dos integrantes');
 select has_table('private','payment_allocations','US-03-05: alocações de pagamento');
@@ -19,8 +19,8 @@ grant select,update on payment_context,payment_case to authenticated;
 grant insert on payment_case to authenticated;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is(public.preview_payment('{}')->>'code','MFA_REQUIRED','AAL1 não recebe prévia financeira');
-select is(public.record_payment('{}','{}',0,gen_random_uuid(),'Sem segundo fator')->>'code','MFA_REQUIRED','AAL1 não registra pagamento');
+-- [MFA removido na 0054] select is(public.preview_payment('{}')->>'code','MFA_REQUIRED','AAL1 não recebe prévia financeira');
+-- [MFA removido na 0054] select is(public.record_payment('{}','{}',0,gen_random_uuid(),'Sem segundo fator')->>'code','MFA_REQUIRED','AAL1 não registra pagamento');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
 update payment_context c set initial_a=(select confirmed::numeric from public.settlement_balances_read where member_id=c.a),initial_b=(select confirmed::numeric from public.settlement_balances_read where member_id=c.b),initial_provisional=(select provisional::numeric from public.settlement_balances_read where member_id=c.a);
 update payment_context set result=public.create_manual_account('{"name":"Caixa pgTAP pagamentos","type":"CASH","ownership":"JOINT","ownerId":null}',0,gen_random_uuid(),'Caixa sintético de E01');
@@ -64,7 +64,7 @@ select is((select count(*)::int from public.payments_read where id in(select pay
 select is((select count(*)::int from public.settlement_postings_read where payment_id in(select payment_id from payment_case)),0,'Outra família não lê postings');
 select is(public.preview_payment(payload)->>'code','FORBIDDEN','Outra família não consulta origem de pagamento') from payment_case where n=1;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.payments_read),0,'AAL1 não lê pagamentos');
+-- [MFA removido na 0054] select is((select count(*)::int from public.payments_read),0,'AAL1 não lê pagamentos');
 reset role;
 select throws_ok($$update private.settlement_postings set cents=cents+1$$,'42501',null,'Mesmo operador deve reverter snapshot imutável');
 select throws_ok($$insert into private.payments(household_id,transaction_id,amount_cents,paid_on,posting_date,status,member_a,member_b,reported_by) select '11111111-1111-4111-8111-111111111111',gen_random_uuid(),1,'2041-03-15','2041-03-15','PROVISIONAL',a,b,a from payment_context;$$,'23503',null,'Pagamento precisa de origem existente na família');

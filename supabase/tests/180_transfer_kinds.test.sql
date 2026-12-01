@@ -64,9 +64,9 @@ select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccc
 select is((select count(*)::int from public.transfer_links_read where id=c.link_id),0,'Família externa não lê operação bilateral') from kinds_case c;
 select is(public.preview_transfer_reversal(link_id,1)->>'code','FORBIDDEN','Família externa não lê prévia de reversão') from kinds_case;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.transfer_transactions_read where account_id=c.bank_a),0,'AAL1 não lê candidatos financeiros') from kinds_case c;
-select is(public.preview_transfer_link(payload)->>'code','MFA_REQUIRED','AAL1 não cria prévia bilateral') from kinds_case;
-select is(public.save_transfer_link(payload,preview->'data',0,gen_random_uuid(),'AAL1 não salva vínculo')->>'code','MFA_REQUIRED','AAL1 não grava vínculo financeiro') from kinds_case;
+-- [MFA removido na 0054] select is((select count(*)::int from public.transfer_transactions_read where account_id=c.bank_a),0,'AAL1 não lê candidatos financeiros') from kinds_case c;
+-- [MFA removido na 0054] select is(public.preview_transfer_link(payload)->>'code','MFA_REQUIRED','AAL1 não cria prévia bilateral') from kinds_case;
+-- [MFA removido na 0054] select is(public.save_transfer_link(payload,preview->'data',0,gen_random_uuid(),'AAL1 não salva vínculo')->>'code','MFA_REQUIRED','AAL1 não grava vínculo financeiro') from kinds_case;
 reset role;
 select is(jsonb_build_object('obligations',(select count(*) from private.obligations),'payments',(select count(*) from private.payments),'postings',(select count(*) from private.settlement_postings),'income',(select count(*) from private.income_periods)),counts,'Propósitos bilaterais preservam integralmente consumo, renda, pagamentos e postings existentes') from kinds_case;
 set local role anon;

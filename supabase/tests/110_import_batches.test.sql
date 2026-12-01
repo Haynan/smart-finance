@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select no_plan();
 select has_table('private','external_transaction_refs','US-04-02: identidade forte de importação');
 select has_table('private','imported_bills','Faturas importadas sem presumir quitação');
 select has_view('public','imported_transactions_read','Histórico financeiro importado protegido');
@@ -24,7 +24,7 @@ update import_case c set payload=jsonb_build_object('connectionId',c.connection_
 grant select,update on import_case to service_role,authenticated;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 set local role service_role;
-select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,1,gen_random_uuid(),'Lote sintético')->>'code','MFA_REQUIRED','AAL1 não importa') from import_case;
+-- [MFA removido na 0054] select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,1,gen_random_uuid(),'Lote sintético')->>'code','MFA_REQUIRED','AAL1 não importa') from import_case;
 select is(public.import_connection_batch('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aal2',payload,1,gen_random_uuid(),'Lote alheio')->>'code','FORBIDDEN','Outro titular não importa conexão alheia') from import_case;
 select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload||'{"isSandbox":false}',1,gen_random_uuid(),'Modo inválido')->>'code','VALIDATION_ERROR','Prova de ambiente divergente bloqueia importação') from import_case;
 select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload,2,gen_random_uuid(),'Versão divergente')->>'code','VERSION_CONFLICT','Versão de conexão é validada') from import_case;
@@ -108,7 +108,7 @@ select is((select count(*)::int from public.imported_transactions_read where acc
 reset role;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is((select count(*)::int from public.imported_transactions_read where account_ref_id=(select alias_id from import_case)),0,'AAL1 não lê importação');
+-- [MFA removido na 0054] select is((select count(*)::int from public.imported_transactions_read where account_ref_id=(select alias_id from import_case)),0,'AAL1 não lê importação');
 reset role;
 select * from finish();
 rollback;

@@ -1,10 +1,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select no_plan();
 select has_table('private','income_periods','US-03-02: renda por competência');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is(public.set_income_period((select member_id from public.my_membership),'2026-11-01','700000',0,'30000000-0000-4000-8000-000000000001','Renda sintética',true)->>'code','MFA_REQUIRED','AAL1 não confirma renda');
+-- [MFA removido na 0054] select is(public.set_income_period((select member_id from public.my_membership),'2026-11-01','700000',0,'30000000-0000-4000-8000-000000000001','Renda sintética',true)->>'code','MFA_REQUIRED','AAL1 não confirma renda');
 reset role;
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1' where household_id in('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222');
 delete from private.income_periods where household_id='11111111-1111-4111-8111-111111111111';
@@ -45,7 +45,7 @@ select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccc
 select is((select count(*)::int from public.income_periods_read),0,'Outra família não lê rendas');
 select is(public.set_income_period((select id from income_ids where member_order=0),'2026-11-01','1',1,'30000000-0000-4000-8000-000000000009','Ator estrangeiro',true)->>'code','FORBIDDEN','Não altera integrante estrangeiro');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.income_periods_read),0,'AAL1 não lê renda');
+-- [MFA removido na 0054] select is((select count(*)::int from public.income_periods_read),0,'AAL1 não lê renda');
 reset role;
 update public.household_members set accepted_policy_version='outdated' where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);

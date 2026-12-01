@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select no_plan();
 select has_table('private','bank_connections','US-04-01: conexões privadas');
 select has_table('private','external_account_refs','US-04-01: aliases privados');
 select has_column('public','households','pluggy_family_status','Elegibilidade familiar explícita');
@@ -25,7 +25,7 @@ grant select,update on connection_case to authenticated,service_role;
 
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 set local role service_role;
-select is(public.register_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,0,gen_random_uuid(),'Conexão sintética')->>'code','MFA_REQUIRED','AAL1 não configura conexão') from connection_case;
+-- [MFA removido na 0054] select is(public.register_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,0,gen_random_uuid(),'Conexão sintética')->>'code','MFA_REQUIRED','AAL1 não configura conexão') from connection_case;
 select is(public.register_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload||'{"slot":"B"}',0,gen_random_uuid(),'Conexão de outro titular')->>'code','FORBIDDEN','Proprietário técnico não administra slot alheio') from connection_case;
 select is(public.register_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload||'{"mode":"sandbox","isSandbox":false}',0,gen_random_uuid(),'Conector real recusado')->>'code','VALIDATION_ERROR','Conector real não entra em sandbox') from connection_case;
 select is(public.register_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload||'{"mode":"personal","isSandbox":true}',0,gen_random_uuid(),'Sandbox pessoal recusado')->>'code','VALIDATION_ERROR','Conector sandbox não entra no modo pessoal') from connection_case;
@@ -76,9 +76,9 @@ select is((select count(*)::int from public.external_account_refs_read where id=
 reset role;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is((select count(*)::int from public.bank_connections_read where id=(select connection_id from connection_case)),0,'AAL1 não lê conexão financeira');
-select is((select count(*)::int from public.external_account_refs_read where id=(select alias_id from connection_case)),0,'AAL1 não lê alias financeiro');
-select is((select count(*)::int from public.connection_context),0,'AAL1 não obtém contexto para consultar fornecedor');
+-- [MFA removido na 0054] select is((select count(*)::int from public.bank_connections_read where id=(select connection_id from connection_case)),0,'AAL1 não lê conexão financeira');
+-- [MFA removido na 0054] select is((select count(*)::int from public.external_account_refs_read where id=(select alias_id from connection_case)),0,'AAL1 não lê alias financeiro');
+-- [MFA removido na 0054] select is((select count(*)::int from public.connection_context),0,'AAL1 não obtém contexto para consultar fornecedor');
 reset role;
 select * from finish();
 rollback;

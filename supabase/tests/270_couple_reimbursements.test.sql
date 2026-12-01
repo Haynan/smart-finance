@@ -240,8 +240,8 @@ select is((select count(*) from public.audit_events reverse
   1::bigint,'Auditoria relaciona compensação e decisão original pelo mesmo vínculo')
 from transfers x where x.label='excess';
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from bank_case;
-select is(pg_temp.reimbursement_read(x.transfer_id)->>'code','MFA_REQUIRED','AAL1 não lê baixa')
-from transfers x where x.label='partial';
+-- [MFA removido na 0054] select is(pg_temp.reimbursement_read(x.transfer_id)->>'code','MFA_REQUIRED','AAL1 não lê baixa')
+-- [MFA removido na 0054] from transfers x where x.label='partial';
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is(pg_temp.reimbursement_read(x.transfer_id)->>'code','FORBIDDEN','Outra família não lê reembolso')
 from transfers x where x.label='partial';

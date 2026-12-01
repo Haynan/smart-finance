@@ -118,7 +118,7 @@ select is(pg_temp.card_items_history_scans(p.household_id,p.bill_id,50),0::bigin
 deallocate card_items_history_probe;
 
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from private.bank_transactions where account_id=(select account_id from merge_case)),0,'AAL1 não lê movimentos');
+-- [MFA removido na 0054] select is((select count(*)::int from private.bank_transactions where account_id=(select account_id from merge_case)),0,'AAL1 não lê movimentos');
 reset role;
 update public.household_members set shared_policy_accepted_at=null,accepted_policy_version=null where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);

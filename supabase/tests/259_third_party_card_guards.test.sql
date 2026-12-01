@@ -74,8 +74,8 @@ select is(public.record_manual_entry(jsonb_build_object('accountId',c.cash,'date
 select is((public.list_reconciliation_targets(date '2055-12-01',1)#>>'{data,total}')::int,1,
   'A fila integrada oferece somente o reembolso, mantendo a compra fora da conciliação');
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from card_guard;
-select is(public.preview_third_party_card(payload)->>'code','MFA_REQUIRED','AAL1 não acessa prévia') from card_guard;
-select is((select count(*) from public.third_party_cards_read),0::bigint,'RLS impede AAL1 no detalhe');
+-- [MFA removido na 0054] select is(public.preview_third_party_card(payload)->>'code','MFA_REQUIRED','AAL1 não acessa prévia') from card_guard;
+-- [MFA removido na 0054] select is((select count(*) from public.third_party_cards_read),0::bigint,'RLS impede AAL1 no detalhe');
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is((select count(*) from public.third_party_cards_read l where l.household_id=c.household_id),0::bigint,'Outra família não lê acordo') from card_guard c;
 select is((select count(*) from public.third_party_card_installments_read i where i.household_id=c.household_id),0::bigint,'Outra família não lê parcelas') from card_guard c;

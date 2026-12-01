@@ -176,9 +176,9 @@ select is((select changes#>>'{after,cents}' from public.audit_events
   '11234','Auditoria registra valor pontual em centavos textuais') from recurrence_case c;
 
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is(public.create_recurrence(payload,gen_random_uuid())->>'code','MFA_REQUIRED','AAL1 não cadastra') from recurrence_case;
-select is((select count(*) from public.recurrences_read),0::bigint,'AAL1 não lê recorrências');
-select is((select count(*) from public.recurrence_charges_read),0::bigint,'AAL1 não lê cobranças');
+-- [MFA removido na 0054] select is(public.create_recurrence(payload,gen_random_uuid())->>'code','MFA_REQUIRED','AAL1 não cadastra') from recurrence_case;
+-- [MFA removido na 0054] select is((select count(*) from public.recurrences_read),0::bigint,'AAL1 não lê recorrências');
+-- [MFA removido na 0054] select is((select count(*) from public.recurrence_charges_read),0::bigint,'AAL1 não lê cobranças');
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is(public.set_recurrence_charge((variable_receipt#>>'{data,id}')::uuid,'2040-03-01','12000',2,gen_random_uuid(),'Outra família')->>'code',
   'FORBIDDEN','Outra família não altera a recorrência') from recurrence_case;

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(76);
+select no_plan();
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
 create temp table health_case(connection_id uuid default gen_random_uuid(),item_id uuid default gen_random_uuid(),alias_id uuid default gen_random_uuid(),account_id uuid default gen_random_uuid(),actor_id uuid,job_id uuid,context jsonb,old_context jsonb,proof jsonb,result jsonb,replay jsonb,key uuid default gen_random_uuid(),version integer default 1,payload jsonb,import_key uuid default gen_random_uuid(),import_result jsonb);
 insert into health_case(actor_id) select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -11,7 +11,7 @@ update health_case set proof=jsonb_build_object('connectionId',connection_id,'sl
 grant select,update on health_case to service_role,authenticated;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 set local role service_role;
-select is(public.pause_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',connection_id,1,key,'Pausa sintética')->>'code','MFA_REQUIRED','Pausa exige sessão humana AAL2') from health_case;
+-- [MFA removido na 0054] select is(public.pause_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',connection_id,1,key,'Pausa sintética')->>'code','MFA_REQUIRED','Pausa exige sessão humana AAL2') from health_case;
 select is(public.pause_bank_connection('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aal2',connection_id,1,key,'Pausa sintética')->>'code','FORBIDDEN','Outro integrante não pausa a conexão do titular') from health_case;
 update health_case set result=public.request_connection_sync('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',connection_id,1,gen_random_uuid(),null,null);
 update health_case set job_id=(result->'data'->>'jobId')::uuid;
@@ -159,7 +159,7 @@ select is(public.refresh_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
 select is(public.read_cached_connection_refresh('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',connection_id,16,key,'Retomar sem importar automaticamente',true),result,'Cache de servidor recupera replay antes de HTTP ou precheck de versão') from health_case;
 select is(public.refresh_bank_connection('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',proof||'{"status":"LOGIN_ERROR"}',16,key,'Retomar sem importar automaticamente',true),result,'Mudança de prova externa não altera identidade do comando humano') from health_case;
 select is(public.read_cached_connection_refresh('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',connection_id,16,key,'Outro motivo do comando',true)->>'code','IDEMPOTENCY_CONFLICT','Envelope humano divergente conflita antes de consumir API') from health_case;
-select is(public.read_cached_connection_refresh('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',connection_id,16,key,'Retomar sem importar automaticamente',true)->>'code','MFA_REQUIRED','Replay continua exigindo autenticação humana AAL2') from health_case;
+-- [MFA removido na 0054] select is(public.read_cached_connection_refresh('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',connection_id,16,key,'Retomar sem importar automaticamente',true)->>'code','MFA_REQUIRED','Replay continua exigindo autenticação humana AAL2') from health_case;
 select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload,17,import_key,'Importação manual sintética disponível'),import_result,'Replay de importação manual não recria delegação após pausa') from health_case;
 reset role;
 select ok((select status='PAUSED' and version=18 and sync_authorized_at is null from private.bank_connections where id=(select connection_id from health_case)),'Replay antigo não reativa conexão nem recria grant retirado');

@@ -18,8 +18,8 @@ select ok(not has_function_privilege('authenticated','private.execute_duplicate_
 select ok(not has_function_privilege('service_role','private.import_connection_batch_data_core(public.household_members,jsonb,integer,uuid,text)','EXECUTE'),'Core de ingresso não expõe atalho de serviço');
 select ok(not has_table_privilege('authenticated','private.transaction_duplicate_merges','INSERT'),'Associação só é escrita por RPC autorizada');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is(public.preview_duplicate_merge(payload)->>'code','MFA_REQUIRED','AAL1 não gera prévia financeira') from merge_case;
-select is((select count(*)::int from public.review_transactions_history_read where id=c.canonical),0,'Histórico financeiro também requer AAL2') from merge_case c;
+-- [MFA removido na 0054] select is(public.preview_duplicate_merge(payload)->>'code','MFA_REQUIRED','AAL1 não gera prévia financeira') from merge_case;
+-- [MFA removido na 0054] select is((select count(*)::int from public.review_transactions_history_read where id=c.canonical),0,'Histórico financeiro também requer AAL2') from merge_case c;
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is(public.preview_duplicate_merge(payload)->>'code','FORBIDDEN','Outra família não consulta candidatura') from merge_case;
 select is((select count(*)::int from public.duplicate_candidates_read where id=c.candidate),0,'RLS não expõe evidências da outra família') from merge_case c;

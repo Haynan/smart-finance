@@ -236,10 +236,10 @@ select is((select jsonb_build_array(c->'count',c->'cents') from jsonb_array_elem
   where c->>'kind'='OPEN_OBLIGATIONS'),'[1,"10000"]'::jsonb,'Cobertura integral não conta o mesmo valor duas vezes');
 
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from family;
-select is(pg_temp.closure('2041-03-01')->>'code','MFA_REQUIRED','AAL1 não lê snapshot de fechamento');
-select is(pg_temp.reopen_month('2041-03-01',3,gen_random_uuid(),'Tentar reabrir sem segundo fator')->>'code','MFA_REQUIRED',
-  'AAL1 não reabre competência');
-select is(pg_temp.archived_exceptions('2041-03-01',1,'OPEN_OBLIGATIONS')->>'code','MFA_REQUIRED','AAL1 não consulta exceções históricas');
+-- [MFA removido na 0054] select is(pg_temp.closure('2041-03-01')->>'code','MFA_REQUIRED','AAL1 não lê snapshot de fechamento');
+-- [MFA removido na 0054] select is(pg_temp.reopen_month('2041-03-01',3,gen_random_uuid(),'Tentar reabrir sem segundo fator')->>'code','MFA_REQUIRED',
+-- [MFA removido na 0054]   'AAL1 não reabre competência');
+-- [MFA removido na 0054] select is(pg_temp.archived_exceptions('2041-03-01',1,'OPEN_OBLIGATIONS')->>'code','MFA_REQUIRED','AAL1 não consulta exceções históricas');
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is(pg_temp.closure('2041-03-01')#>>'{data,status}','OPEN','Outra família vê somente seu próprio mês aberto');
 select is(pg_temp.archived_exceptions('2041-03-01',1,'OPEN_OBLIGATIONS')->>'code','FORBIDDEN','Outra família não enumera exceções congeladas');

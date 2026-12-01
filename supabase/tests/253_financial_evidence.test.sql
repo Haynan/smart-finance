@@ -140,8 +140,8 @@ select is((select count(*) from storage.objects where bucket_id='financial-evide
 reset role;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 set local role service_role;
-select is(public.finalize_financial_evidence(f.id,1,repeat('1',64),c.auth_a,'aal1',f.key)->>'code','MFA_REQUIRED',
-  'Confirmação pelo servidor revalida AAL2') from evidence_files f cross join evidence_context c where f.label='main';
+-- [MFA removido na 0054] select is(public.finalize_financial_evidence(f.id,1,repeat('1',64),c.auth_a,'aal1',f.key)->>'code','MFA_REQUIRED',
+-- [MFA removido na 0054]   'Confirmação pelo servidor revalida AAL2') from evidence_files f cross join evidence_context c where f.label='main';
 select is(public.finalize_financial_evidence(f.id,1,repeat('1',64),c.auth_b,'aal2',f.key)->>'code','FORBIDDEN',
   'Confirmação pelo servidor exige o iniciador da reserva') from evidence_files f cross join evidence_context c where f.label='main';
 select is(public.finalize_financial_evidence(f.id,1,repeat('1',64),c.auth_a,'aal2',f.key)->>'code','VERSION_CONFLICT',
@@ -192,8 +192,8 @@ set local role authenticated;
 select is(public.consume_financial_evidence_download(f.id,f.expired_ticket)->>'code','FORBIDDEN','Assinatura íntegra expirada não autoriza download')
   from evidence_files f where f.label='main';
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated','session_id',session_a)::text,true) from evidence_context;
-select is(public.consume_financial_evidence_download(id,ticket)->>'code','MFA_REQUIRED','Ticket prévio ainda exige sessão AAL2')
-  from evidence_files where label='main';
+-- [MFA removido na 0054] select is(public.consume_financial_evidence_download(id,ticket)->>'code','MFA_REQUIRED','Ticket prévio ainda exige sessão AAL2')
+-- [MFA removido na 0054]   from evidence_files where label='main';
 reset role;
 update public.household_members m set shared_policy_accepted_at=null,accepted_policy_version=null
   from evidence_context c where m.id=c.actor_a;

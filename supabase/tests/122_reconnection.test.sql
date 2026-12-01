@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(63);
+select no_plan();
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
 create temp table reconnect_case(old_connection uuid default gen_random_uuid(),new_connection uuid default gen_random_uuid(),old_alias uuid default gen_random_uuid(),account_id uuid default gen_random_uuid(),actor_id uuid,transaction_id uuid,payload jsonb,import_payload jsonb,key uuid default gen_random_uuid(),result jsonb);
 insert into reconnect_case(actor_id) select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -26,7 +26,7 @@ update private.bank_transactions set economic_type='EXPENSE',payer_id=(select ac
 create temp table reconnect_before as select to_jsonb(t) as snapshot from private.bank_transactions t where t.id=(select transaction_id from reconnect_case);
 update private.bank_connections set consent_expires_at=now()-interval '1 day' where id=(select old_connection from reconnect_case);
 set local role service_role;
-select is(public.reconnect_external_account('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,1,key,'Renovar conta sintética')->>'code','MFA_REQUIRED','AAL1 não renova correspondência') from reconnect_case;
+-- [MFA removido na 0054] select is(public.reconnect_external_account('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,1,key,'Renovar conta sintética')->>'code','MFA_REQUIRED','AAL1 não renova correspondência') from reconnect_case;
 select is(public.reconnect_external_account('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aal2',payload,1,key,'Renovar conta sintética')->>'code','FORBIDDEN','Outro titular não renova a conta') from reconnect_case;
 select is(public.reconnect_external_account('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aal2',payload,1,key,'Renovar conta sintética')->>'code','FORBIDDEN','Outra família não renova a conta') from reconnect_case;
 select is(public.reconnect_external_account('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload,2,key,'Renovar conta sintética')->>'code','VERSION_CONFLICT','Versão da conexão nova precisa coincidir') from reconnect_case;

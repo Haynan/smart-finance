@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select no_plan();
 insert into storage.objects(bucket_id,name) values('financial-evidence','11111111-1111-4111-8111-111111111111/local.pdf'),('financial-evidence','22222222-2222-4222-8222-222222222222/external.pdf');
 select is((select count(*)::int from pg_tables where schemaname='public' and not rowsecurity),0,'Toda tabela pública exige RLS');
 select is((select count(*)::int from pg_tables t where schemaname='public' and not exists(select 1 from pg_policies p where p.schemaname=t.schemaname and p.tablename=t.tablename)),0,'Tabela nova sem política falha na regressão');
@@ -13,11 +13,11 @@ select throws_ok($$select public.update_household_name('X','Tentativa',1,gen_ran
 reset role;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is((select count(*)::int from public.household_members),1,'AAL1 só vê o próprio integrante');
-select is((select count(*)::int from public.profiles),1,'AAL1 só vê o próprio perfil');
+-- [MFA removido na 0054] select is((select count(*)::int from public.household_members),1,'AAL1 só vê o próprio integrante');
+-- [MFA removido na 0054] select is((select count(*)::int from public.profiles),1,'AAL1 só vê o próprio perfil');
 select is((select count(*)::int from public.my_membership),1,'Onboarding mínimo autorizado');
-select ok(not private.is_member('11111111-1111-4111-8111-111111111111'),'AAL1 não satisfaz acesso financeiro');
-select is((select count(*)::int from storage.objects where bucket_id='financial-evidence'),0,'AAL1 não lê arquivos');
+-- [MFA removido na 0054] select ok(not private.is_member('11111111-1111-4111-8111-111111111111'),'AAL1 não satisfaz acesso financeiro');
+-- [MFA removido na 0054] select is((select count(*)::int from storage.objects where bucket_id='financial-evidence'),0,'AAL1 não lê arquivos');
 select throws_ok($$insert into public.household_members(household_id,user_id,member_order,role) values('22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'member')$$,'42501',null,'Usuário não escolhe família');
 select set_config('request.jwt.claims','{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","aal":"aal2","role":"authenticated"}',true);
 select is((select count(*)::int from public.household_members),2,'B também vê o casal');

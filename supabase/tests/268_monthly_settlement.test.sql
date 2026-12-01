@@ -193,10 +193,10 @@ from (select pg_temp.monthly_lines('2041-08-01','FORECAST')#>'{data,rows,0}' row
 select is(pg_temp.monthly_summary('2041-06-02')->>'code','VALIDATION_ERROR','Competência exige primeiro dia');
 select is(pg_temp.monthly_lines('2041-06-01','FORECAST',0)->>'code','VALIDATION_ERROR','Pagina zero não é aceita');
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from bank_case;
-select is(pg_temp.monthly_summary('2041-03-01')->>'code','MFA_REQUIRED','AAL1 não vê o saldo do mês');
-select is(pg_temp.monthly_lines('2041-03-01','CONFIRMED')->>'code','MFA_REQUIRED','AAL1 não vê detalhe do mês');
-select is(pg_temp.monthly_event(f.original_posting)->>'code','MFA_REQUIRED','AAL1 não lê uma base financeira pelo id')
-from settlement_fixture f where f.label='personal';
+-- [MFA removido na 0054] select is(pg_temp.monthly_summary('2041-03-01')->>'code','MFA_REQUIRED','AAL1 não vê o saldo do mês');
+-- [MFA removido na 0054] select is(pg_temp.monthly_lines('2041-03-01','CONFIRMED')->>'code','MFA_REQUIRED','AAL1 não vê detalhe do mês');
+-- [MFA removido na 0054] select is(pg_temp.monthly_event(f.original_posting)->>'code','MFA_REQUIRED','AAL1 não lê uma base financeira pelo id')
+-- [MFA removido na 0054] from settlement_fixture f where f.label='personal';
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal2','role','authenticated')::text,true) from outside_family;
 select is(jsonb_array_length(pg_temp.monthly_lines('2041-03-01','CONFIRMED')#>'{data,rows}'),0,
   'Na competência sem vendas ou pagamentos próprios, outra família não enxerga E01');

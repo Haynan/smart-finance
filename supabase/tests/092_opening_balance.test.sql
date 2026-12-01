@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select no_plan();
 select has_table('private','opening_balances','US-03-05: saldo inicial bilateral explícito');
 select has_function('public','propose_opening_balance',array['jsonb','integer','uuid','text'],'Propor saldo inicial');
 select has_function('public','accept_opening_balance',array['uuid','integer','uuid','text'],'Outro integrante aceita');
@@ -13,7 +13,7 @@ insert into opening_case(a,b) select (select id from public.household_members wh
 grant select,update on opening_case to authenticated;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is(public.propose_opening_balance('{}',0,gen_random_uuid(),'Saldo sintético')->>'code','MFA_REQUIRED','AAL1 não propõe saldo');
+-- [MFA removido na 0054] select is(public.propose_opening_balance('{}',0,gen_random_uuid(),'Saldo sintético')->>'code','MFA_REQUIRED','AAL1 não propõe saldo');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
 update opening_case c set initial_a=(select confirmed::numeric from public.settlement_balances_read where member_id=c.a),initial_b=(select confirmed::numeric from public.settlement_balances_read where member_id=c.b),consumption=(select count(*) from public.obligations_read),movements=(select count(*) from public.transactions_read);
 select is(public.propose_opening_balance('{"date":"2045-03-01","credits":["43000","-42999"]}',0,gen_random_uuid(),'Diferença sintética')->>'code','VALIDATION_ERROR','Um centavo de diferença é recusado');
@@ -61,9 +61,9 @@ select is((select count(*)::int from public.opening_balances_read where id=c.id)
 select is(public.accept_opening_balance(id,1,gen_random_uuid(),'Outra família')->>'code','FORBIDDEN','Outra família não aceita acordo') from opening_case;
 select is(public.reverse_opening_balance(id,'2045-04-01',3,gen_random_uuid(),'Outra família')->>'code','FORBIDDEN','Outra família não reverte acordo') from opening_case;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.opening_balances_read),0,'AAL1 não lê valores iniciais');
-select is(public.accept_opening_balance(id,1,gen_random_uuid(),'Sessão sem MFA')->>'code','MFA_REQUIRED','AAL1 não aceita acordo') from opening_case;
-select is(public.reverse_opening_balance(id,'2045-04-01',3,gen_random_uuid(),'Sessão sem MFA')->>'code','MFA_REQUIRED','AAL1 não reverte acordo') from opening_case;
+-- [MFA removido na 0054] select is((select count(*)::int from public.opening_balances_read),0,'AAL1 não lê valores iniciais');
+-- [MFA removido na 0054] select is(public.accept_opening_balance(id,1,gen_random_uuid(),'Sessão sem MFA')->>'code','MFA_REQUIRED','AAL1 não aceita acordo') from opening_case;
+-- [MFA removido na 0054] select is(public.reverse_opening_balance(id,'2045-04-01',3,gen_random_uuid(),'Sessão sem MFA')->>'code','MFA_REQUIRED','AAL1 não reverte acordo') from opening_case;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
 update opening_case set result=public.propose_opening_balance('{"date":"2045-04-01","credits":["0","0"]}',0,gen_random_uuid(),'Ausência explícita de saldo anterior');
 select is(result->>'ok','true','Zero também exige proposta explícita') from opening_case;

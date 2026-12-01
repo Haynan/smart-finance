@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select no_plan();
 -- Estado da fixture é preparado dentro da transação e revertido no final.
 update public.households set name='Família de demonstração',version=1 where id='11111111-1111-4111-8111-111111111111';
 select has_table('public','audit_events','US-01-05: histórico persistido');
@@ -20,8 +20,8 @@ select is(public.update_household_name('Família de demonstração','Reverter co
 select is((select count(*)::int from public.audit_events where reason in('Correção de nome','Reverter correção')),2,'Histórico original preservado');
 select throws_ok($$delete from public.audit_events$$,'42501',null,'Histórico não editável');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.audit_events),0,'AAL1 não lê histórico financeiro');
-select is(public.update_household_name('Outro','Correção de nome',3,'10000000-0000-4000-8000-000000000004')->>'code','MFA_REQUIRED','Endpoint direto exige AAL2');
+-- [MFA removido na 0054] select is((select count(*)::int from public.audit_events),0,'AAL1 não lê histórico financeiro');
+-- [MFA removido na 0054] select is(public.update_household_name('Outro','Correção de nome',3,'10000000-0000-4000-8000-000000000004')->>'code','MFA_REQUIRED','Endpoint direto exige AAL2');
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is((select count(*)::int from public.audit_events where household_id='11111111-1111-4111-8111-111111111111'),0,'Família estrangeira não lê histórico de A e B');
 reset role;

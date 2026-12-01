@@ -124,7 +124,7 @@ select is(public.read_monthly_plan(date '2070-04-01',1)#>>'{data,cash,unknownDue
 select is(public.read_monthly_plan(date '2070-04-01',1)#>>'{data,cash,committedBasisPoints}',null,
   'Cobertura de vencimentos incompleta impede um percentual enganoso');
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from projection_case;
-select is(public.read_monthly_plan(date '2070-04-01',1)->>'code','MFA_REQUIRED','AAL1 não recebe projeções');
+-- [MFA removido na 0054] select is(public.read_monthly_plan(date '2070-04-01',1)->>'code','MFA_REQUIRED','AAL1 não recebe projeções');
 reset role;
 select lives_ok('set constraints all immediate','Grafo financeiro sintético válido no commit');
 \endif

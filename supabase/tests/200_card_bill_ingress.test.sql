@@ -19,7 +19,7 @@ set local role service_role;
 update ingress_case set receipt=public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload,1,key,'Importar fatura sintética incompleta');
 select is(receipt->>'ok','true','Ingresso autorizado real aceita ausência explícita') from ingress_case;
 select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',payload,1,key,'Importar fatura sintética incompleta'),receipt,'Replay incompleto devolve recibo exato') from ingress_case;
-select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,1,gen_random_uuid(),'Sem segundo fator')->>'code','MFA_REQUIRED','Ausências não relaxam autorização') from ingress_case;
+-- [MFA removido na 0054] select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',payload,1,gen_random_uuid(),'Sem segundo fator')->>'code','MFA_REQUIRED','Ausências não relaxam autorização') from ingress_case;
 select is(public.import_connection_batch('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aal2',payload,1,gen_random_uuid(),'Outro titular')->>'code','FORBIDDEN','Titularidade continua obrigatória') from ingress_case;
 select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',jsonb_set(payload,'{bills,0,dueDate}','"2058-02-30"'),1,gen_random_uuid(),'Data inválida')->>'code','VALIDATION_ERROR','Data presente inválida recusada') from ingress_case;
 select is(public.import_connection_batch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',jsonb_set(payload,'{bills,0,closingDate}','"2058-02-30"'),1,gen_random_uuid(),'Fechamento inválido')->>'code','VALIDATION_ERROR','Fechamento presente inválido recusado') from ingress_case;

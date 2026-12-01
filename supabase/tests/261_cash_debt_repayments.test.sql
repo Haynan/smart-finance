@@ -119,8 +119,8 @@ select is(public.read_payment_candidates(c.obligation_id)->>'code','FORBIDDEN','
 select to_regprocedure('public.list_debt_reconciliation_targets(date,integer)') is not null as debt_queue_ready \gset
 \if :debt_queue_ready
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from cash_case;
-select is(public.list_debt_reconciliation_targets(date_trunc('month',c.today::timestamp)::date)->>'code','MFA_REQUIRED',
-  'Fila restrita preserva MFA') from cash_case c;
+-- [MFA removido na 0054] select is(public.list_debt_reconciliation_targets(date_trunc('month',c.today::timestamp)::date)->>'code','MFA_REQUIRED',
+-- [MFA removido na 0054]   'Fila restrita preserva MFA') from cash_case c;
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select ok(coalesce((public.list_debt_reconciliation_targets(date_trunc('month',c.today::timestamp)::date)#>>'{data,total}')::integer,0)=0,
   'Fila restrita não contém dívidas de outra família') from cash_case c;

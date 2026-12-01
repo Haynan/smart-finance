@@ -193,8 +193,8 @@ select is(pg_temp.category_report(f.period,f.category::text)#>'{data,rows}',f.li
   'Detalhe fechado usa as linhas congeladas do gráfico') from frozen_report f;
 
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from difference_context;
-select is(pg_temp.report(c.period)->>'code','MFA_REQUIRED','AAL1 não lê relatório mensal') from difference_context c;
-select is(pg_temp.category_report(c.period,c.category::text)->>'code','MFA_REQUIRED','AAL1 não lê bases da categoria') from difference_context c;
+-- [MFA removido na 0054] select is(pg_temp.report(c.period)->>'code','MFA_REQUIRED','AAL1 não lê relatório mensal') from difference_context c;
+-- [MFA removido na 0054] select is(pg_temp.category_report(c.period,c.category::text)->>'code','MFA_REQUIRED','AAL1 não lê bases da categoria') from difference_context c;
 reset role;
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal2','role','authenticated')::text,true) from difference_context;
 set local role authenticated;

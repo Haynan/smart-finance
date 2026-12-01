@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select no_plan();
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1' where household_id='11111111-1111-4111-8111-111111111111';
 create temp table provisional_context(a uuid,b uuid,bank_id uuid,cash_id uuid,obligation_id uuid,result jsonb,initial_confirmed numeric,initial_provisional numeric,two_projection numeric);
 insert into provisional_context(a,b) select (select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),(select id from public.household_members where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
@@ -85,7 +85,7 @@ update provisional_case set result=public.reverse_payment(payment_id,'2052-08-15
 select is(public.reverse_payment(payment_id,'2052-08-15',5,gen_random_uuid(),'Prévia antiga do conjunto',preview)->>'code','VERSION_CONFLICT','Conjunto alterado exige nova prévia antes de reverter') from provisional_case where n=1;
 select is(public.reverse_payment(payment_id,'2052-08-15',5,gen_random_uuid(),'Cancelar com projeção atual',public.preview_payment_reversal(payment_id,'2052-08-15',5)->'data')->>'ok','true','Prévia atual permite reverter sem efeito oculto') from provisional_case where n=1;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is(public.preview_payment_reversal(payment_id,'2052-08-15',6)->>'code','MFA_REQUIRED','AAL1 não lê a prévia de reversão') from provisional_case where n=1;
+-- [MFA removido na 0054] select is(public.preview_payment_reversal(payment_id,'2052-08-15',6)->>'code','MFA_REQUIRED','AAL1 não lê a prévia de reversão') from provisional_case where n=1;
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is(public.preview_payment_reversal(payment_id,'2052-08-15',6)->>'code','FORBIDDEN','Outra família não lê a prévia de reversão') from provisional_case where n=1;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);

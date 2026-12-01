@@ -181,7 +181,7 @@ select is(pg_temp.preview_funding(p.payload||'{"loanVersion":2}')->>'code','VALI
   'Outra compra continua impedida de reutilizar os centavos mesmo na nova geração da dívida')
 from funding_purchases p where p.label='other';
 select set_config('request.jwt.claims',jsonb_build_object('sub',auth_a,'aal','aal1','role','authenticated')::text,true) from bank_case;
-select is(pg_temp.list_funding('2024-03-01',1)->>'code','MFA_REQUIRED','Fila de pendências requer segundo fator');
+-- [MFA removido na 0054] select is(pg_temp.list_funding('2024-03-01',1)->>'code','MFA_REQUIRED','Fila de pendências requer segundo fator');
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is(pg_temp.get_funding(p.obligation_id)->>'code','FORBIDDEN','Outro casal não lê o vínculo') from funding_purchases p where p.label='full';
 reset role;

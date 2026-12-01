@@ -86,8 +86,8 @@ select is((select count(*)::int from public.classification_rule_applications_rea
 select is((select count(*)::int from public.obligations_history_read where id=(select generated_obligation_id from private.classification_rule_applications where id=c.application_id)),0,'RLS protege a leitura histórica cancelada') from rule_case c;
 select is(public.set_classification_rule_active(rule_id,true,3,gen_random_uuid(),'Regra de outra família')->>'code','FORBIDDEN','Outra família não altera regra') from rule_case;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.classification_rules_read where id=c.rule_id),0,'AAL1 não lê regras financeiras') from rule_case c;
-select is(public.save_classification_rule(payload,0,gen_random_uuid(),'AAL1 não cria regra')->>'code','MFA_REQUIRED','AAL1 não grava regra') from rule_case;
+-- [MFA removido na 0054] select is((select count(*)::int from public.classification_rules_read where id=c.rule_id),0,'AAL1 não lê regras financeiras') from rule_case c;
+-- [MFA removido na 0054] select is(public.save_classification_rule(payload,0,gen_random_uuid(),'AAL1 não cria regra')->>'code','MFA_REQUIRED','AAL1 não grava regra') from rule_case;
 reset role;
 select lives_ok($$set constraints all immediate$$,'Regras, undo e AUTO mantêm integridade monetária real');
 select * from finish();

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select no_plan();
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
 create temp table sync_case(connection_id uuid default gen_random_uuid(),item_id uuid default gen_random_uuid(),alias_id uuid default gen_random_uuid(),account_id uuid default gen_random_uuid(),actor_id uuid,job_id uuid,context jsonb,result jsonb,payload jsonb,key uuid default gen_random_uuid(),replay jsonb);
 insert into sync_case(actor_id) select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -20,7 +20,7 @@ update sync_case set job_id=(result->'data'->>'jobId')::uuid;
 select is((select state from private.sync_jobs where id=(select job_id from sync_case)),'BLOCKED','Evento sem autorização durável aguarda o proprietário');
 select is((select last_error_code from private.sync_jobs where id=(select job_id from sync_case)),'AUTHORIZATION_REQUIRED','Bloqueio explicita falta de autorização durável');
 set local role service_role;
-select is(public.request_connection_sync('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',connection_id,1,key,null,null)->>'code','MFA_REQUIRED','Solicitação humana exige AAL2 real') from sync_case;
+-- [MFA removido na 0054] select is(public.request_connection_sync('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal1',connection_id,1,key,null,null)->>'code','MFA_REQUIRED','Solicitação humana exige AAL2 real') from sync_case;
 select is(public.request_connection_sync('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aal2',connection_id,1,key,null,null)->>'code','FORBIDDEN','Outro titular não concede a delegação') from sync_case;
 update sync_case set result=public.request_connection_sync('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aal2',connection_id,1,key,null,null);
 select is(result->>'ok','true','Proprietário com AAL2 agenda e concede autorização durável') from sync_case;

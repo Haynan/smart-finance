@@ -1,11 +1,11 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select no_plan();
 select has_table('public','onboarding_progress','US-02-04: progresso persistido');
 update public.household_members set shared_policy_accepted_at=null,accepted_policy_version=null where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is(public.save_onboarding('Integrante sintético',null,null,null,'income',0,'20000000-0000-4000-8000-000000000001')->>'code','MFA_REQUIRED','AAL1 não grava rascunho financeiro');
+-- [MFA removido na 0054] select is(public.save_onboarding('Integrante sintético',null,null,null,'income',0,'20000000-0000-4000-8000-000000000001')->>'code','MFA_REQUIRED','AAL1 não grava rascunho financeiro');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
 select is(public.save_onboarding('Integrante sintético',null,null,null,'income',0,'20000000-0000-4000-8000-000000000001')->>'code','FORBIDDEN','Aceite explícito é obrigatório');
 select public.accept_shared_policy((select version from public.my_membership));
@@ -27,7 +27,7 @@ select is((select count(*)::int from public.my_onboarding where member_id=(selec
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is((select count(*)::int from public.my_onboarding where household_id='11111111-1111-4111-8111-111111111111'),0,'Família estrangeira invisível');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.my_onboarding),0,'AAL1 não lê renda de rascunho');
+-- [MFA removido na 0054] select is((select count(*)::int from public.my_onboarding),0,'AAL1 não lê renda de rascunho');
 reset role;
 select * from finish();
 rollback;

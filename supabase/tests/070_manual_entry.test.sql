@@ -1,13 +1,13 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select no_plan();
 select has_table('private','accounts','US-03-04: contas manuais');
 select has_table('private','categories','US-03-04: categorias');
 select has_table('private','bank_transactions','US-03-04: movimentos manuais');
 select has_table('private','transaction_obligation_links','US-03-04: vínculo não é pagamento');
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
 set local role authenticated;
-select is(public.create_manual_account('{}',0,'50000000-0000-4000-8000-000000000001','Criar conta sintética')->>'code','MFA_REQUIRED','AAL1 não cria conta financeira');
+-- [MFA removido na 0054] select is(public.create_manual_account('{}',0,'50000000-0000-4000-8000-000000000001','Criar conta sintética')->>'code','MFA_REQUIRED','AAL1 não cria conta financeira');
 reset role;
 update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1'
   where household_id in ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222');
@@ -81,7 +81,7 @@ select is(public.record_manual_entry(payload,0,gen_random_uuid(),'Vínculo de m�
 select set_config('request.jwt.claims','{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","aal":"aal2","role":"authenticated"}',true);
 select is((select count(*)::int from public.transactions_read where id=(m.result->'data'->>'id')::uuid),0,'Outra família não lê movimento') from manual_case m;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal1","role":"authenticated"}',true);
-select is((select count(*)::int from public.accounts_read),0,'AAL1 não lê contas');
+-- [MFA removido na 0054] select is((select count(*)::int from public.accounts_read),0,'AAL1 não lê contas');
 reset role;
 update public.household_members set accepted_policy_version='outdated' where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);

@@ -113,7 +113,7 @@ select is(pg_temp.export(c.filters)#>>'{data,source,stamp}',encode(extensions.di
   'Digest corresponde ao JSON compacto consumido no cliente, com aspas, Unicode, controles e null')
 from export_case c;
 select set_config('request.jwt.claims',jsonb_build_object('sub',owner_auth,'aal','aal1','role','authenticated')::text,true) from export_case;
-select is(pg_temp.export(c.filters)->>'code','MFA_REQUIRED','AAL1 não gera nenhum lote') from export_case c;
+-- [MFA removido na 0054] select is(pg_temp.export(c.filters)->>'code','MFA_REQUIRED','AAL1 não gera nenhum lote') from export_case c;
 reset role;
 select ok(not coalesce(has_function_privilege('anon',to_regprocedure('public.reserve_financial_export(jsonb,jsonb)'),'EXECUTE'),true),
   'Sem sessão, EXECUTE é negado antes de sair qualquer informação');
