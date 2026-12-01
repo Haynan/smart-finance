@@ -1,0 +1,62 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+select has_function('public','preview_duplicate_merge',array['jsonb'],'US-05-04: associação explícita exige prévia');
+update public.household_members set shared_policy_accepted_at=now(),accepted_policy_version='shared-v1';
+create temp table merge_case(a uuid,account_id uuid default gen_random_uuid(),canonical uuid default gen_random_uuid(),shadow uuid default gen_random_uuid(),third uuid default gen_random_uuid(),candidate uuid,other_candidate uuid,merge_id uuid,payload jsonb,preview jsonb,result jsonb,receipt jsonb,key uuid default gen_random_uuid());
+insert into merge_case(a) select id from public.household_members where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+insert into private.accounts(id,household_id,name,type,ownership,owner_id) select account_id,'11111111-1111-4111-8111-111111111111','Sobreposição sintética '||account_id,'BANK','INDIVIDUAL',a from merge_case;
+insert into private.bank_transactions(id,household_id,account_id,source,source_date_raw,civil_date,original_description,cents,direction,economic_type,status,reported_by,original_cents,original_currency)
+ select id,'11111111-1111-4111-8111-111111111111',account_id,case when id=canonical then 'MANUAL' else 'PLUGGY' end,'2055-03-15','2055-03-15',case when id=canonical then 'Compra informada' else 'Compra no extrato' end,1000,'OUT','UNCLASSIFIED','PENDING',a,case when id=canonical then null else -1000 end,case when id=canonical then null else 'BRL' end from merge_case cross join lateral unnest(array[canonical,shadow,third]) id;
+insert into private.duplicate_candidates(household_id,account_id,first_transaction_id,second_transaction_id,match_kind) select '11111111-1111-4111-8111-111111111111',account_id,least(canonical,shadow),greatest(canonical,shadow),'ATTRIBUTES' from merge_case returning id;
+update merge_case c set candidate=(select id from private.duplicate_candidates where first_transaction_id=least(c.canonical,c.shadow) and second_transaction_id=greatest(c.canonical,c.shadow));
+update merge_case set payload=jsonb_build_object('candidateId',candidate,'first',jsonb_build_object('id',least(canonical,shadow),'version',1),'second',jsonb_build_object('id',greatest(canonical,shadow),'version',1),'effectiveFirst',jsonb_build_object('id',least(canonical,shadow),'version',1),'effectiveSecond',jsonb_build_object('id',greatest(canonical,shadow),'version',1),'canonicalId',canonical);
+grant select,update on merge_case to authenticated;
+create function pg_temp.pair(p_id uuid,p_canonical uuid default null) returns jsonb language sql as $$
+ select jsonb_build_object('candidateId',d.id,'first',jsonb_build_object('id',a.id,'version',a.version),'second',jsonb_build_object('id',b.id,'version',b.version),
+ 'effectiveFirst',jsonb_build_object('id',x.id,'version',x.version),'effectiveSecond',jsonb_build_object('id',y.id,'version',y.version))||case when p_canonical is null then '{}'::jsonb else jsonb_build_object('canonicalId',p_canonical) end
+ from private.duplicate_candidates d join private.bank_transactions a on a.id=d.first_transaction_id join private.bank_transactions b on b.id=d.second_transaction_id
+ join private.bank_transactions x on x.id=private.effective_transaction_id(d.household_id,a.id) join private.bank_transactions y on y.id=private.effective_transaction_id(d.household_id,b.id) where d.id=p_id;$$;
+select set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","role":"authenticated"}',true);
+set local role authenticated;
+reset role;
+update private.bank_transactions set direction='IN',original_cents=case when source='MANUAL' then null else 1000 end where account_id=(select account_id from merge_case);
+set local role authenticated;
+update merge_case set payload=jsonb_build_object('records',jsonb_build_array(jsonb_build_object('id',canonical,'version',1,'purchase',null,'obligationId',null,'obligationVersion',null)),'economicType','INCOME','categoryId',null,'operatorId',null);
+update merge_case set preview=public.preview_transaction_classification(payload);
+select is(public.classify_transactions(payload,preview->'data',0,gen_random_uuid(),'Confirmar renda manual e campos deliberadamente vazios')->>'ok','true','Manual possui classificação confirmada sem obrigação ou pagamento') from merge_case;
+update merge_case set payload=pg_temp.pair(candidate,shadow);
+update merge_case set preview=public.preview_duplicate_merge(payload);
+select is(preview->'data'->'blocked'->>'code','VALIDATION_ERROR','§8.8 impede ocultar renda manual confirmada sob importado UNCLASSIFIED') from merge_case;
+select is(public.merge_duplicate_transactions(payload,preview->'data',1,gen_random_uuid(),'Não perder classificação manual conhecida')->>'code','VALIDATION_ERROR','Confirmação também impede perder a escolha manual') from merge_case;
+reset role;
+alter table merge_case add column category_id uuid default gen_random_uuid();
+insert into private.categories(id,household_id,name,kind) select category_id,'11111111-1111-4111-8111-111111111111','Categoria deliberadamente diferente '||category_id,'INCOME' from merge_case;
+update merge_case c set receipt=(select private.classification_metadata(t) from private.bank_transactions t where t.id=c.canonical);
+set local role authenticated;
+update merge_case set payload=jsonb_build_object('records',jsonb_build_array(jsonb_build_object('id',shadow,'version',1,'purchase',null,'obligationId',null,'obligationVersion',null)),'economicType','INCOME','categoryId',category_id,'operatorId',(select id from public.household_members where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'));
+update merge_case set preview=public.preview_transaction_classification(payload);
+select is(public.classify_transactions(payload,preview->'data',0,gen_random_uuid(),'Confirmar importado com atribuições diferentes')->>'ok','true','Importado confirmado pode ter atribuições distintas') from merge_case;
+update merge_case set payload=pg_temp.pair(candidate,shadow);
+update merge_case set preview=public.preview_duplicate_merge(payload);
+select is(preview->'data'->'blocked'->>'code','VALIDATION_ERROR','Campos null deliberados do manual não são substituídos por categoria e operador importados') from merge_case;
+update merge_case set payload=jsonb_build_object('records',jsonb_build_array(jsonb_build_object('id',shadow,'version',2,'purchase',null,'obligationId',null,'obligationVersion',null)),'economicType','INCOME','categoryId',null,'operatorId',null);
+update merge_case set preview=public.preview_transaction_classification(payload);
+select is(public.classify_transactions(payload,preview->'data',0,gen_random_uuid(),'Confirmar compatibilidade explícita com decisão manual')->>'ok','true','Usuário confirma a mesma base antes de escolher outro canônico') from merge_case;
+update merge_case set payload=pg_temp.pair(candidate,shadow);
+update merge_case set preview=public.preview_duplicate_merge(payload);
+select is(preview->'data'->'blocked','null'::jsonb,'Bases confirmadas compatíveis podem escolher importado canônico') from merge_case;
+select is(public.merge_duplicate_transactions(payload,preview->'data',1,gen_random_uuid(),'Identidades com classificação compatível confirmada')->>'ok','true','Associação preserva a classificação efetiva conhecida') from merge_case;
+select is((select economic_type from public.review_transactions_read where id=c.shadow),'INCOME','Classificação efetiva após merge permanece renda') from merge_case c;
+reset role;
+select is((select private.classification_metadata(t) from private.bank_transactions t where t.id=c.canonical),receipt,'Metadata manual original permanece intacta no histórico físico') from merge_case c;
+update private.bank_transactions set source='MANUAL',original_cents=null,original_currency=null where id=(select third from merge_case);
+insert into private.duplicate_candidates(household_id,account_id,first_transaction_id,second_transaction_id,match_kind) select '11111111-1111-4111-8111-111111111111',account_id,least(shadow,third),greatest(shadow,third),'ATTRIBUTES' from merge_case;
+update merge_case c set other_candidate=(select id from private.duplicate_candidates where first_transaction_id=least(c.shadow,c.third) and second_transaction_id=greatest(c.shadow,c.third));
+set local role authenticated;
+update merge_case set payload=pg_temp.pair(other_candidate,shadow);
+update merge_case set preview=public.preview_duplicate_merge(payload);
+select is(preview->'data'->'blocked','null'::jsonb,'Manual inteiramente UNCLASSIFIED sem atribuições ainda pode virar shadow') from merge_case;
+reset role;
+select * from finish();
+rollback;
