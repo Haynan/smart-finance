@@ -12,7 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.financasdocasal.app.data.preferences.UserPreferences
 import com.financasdocasal.app.domain.dates.CivilDateMath
 import com.financasdocasal.app.ui.components.DemoModeBanner
@@ -129,7 +131,15 @@ fun FinancasAppShell(
                             selected = selected,
                             onClick = { onSelectDestination(dest) },
                             icon = { Icon(dest.icon, contentDescription = dest.label) },
-                            label = { Text(dest.label, maxLines = 1) },
+                            label = {
+                                Text(
+                                    text = dest.label,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontSize = 10.5.sp,
+                                )
+                            },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = FinancasColors.Accent,
                                 selectedTextColor = FinancasColors.Accent,

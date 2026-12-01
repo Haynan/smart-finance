@@ -77,7 +77,7 @@ fun SettlementAndReportsScreen(
 
             state.activeTab == SettlementTab.SETTLEMENT -> {
                 val s = state.settlement
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (s != null) {
                         item {
                             BentoKpiCard(
@@ -117,7 +117,7 @@ fun SettlementAndReportsScreen(
 
             state.activeTab == SettlementTab.CLOSURE -> {
                 val c = state.closure
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (c != null) {
                         item {
                             Card(
@@ -150,7 +150,7 @@ fun SettlementAndReportsScreen(
 
             state.activeTab == SettlementTab.REPORTS -> {
                 val r = state.report
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (r != null) {
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -204,7 +204,7 @@ fun SettlementAndReportsScreen(
                     "debts" to "Dívidas",
                     "reconciliations" to "Conciliações",
                 )
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item {
                         Card(
                             shape = RoundedCornerShape(14.dp),

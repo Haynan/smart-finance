@@ -150,7 +150,7 @@ fun TransactionsScreen(
                     }
 
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (state.filteredTransactions.isEmpty()) {
@@ -216,7 +216,7 @@ fun TransactionsScreen(
 
             state.activeTab == TransactionsTab.RULES -> {
                 LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
@@ -290,7 +290,7 @@ fun TransactionsScreen(
             }
 
             state.activeTab == TransactionsTab.TRANSFERS -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(state.transfers, key = { it.id }) { tr ->
                         Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = FinancasColors.Surface2)) {
                             Row(
@@ -310,7 +310,7 @@ fun TransactionsScreen(
             }
 
             state.activeTab == TransactionsTab.DUPLICATES -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (state.duplicates.isEmpty()) {
                         item { EmptyStateView("Sem duplicidades abertas", "Nenhuma coincidência aguardando revisão.") }
                     } else {
@@ -330,7 +330,7 @@ fun TransactionsScreen(
             }
 
             state.activeTab == TransactionsTab.IMPORT -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item {
                         Card(
                             shape = RoundedCornerShape(14.dp),

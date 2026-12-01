@@ -75,7 +75,7 @@ fun CommitmentsScreen(
             }
 
             state.activeTab == CommitmentsTab.SCHEDULE -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -125,7 +125,7 @@ fun CommitmentsScreen(
             }
 
             state.activeTab == CommitmentsTab.RECURRENCES -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(state.recurrences, key = { it.id }) { rec ->
                         Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = FinancasColors.Surface2)) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -147,7 +147,7 @@ fun CommitmentsScreen(
             }
 
             state.activeTab == CommitmentsTab.RECONCILIATION -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { Text("Conciliação e diferenças (§12.1)", style = MaterialTheme.typography.titleLarge) }
                     items(state.reconciliationTargets, key = { it.obligationId }) { target ->
                         val selected = target.obligationId == state.selectedObligationId
@@ -213,7 +213,7 @@ fun CommitmentsScreen(
 
             state.activeTab == CommitmentsTab.BUDGET -> {
                 val plan = state.monthlyPlan
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (plan == null) {
                         item { EmptyStateView("Orçamento indisponível", "Cadastre limites por categoria e receitas previstas.") }
                     } else {
@@ -242,7 +242,7 @@ fun CommitmentsScreen(
             }
 
             state.activeTab == CommitmentsTab.DEBTS -> {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { Text("Cartões de Terceiros (dois calendários)", style = MaterialTheme.typography.titleLarge) }
                     items(state.thirdPartyCards, key = { it.id }) { card ->
                         Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = FinancasColors.Surface2)) {
