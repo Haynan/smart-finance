@@ -38,21 +38,20 @@ function detectMagicMime(bytes: Uint8Array): string | null {
   return null;
 }
 
-function rewritePublicUrl(signedUrl: string, req: Request): string {
-  const publicBase = (Deno.env.get("SUPABASE_PUBLIC_URL") ?? new URL(req.url).origin).replace(/\/$/, "");
-  if (signedUrl.startsWith("/")) {
-    return `${publicBase}${signedUrl}`;
-  }
+function rewritePublicUrl(signedUrl: string): string {
+  const envPublic = Deno.env.get("SUPABASE_PUBLIC_URL")?.replace(/\/$/, "");
   try {
-    const parsed = new URL(signedUrl);
-    const reqUrl = new URL(publicBase);
-    // Substitui hostname interno do Docker (ex.: kong:8000) pela origem alcançável pelo cliente
-    if (parsed.hostname === "kong" || parsed.hostname === "supabase_kong_smart-finance") {
-      parsed.protocol = reqUrl.protocol;
-      parsed.host = reqUrl.host;
-      return parsed.toString();
+    const parsed = signedUrl.startsWith("/")
+      ? new URL(signedUrl, "http://placeholder.local")
+      : new URL(signedUrl);
+    if (parsed.protocol === "https:") {
+      return signedUrl;
     }
-    return signedUrl;
+    if (envPublic && envPublic.startsWith("https://")) {
+      return `${envPublic}${parsed.pathname}${parsed.search}`;
+    }
+    // Em HTTP local (Docker/Emulador/LAN), devolve caminho relativo para o cliente resolver contra o próprio baseUrl
+    return `${parsed.pathname}${parsed.search}`;
   } catch {
     return signedUrl;
   }
@@ -102,7 +101,7 @@ Deno.serve(async (req: Request) => {
       data: {
         ...reserveRes.data,
         storagePath: path,
-        uploadUrl: rewritePublicUrl(signed.signedUrl, req),
+        uploadUrl: rewritePublicUrl(signed.signedUrl),
         uploadToken: signed.token,
       },
     });

@@ -233,8 +233,13 @@ class SupabaseGateway(
         if (uploadUrl.isBlank()) {
             return CommandResult.Failure(CommandErrorCode.VALIDATION_ERROR, "URL de envio ausente.")
         }
+        val resolvedUrl = if (uploadUrl.startsWith("/")) {
+            "${baseUrl.trimEnd('/')}$uploadUrl"
+        } else {
+            uploadUrl
+        }
         return try {
-            val response = httpClient.put(uploadUrl) {
+            val response = httpClient.put(resolvedUrl) {
                 header(HttpHeaders.ContentType, mimeType)
                 setBody(bytes)
             }

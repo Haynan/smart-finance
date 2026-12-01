@@ -6,7 +6,9 @@ import com.financasdocasal.app.data.remote.selectView
 import com.financasdocasal.app.domain.dates.CivilDateMath
 import com.financasdocasal.app.domain.model.*
 import com.financasdocasal.app.domain.money.Cents
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.time.YearMonth
@@ -86,7 +88,7 @@ class HouseholdRepository(private val gateway: RemoteGateway) {
                 put("name", name.trim())
                 put("type", type)
                 put("ownership", ownership)
-                ownerId?.let { put("ownerId", it) }
+                put("ownerId", ownerId?.let { JsonPrimitive(it) } ?: JsonNull)
                 balanceCents?.let { put("balanceCents", it.toDtoString()) }
                 put("currency", "BRL")
             })

@@ -42,17 +42,29 @@ class SettlementReportsRepository(private val gateway: RemoteGateway) {
                     json.decodeFromJsonElement(MonthlySettlementSummary.serializer(), o)
                 } else {
                     val totals = o.obj("totals", "net", "summary") ?: o
+                    val confirmed = o.obj("confirmed")
+                    val provisional = o.obj("provisional")
+                    val forecast = o.obj("forecast")
+                    val endingCredit = confirmed?.get("endingCredit") as? JsonArray
+                    val provCredits = provisional?.get("credits") as? JsonArray
+                    val approvedDue = forecast?.get("approvedDue") as? JsonArray
                     val linesEl = o["lines"] ?: o["rows"] ?: JsonArray(emptyList())
                     val lines = SupabaseJsonHelpers.decodeRowsOrArray(linesEl, SettlementLineDto.serializer(), json)
+                    val forecastSum = approvedDue?.sumOf { it.jsonPrimitive.contentOrNull?.toLongOrNull() ?: 0L }
                     MonthlySettlementSummary(
                         period = o.str("period") ?: CivilDateMath.periodToIsoDate(period),
                         memberAName = o.str("memberAName", "member_a_name") ?: "Integrante A",
                         memberBName = o.str("memberBName", "member_b_name") ?: "Integrante B",
-                        netCreditACents = totals.longVal("netCreditACents", "net_credit_a_cents", "creditA") ?: 0L,
-                        netCreditBCents = totals.longVal("netCreditBCents", "net_credit_b_cents", "creditB") ?: 0L,
-                        provisionalCreditACents = totals.longVal("provisionalCreditACents", "provisional_credit_a_cents") ?: 0L,
-                        forecastedPendingCents = totals.longVal("forecastedPendingCents", "forecasted_pending_cents") ?: 0L,
-                        externalDebtCents = totals.longVal("externalDebtCents", "external_debt_cents") ?: 0L,
+                        netCreditACents = endingCredit?.getOrNull(0)?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                            ?: totals.longVal("netCreditACents", "net_credit_a_cents", "creditA") ?: 0L,
+                        netCreditBCents = endingCredit?.getOrNull(1)?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                            ?: totals.longVal("netCreditBCents", "net_credit_b_cents", "creditB") ?: 0L,
+                        provisionalCreditACents = provCredits?.getOrNull(0)?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                            ?: totals.longVal("provisionalCreditACents", "provisional_credit_a_cents") ?: 0L,
+                        forecastedPendingCents = forecastSum
+                            ?: totals.longVal("forecastedPendingCents", "forecasted_pending_cents") ?: 0L,
+                        externalDebtCents = forecast?.longVal("externalOpenCents")
+                            ?: totals.longVal("externalDebtCents", "external_debt_cents") ?: 0L,
                         lines = lines,
                     )
                 }
@@ -110,18 +122,40 @@ class SettlementReportsRepository(private val gateway: RemoteGateway) {
                     json.decodeFromJsonElement(PeriodClosureSummary.serializer(), o)
                 } else {
                     val checks = o.obj("checklist", "exceptions", "counts") ?: o
+                    val checksArr = o["checks"] as? JsonArray
+                    val checkCounts = buildMap {
+                        checksArr?.forEach { el ->
+                            val item = el as? JsonObject ?: return@forEach
+                            val kind = item.str("kind") ?: return@forEach
+                            put(kind, item.intVal("count") ?: 0)
+                        }
+                    }
                     val errorsArr = (o["blockingIntegrityErrors"] ?: o["integrityErrors"]) as? JsonArray
+                    val integrityFromChecks = if ((checkCounts["INTEGRITY"] ?: 0) > 0) {
+                        listOf("Existem ${checkCounts["INTEGRITY"]} pendência(s) de integridade bloqueantes.")
+                    } else {
+                        emptyList()
+                    }
                     PeriodClosureSummary(
                         period = o.str("period") ?: CivilDateMath.periodToIsoDate(period),
                         closed = o.boolVal("closed", "isClosed") ?: (o.str("status") == "CLOSED"),
                         version = o.intVal("version") ?: res.version,
                         stamp = o.str("stamp", "closureStamp") ?: "",
-                        unclassifiedCount = checks.intVal("unclassifiedCount", "unclassified") ?: 0,
-                        unexplainedDiffCount = checks.intVal("unexplainedDiffCount", "unexplainedDifferences") ?: 0,
-                        unlinkedFundingCount = checks.intVal("unlinkedFundingCount", "unlinkedFunding") ?: 0,
-                        reportedPaymentsCount = checks.intVal("reportedPaymentsCount", "reportedPayments") ?: 0,
-                        incomeConfirmed = checks.boolVal("incomeConfirmed") ?: false,
-                        blockingIntegrityErrors = errorsArr?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
+                        unclassifiedCount = checkCounts["UNCLASSIFIED"]
+                            ?: checks.intVal("unclassifiedCount", "unclassified") ?: 0,
+                        unexplainedDiffCount = checkCounts["DIFFERENCES"]
+                            ?: checks.intVal("unexplainedDiffCount", "unexplainedDifferences") ?: 0,
+                        unlinkedFundingCount = checkCounts["FUNDING"]
+                            ?: checks.intVal("unlinkedFundingCount", "unlinkedFunding") ?: 0,
+                        reportedPaymentsCount = checkCounts["REPORTED"]
+                            ?: checks.intVal("reportedPaymentsCount", "reportedPayments") ?: 0,
+                        incomeConfirmed = if (checkCounts.containsKey("INCOME")) {
+                            (checkCounts["INCOME"] ?: 0) == 0
+                        } else {
+                            checks.boolVal("incomeConfirmed") ?: false
+                        },
+                        blockingIntegrityErrors = errorsArr?.mapNotNull { it.jsonPrimitive.contentOrNull }
+                            ?: integrityFromChecks,
                     )
                 }
                 CommandResult.Ok(summary, res.version, res.correlationId)
@@ -180,21 +214,48 @@ class SettlementReportsRepository(private val gateway: RemoteGateway) {
                 val summary = if (o.containsKey("consumptionCents")) {
                     json.decodeFromJsonElement(FinancialReportSummary.serializer(), o)
                 } else {
+                    val reportObj = o.obj("report")
+                    val competence = reportObj?.obj("competence")
+                    val cash = reportObj?.obj("cash")
+                    val settlement = reportObj?.obj("settlement")
+                    val income = reportObj?.obj("income")
                     val totals = o.obj("totals", "summary", "metrics") ?: o
-                    val catEl = o["byCategory"] ?: o["categories"] ?: JsonArray(emptyList())
-                    val cats = SupabaseJsonHelpers.decodeRowsOrArray(catEl, CategoryExpenseItem.serializer(), json)
+                    val catEl = o["byCategory"] ?: o["categories"]
+                    val catRows: JsonArray = when (catEl) {
+                        is JsonArray -> catEl
+                        is JsonObject -> (catEl["rows"] as? JsonArray) ?: JsonArray(emptyList())
+                        else -> JsonArray(emptyList())
+                    }
+                    val cats = catRows.mapNotNull { el ->
+                        val row = el as? JsonObject ?: return@mapNotNull null
+                        CategoryExpenseItem(
+                            categoryId = row.str("categoryId", "id") ?: "uncategorized",
+                            categoryName = row.str("categoryName", "name") ?: "Sem categoria",
+                            cents = row.longVal("cents", "expenseCents", "knownCents") ?: 0L,
+                        )
+                    }
                     FinancialReportSummary(
                         period = o.str("period") ?: CivilDateMath.periodToIsoDate(period),
-                        consumptionCents = totals.longVal("consumptionCents", "consumption_cents") ?: 0L,
-                        cashOutflowCents = totals.longVal("cashOutflowCents", "cash_outflow_cents") ?: 0L,
-                        expectedCents = totals.longVal("expectedCents", "expected_cents") ?: 0L,
-                        paidCents = totals.longVal("paidCents", "paid_cents") ?: 0L,
-                        avoidableCents = totals.longVal("avoidableCents", "avoidable_cents") ?: 0L,
-                        discountCents = totals.longVal("discountCents", "discount_cents") ?: 0L,
-                        adjustmentCents = totals.longVal("adjustmentCents", "adjustment_cents") ?: 0L,
-                        unmatchedExpectedCents = totals.longVal("unmatchedExpectedCents", "unmatched_expected_cents") ?: 0L,
-                        externalDebtCents = totals.longVal("externalDebtCents", "external_debt_cents") ?: 0L,
-                        confirmedIncomeCents = totals.longVal("confirmedIncomeCents", "confirmed_income_cents"),
+                        consumptionCents = competence?.longVal("expensesCents")
+                            ?: totals.longVal("consumptionCents", "consumption_cents") ?: 0L,
+                        cashOutflowCents = cash?.longVal("outCents")
+                            ?: totals.longVal("cashOutflowCents", "cash_outflow_cents") ?: 0L,
+                        expectedCents = competence?.longVal("expectedCents")
+                            ?: totals.longVal("expectedCents", "expected_cents") ?: 0L,
+                        paidCents = competence?.longVal("paidCents")
+                            ?: totals.longVal("paidCents", "paid_cents") ?: 0L,
+                        avoidableCents = competence?.longVal("avoidableCents")
+                            ?: totals.longVal("avoidableCents", "avoidable_cents") ?: 0L,
+                        discountCents = competence?.longVal("discountCents")
+                            ?: totals.longVal("discountCents", "discount_cents") ?: 0L,
+                        adjustmentCents = competence?.longVal("adjustmentCents")
+                            ?: totals.longVal("adjustmentCents", "adjustment_cents") ?: 0L,
+                        unmatchedExpectedCents = competence?.longVal("notLocatedCents")
+                            ?: totals.longVal("unmatchedExpectedCents", "unmatched_expected_cents") ?: 0L,
+                        externalDebtCents = settlement?.longVal("externalOpenCents")
+                            ?: totals.longVal("externalDebtCents", "external_debt_cents") ?: 0L,
+                        confirmedIncomeCents = income?.longVal("confirmedCents")
+                            ?: totals.longVal("confirmedIncomeCents", "confirmed_income_cents"),
                         byCategory = cats,
                     )
                 }
@@ -215,12 +276,26 @@ class SettlementReportsRepository(private val gateway: RemoteGateway) {
                     json.decodeFromJsonElement(OperationalStatusSummary.serializer(), o)
                 } else {
                     val jobs = o.obj("jobs") ?: o
+                    val jobCounts = jobs.obj("counts")
+                    val connections = o.obj("connections")
+                    val cron = o.obj("cron")
+                    val plans = o["plans"] as? JsonArray
+                    val allFreeConfirmed = plans?.let { arr ->
+                        arr.isNotEmpty() && arr.all { el -> (el as? JsonObject)?.boolVal("confirmed") == true }
+                    }
                     OperationalStatusSummary(
-                        activeConnections = o.intVal("activeConnections", "active_connections") ?: 0,
-                        pendingJobs = jobs.intVal("pendingJobs", "pending") ?: 0,
-                        failedJobs = jobs.intVal("failedJobs", "failed") ?: 0,
-                        lastSyncLabel = o.str("lastSyncLabel", "statusLabel") ?: "Backend Supabase conectado",
-                        freePlanConfirmed = o.boolVal("freePlanConfirmed") ?: true,
+                        activeConnections = connections?.intVal("total")
+                            ?: o.intVal("activeConnections", "active_connections") ?: 0,
+                        pendingJobs = jobCounts?.let { (it.intVal("PENDING") ?: 0) + (it.intVal("RUNNING") ?: 0) }
+                            ?: jobs.intVal("pendingJobs", "pending") ?: 0,
+                        failedJobs = jobCounts?.let { (it.intVal("BLOCKED") ?: 0) + (it.intVal("RETRY") ?: 0) }
+                            ?: jobs.intVal("failedJobs", "failed") ?: 0,
+                        lastSyncLabel = cron?.str("lastSuccessAt")
+                            ?: cron?.str("state")?.let { "Cron: $it" }
+                            ?: o.str("lastSyncLabel", "statusLabel")
+                            ?: "Backend Supabase conectado",
+                        freePlanConfirmed = allFreeConfirmed
+                            ?: o.boolVal("freePlanConfirmed") ?: true,
                     )
                 }
                 CommandResult.Ok(summary, res.version, res.correlationId)

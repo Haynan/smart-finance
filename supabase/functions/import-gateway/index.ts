@@ -109,6 +109,10 @@ Deno.serve(async (req: Request) => {
       p_payload: payload,
     });
     if (error) return errorResponse("PROVIDER_UNAVAILABLE", error.message, 500);
+    // Para lote novo (batch === null), commit_file_import_batch exige p_version = 0
+    if (data && typeof data === "object" && data.ok === true && data.data && data.data.batch === null) {
+      return jsonResponse({ ...data, version: 0 });
+    }
     return jsonResponse(data);
   }
 
@@ -117,12 +121,26 @@ Deno.serve(async (req: Request) => {
       body.payload && typeof body.payload === "object"
         ? await normalizeFilePayload(body.payload as Record<string, unknown>)
         : await normalizeFilePayload(body);
+    const rawApproved = (body.approved && typeof body.approved === "object"
+      ? body.approved
+      : {}) as Record<string, unknown>;
+    const approvedObj =
+      rawApproved.approval && typeof rawApproved.approval === "object"
+        ? rawApproved.approval
+        : rawApproved;
+    const batchObj = rawApproved.batch as Record<string, unknown> | null | undefined;
+    const resolvedVersion =
+      batchObj === null
+        ? 0
+        : typeof batchObj?.version === "number"
+          ? batchObj.version
+          : Number(body.version ?? 0);
     const { data, error } = await auth.serviceClient.rpc("commit_file_import_batch", {
       p_actor_user_id: auth.user.id,
       p_session_aal: "aal1",
       p_payload: payload,
-      p_approved: body.approved ?? {},
-      p_version: Number(body.version ?? 0),
+      p_approved: approvedObj,
+      p_version: resolvedVersion,
       p_key: body.key,
       p_reason: String(body.reason ?? ""),
     });
@@ -141,11 +159,18 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === "UNDO") {
+    const rawApproved = (body.approved && typeof body.approved === "object"
+      ? body.approved
+      : {}) as Record<string, unknown>;
+    const approvedObj =
+      rawApproved.approval && typeof rawApproved.approval === "object"
+        ? rawApproved.approval
+        : rawApproved;
     const { data, error } = await auth.serviceClient.rpc("undo_file_import", {
       p_actor_user_id: auth.user.id,
       p_session_aal: "aal1",
       p_batch_id: body.batchId,
-      p_approved: body.approved ?? {},
+      p_approved: approvedObj,
       p_version: Number(body.version ?? 1),
       p_key: body.key,
       p_reason: String(body.reason ?? ""),
