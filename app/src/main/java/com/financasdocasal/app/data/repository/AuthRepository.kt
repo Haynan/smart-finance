@@ -88,6 +88,10 @@ class AuthRepository(
         sessionWipedListeners.add(listener)
     }
 
+    fun removeOnSessionWipedListener(listener: () -> Unit) {
+        sessionWipedListeners.remove(listener)
+    }
+
     fun restorePersistedSession(requireBiometricLock: Boolean = false): Boolean {
         val raw = sessionStorage.loadSessionJson() ?: return false
         val saved = runCatching { json.decodeFromString<PersistedSession>(raw) }.getOrNull() ?: return false

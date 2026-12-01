@@ -2,6 +2,10 @@ package com.financasdocasal.app.data.repository
 
 import com.financasdocasal.app.data.remote.RemoteGateway
 import com.financasdocasal.app.data.remote.SupabaseJsonHelpers
+import com.financasdocasal.app.data.remote.SupabaseJsonHelpers.boolVal
+import com.financasdocasal.app.data.remote.SupabaseJsonHelpers.intVal
+import com.financasdocasal.app.data.remote.SupabaseJsonHelpers.longVal
+import com.financasdocasal.app.data.remote.SupabaseJsonHelpers.str
 import com.financasdocasal.app.data.remote.invokeFunction
 import com.financasdocasal.app.data.remote.rpc
 import com.financasdocasal.app.domain.dates.CivilDateMath
@@ -11,6 +15,7 @@ import com.financasdocasal.app.domain.model.CommandResult
 import com.financasdocasal.app.domain.model.EvidenceItemDto
 import com.financasdocasal.app.domain.model.PaymentCandidateDto
 import com.financasdocasal.app.domain.model.ReconciliationTargetDto
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -23,16 +28,43 @@ import java.util.UUID
 class ReconciliationRepository(private val gateway: RemoteGateway) {
 
     suspend fun listTargets(period: YearMonth, page: Int = 1): CommandResult<List<ReconciliationTargetDto>> {
+        val periodIso = CivilDateMath.periodToIsoDate(period)
         val res = gateway.rpc<JsonElement>(
             "list_reconciliation_targets",
             buildJsonObject {
-                put("p_period", CivilDateMath.periodToIsoDate(period))
+                put("p_period", periodIso)
                 put("p_page", page)
             },
         )
         return when (res) {
             is CommandResult.Ok -> runCatching {
-                CommandResult.Ok(SupabaseJsonHelpers.decodeRowsOrArray(res.data, ReconciliationTargetDto.serializer()), res.version, res.correlationId)
+                val rows: JsonArray = when (val el = res.data) {
+                    is JsonArray -> el
+                    is JsonObject -> (el["rows"] as? JsonArray) ?: JsonArray(emptyList())
+                    else -> JsonArray(emptyList())
+                }
+                val parsed = rows.mapNotNull { item ->
+                    val o = item as? JsonObject ?: return@mapNotNull null
+                    val open = o.longVal("remainingCents", "openCents") ?: 0L
+                    val orig = o.longVal("originalExpectedCents", "totalCents") ?: open
+                    val reg = o.longVal("regularExpectedCents") ?: orig
+                    val adj = o.longVal("adjustedDueCents") ?: reg
+                    val paid = o.longVal("paidCents") ?: 0L
+                    ReconciliationTargetDto(
+                        obligationId = o.str("obligationId", "id") ?: return@mapNotNull null,
+                        description = o.str("description") ?: "",
+                        period = o.str("period") ?: periodIso,
+                        dueDate = o.str("dueDate", "due_date") ?: periodIso,
+                        originalExpectedCents = orig,
+                        regularExpectedCents = reg,
+                        adjustedDueCents = adj,
+                        paidCents = paid,
+                        remainingCents = open,
+                        explanationStatus = o.str("explanationStatus", "status") ?: "OPEN",
+                        version = o.intVal("version") ?: 1,
+                    )
+                }
+                CommandResult.Ok(parsed, res.version, res.correlationId)
             }.getOrElse {
                 CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Resposta inválida ao listar conciliações.")
             }
@@ -55,7 +87,28 @@ class ReconciliationRepository(private val gateway: RemoteGateway) {
         )
         return when (res) {
             is CommandResult.Ok -> runCatching {
-                CommandResult.Ok(SupabaseJsonHelpers.decodeRowsOrArray(res.data, PaymentCandidateDto.serializer()), res.version, res.correlationId)
+                val rows: JsonArray = when (val el = res.data) {
+                    is JsonArray -> el
+                    is JsonObject -> (el["rows"] as? JsonArray) ?: JsonArray(emptyList())
+                    else -> JsonArray(emptyList())
+                }
+                val parsed = rows.mapNotNull { item ->
+                    val o = item as? JsonObject ?: return@mapNotNull null
+                    val reasonsArr = o["reasons"] as? JsonArray
+                    PaymentCandidateDto(
+                        transactionId = o.str("transactionId", "id") ?: return@mapNotNull null,
+                        accountName = o.str("accountName", "account_name") ?: "",
+                        civilDate = o.str("civilDate", "date", "civil_date") ?: "",
+                        description = o.str("description") ?: "",
+                        cents = o.longVal("cents", "availableCents") ?: 0L,
+                        status = o.str("status") ?: "POSTED",
+                        score = o.intVal("score") ?: 0,
+                        label = o.str("label") ?: "Conferir correspondência",
+                        reasons = reasonsArr?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
+                        eligible = o.boolVal("eligible") ?: true,
+                    )
+                }
+                CommandResult.Ok(parsed, res.version, res.correlationId)
             }.getOrElse {
                 CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Resposta inválida ao listar candidatos.")
             }
@@ -153,8 +206,6 @@ class ReconciliationRepository(private val gateway: RemoteGateway) {
             ?: prepData["signedUrl"]?.jsonPrimitive?.contentOrNull
         val evidenceId = prepData["id"]?.jsonPrimitive?.contentOrNull
             ?: prepData["evidenceId"]?.jsonPrimitive?.contentOrNull
-        val storagePath = prepData["storagePath"]?.jsonPrimitive?.contentOrNull
-            ?: prepData["path"]?.jsonPrimitive?.contentOrNull
 
         if (!uploadUrl.isNullOrBlank()) {
             val putRes = gateway.uploadBinaryPut(uploadUrl, evidence.mimeType, bytes)
@@ -165,7 +216,6 @@ class ReconciliationRepository(private val gateway: RemoteGateway) {
             body = buildJsonObject {
                 put("action", "CONFIRM")
                 evidenceId?.let { put("id", it) }
-                storagePath?.let { put("storagePath", it) }
                 put("sha256", evidence.sha256Hex)
                 put("size", evidence.sizeBytes)
                 put("version", prep.version)

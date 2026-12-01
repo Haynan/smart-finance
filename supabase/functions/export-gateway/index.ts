@@ -5,12 +5,79 @@ import {
   requireAuthenticatedUser,
 } from "../_shared/auth.ts";
 
+// Cabeçalhos alinhados exatamente às colunas emitidas por private.financial_export_rows (0048_financial_export.sql)
 const DATASET_COLUMNS: Record<string, string[]> = {
-  TRANSACTIONS: ["Data", "Descrição", "Valor (centavos)", "Direção", "Conta", "Categoria", "Status"],
-  OBLIGATIONS: ["Competência", "Vencimento", "Descrição", "Previsto (centavos)", "Pago (centavos)", "Status"],
-  SHARES: ["Competência", "Descrição", "Total (centavos)", "Integrante A", "Integrante B"],
-  DEBTS: ["Credor", "Descrição", "Saldo aberto (centavos)", "Próximo vencimento", "Status"],
-  RECONCILIATIONS: ["Data", "Obrigação", "Lançamento", "Valor conciliado (centavos)", "Diferença"],
+  TRANSACTIONS: [
+    "ID",
+    "Versão",
+    "Data",
+    "Competência",
+    "Descrição",
+    "Origem",
+    "Status",
+    "Direção",
+    "Tipo econômico",
+    "Valor (centavos)",
+    "Moeda",
+    "Conta (ID)",
+    "Categoria (ID)",
+  ],
+  OBLIGATIONS: [
+    "ID",
+    "Versão",
+    "Compromisso (ID)",
+    "Tipo",
+    "Status",
+    "Competência",
+    "Vencimento",
+    "Descrição",
+    "Total (centavos)",
+    "Pago (centavos)",
+    "Em aberto (centavos)",
+  ],
+  SHARES: [
+    "Obrigação (ID)",
+    "Versão",
+    "Componente (ID)",
+    "Posição",
+    "Tipo componente",
+    "Integrante (ID)",
+    "Tipo compromisso",
+    "Status",
+    "Competência",
+    "Vencimento",
+    "Descrição",
+    "Valor (centavos)",
+    "Peso",
+  ],
+  DEBTS: [
+    "ID",
+    "Versão",
+    "Origem",
+    "Status",
+    "Status acordo",
+    "Descrição",
+    "Credor",
+    "Primeiro vencimento",
+    "Último vencimento",
+    "Próximo vencimento",
+    "Saldo aberto (centavos)",
+    "Parcelas restantes",
+  ],
+  RECONCILIATIONS: [
+    "ID",
+    "Versão",
+    "Origem",
+    "Status",
+    "Data lançamento",
+    "Data pagamento",
+    "Transação (ID)",
+    "Fatura (ID)",
+    "Transferência (ID)",
+    "Valor (centavos)",
+    "Aplicado (centavos)",
+    "Pendente (centavos)",
+  ],
 };
 
 function toFirstDayOfMonth(raw: unknown): string {
@@ -49,7 +116,10 @@ Deno.serve(async (req: Request) => {
     p_filters: normalizedFilters,
     p_cursor: body.cursor ?? null,
   });
-  if (reserveErr) return errorResponse("PROVIDER_UNAVAILABLE", reserveErr.message, 500);
+  if (reserveErr) {
+    console.error("[export-gateway] reserve_financial_export error:", reserveErr.message);
+    return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível reservar a exportação.", 500);
+  }
   if (!reserveRes?.ok) {
     const status = reserveRes?.code === "RATE_LIMITED" ? 429 : 400;
     return jsonResponse(reserveRes, status);
@@ -61,7 +131,10 @@ Deno.serve(async (req: Request) => {
     p_session_aal: "aal1",
     p_reservation_id: reservationId,
   });
-  if (readErr) return errorResponse("PROVIDER_UNAVAILABLE", readErr.message, 500);
+  if (readErr) {
+    console.error("[export-gateway] read_reserved_financial_export error:", readErr.message);
+    return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível ler os dados da exportação.", 500);
+  }
   if (!readRes?.ok) return jsonResponse(readRes, 409);
 
   const rawData = readRes.data ?? {};

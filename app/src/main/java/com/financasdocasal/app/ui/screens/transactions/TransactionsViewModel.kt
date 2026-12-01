@@ -205,14 +205,35 @@ class TransactionsViewModel(
         }
     }
 
+    private fun buildBatchClassificationPayload(
+        ids: List<String>,
+        mode: ResponsibilityMode,
+        categoryId: String?,
+    ): JsonObject {
+        val byId = _uiState.value.transactions.associateBy { it.id }
+        val records = ids.map { id ->
+            val tx = byId[id]
+            buildJsonObject {
+                put("id", id)
+                put("version", tx?.version ?: 1)
+                put("purchase", kotlinx.serialization.json.JsonNull)
+                put("obligationId", kotlinx.serialization.json.JsonNull)
+                put("obligationVersion", kotlinx.serialization.json.JsonNull)
+            }
+        }
+        return buildJsonObject {
+            put("records", JsonArray(records))
+            put("economicType", "EXPENSE")
+            put("responsibility", mode.name)
+            put("categoryId", categoryId?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+            put("operatorId", kotlinx.serialization.json.JsonNull)
+        }
+    }
+
     suspend fun loadBatchClassificationPreview(mode: ResponsibilityMode, categoryId: String?) {
         val ids = _uiState.value.selectedIds.toList()
         if (ids.isEmpty()) return
-        val payload = buildJsonObject {
-            put("transactionIds", JsonArray(ids.map { JsonPrimitive(it) }))
-            put("responsibility", mode.name)
-            categoryId?.let { put("categoryId", it) }
-        }
+        val payload = buildBatchClassificationPayload(ids, mode, categoryId)
         _uiState.value = _uiState.value.copy(isSubmitting = true, formError = null, versionConflictMessage = null)
         when (val previewRes = transactionsRepo.previewClassification(payload)) {
             is CommandResult.Ok -> {
@@ -233,11 +254,7 @@ class TransactionsViewModel(
     suspend fun classifySelectedBatch(mode: ResponsibilityMode, categoryId: String?, reason: String): Boolean {
         val ids = _uiState.value.selectedIds.toList()
         if (ids.isEmpty()) return false
-        val payload = buildJsonObject {
-            put("transactionIds", JsonArray(ids.map { JsonPrimitive(it) }))
-            put("responsibility", mode.name)
-            categoryId?.let { put("categoryId", it) }
-        }
+        val payload = buildBatchClassificationPayload(ids, mode, categoryId)
         _uiState.value = _uiState.value.copy(isSubmitting = true, formError = null, versionConflictMessage = null)
         val preview = _uiState.value.batchPreview ?: run {
             val previewRes = transactionsRepo.previewClassification(payload)

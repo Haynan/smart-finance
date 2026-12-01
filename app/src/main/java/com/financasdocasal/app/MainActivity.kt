@@ -130,7 +130,7 @@ class MainActivity : FragmentActivity() {
                     scope.launch { container.preferences.resetSensitiveState() }
                 }
                 container.authRepository.addOnSessionWipedListener(wipeListener)
-                onDispose { }
+                onDispose { container.authRepository.removeOnSessionWipedListener(wipeListener) }
             }
 
             val statementPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -476,7 +476,9 @@ class MainActivity : FragmentActivity() {
                     refreshToken = refresh,
                     userId = params["user_id"].orEmpty(),
                 )
-                container.authRepository.refreshMembershipGate()
+                if (!container.authRepository.refreshMembershipGate()) {
+                    container.authRepository.signOut()
+                }
             }
         }
     }

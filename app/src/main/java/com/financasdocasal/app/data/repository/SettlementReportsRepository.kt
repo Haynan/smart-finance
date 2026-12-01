@@ -318,7 +318,7 @@ class SettlementReportsRepository(private val gateway: RemoteGateway) {
         fromMonth: YearMonth,
         toMonth: YearMonth,
     ): CommandResult<ByteArray> {
-        val allRows = mutableListOf<List<String>>()
+        val allRows = mutableListOf<List<String?>>()
         var columns = emptyList<String>()
         var cursor: JsonElement? = null
         var expectedSha: String? = null
@@ -369,12 +369,12 @@ class SettlementReportsRepository(private val gateway: RemoteGateway) {
         return CommandResult.Ok(CsvExporter.toCsvBytes(finalHeaders, allRows))
     }
 
-    private fun defaultHeadersForDataset(dataset: String): List<String> = when (dataset) {
-        "transactions" -> listOf("Data", "Descrição", "Valor (centavos)", "Direção", "Conta", "Categoria", "Status")
-        "obligations" -> listOf("Competência", "Vencimento", "Descrição", "Previsto (centavos)", "Pago (centavos)", "Status")
-        "shares" -> listOf("Competência", "Descrição", "Total (centavos)", "Integrante A", "Integrante B")
-        "debts" -> listOf("Credor", "Descrição", "Saldo aberto (centavos)", "Próximo vencimento", "Status")
-        "reconciliations" -> listOf("Data", "Obrigação", "Lançamento", "Valor conciliado (centavos)", "Diferença")
+    private fun defaultHeadersForDataset(dataset: String): List<String> = when (dataset.lowercase()) {
+        "transactions" -> listOf("ID", "Versão", "Data", "Competência", "Descrição", "Origem", "Status", "Direção", "Tipo econômico", "Valor (centavos)", "Moeda", "Conta (ID)", "Categoria (ID)")
+        "obligations" -> listOf("ID", "Versão", "Compromisso (ID)", "Tipo", "Status", "Competência", "Vencimento", "Descrição", "Total (centavos)", "Pago (centavos)", "Em aberto (centavos)")
+        "shares" -> listOf("Obrigação (ID)", "Versão", "Componente (ID)", "Posição", "Tipo componente", "Integrante (ID)", "Tipo compromisso", "Status", "Competência", "Vencimento", "Descrição", "Valor (centavos)", "Peso")
+        "debts" -> listOf("ID", "Versão", "Origem", "Status", "Status acordo", "Descrição", "Credor", "Primeiro vencimento", "Último vencimento", "Próximo vencimento", "Saldo aberto (centavos)", "Parcelas restantes")
+        "reconciliations" -> listOf("ID", "Versão", "Origem", "Status", "Data lançamento", "Data pagamento", "Transação (ID)", "Fatura (ID)", "Transferência (ID)", "Valor (centavos)", "Aplicado (centavos)", "Pendente (centavos)")
         else -> listOf("Data", "Descrição", "Valor (centavos)")
     }
 

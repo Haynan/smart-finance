@@ -96,3 +96,19 @@
 4. **Pendências explícitas (`NOT_RUN`):**
    - Testes interativos em emulador/dispositivo Android com `BiometricPrompt` real (próxima etapa).
    - Deploy em Supabase Cloud (`db push`, `functions deploy`, Google OAuth PKCE real) e assinatura de APK `release` com `keystore.properties` pessoal.
+
+### 01/12/2026 — Revisão Independente da Branch Inteira + Pacote TDD de Correções
+- **Achados Críticos corrigidos (5/5):**
+  1. `evidence-gateway` `CONFIRM`: passou a autorizar estritamente via `authorize_financial_evidence` (JWT do usuário), ignorando `storagePath` do cliente, validando `detectedMime === expectedMime` e `bytes.length === expectedSize`, e removendo objeto inválido somente enquanto `state === "PENDING"` (bloqueia IDOR cross-household, deleção arbitrária no Storage, spoofing de SHA-256 e MIME).
+  2. `evidence-gateway` `PREPARE`: só gera URL assinada de upload quando `reserveRes.data.uploadAllowed === true` (impede sobrescrita de comprovante já `ACTIVE` via replay de `p_key`).
+  3. Exportação CSV com `NULL` e cabeçalhos: `ExportPageDto.rows` e `CsvExporter.toCsvBytes` passaram a aceitar `List<List<String?>>` (preservando `null` no cálculo de SHA-256 compatível com Postgres e renderizando `""` no CSV) e `export-gateway` + `SettlementReportsRepository` alinhados às 13/11/13/12/12 colunas exatas da migração `0048`.
+  4. HTTP local no build `debug`: adicionados `app/src/debug/AndroidManifest.xml` e `app/src/debug/res/xml/network_security_config.xml` liberando cleartext apenas para `10.0.2.2`, `127.0.0.1` e `localhost` em `debug` (mantendo `usesCleartextTraffic="false"` estrito em `release`).
+  5. Parsers reais do Postgres 17 alinhados em `RecurrencesRepository.readMonthlyPlan`, `ReconciliationRepository.listTargets`/`readCandidates` e `DebtsRepository.listFundingPending`.
+- **Achados Importantes corrigidos (6/6) + Minor #1/#4:**
+  - `.github/workflows/ci.yml`: fail-closed se Edge Functions não responderem HTTP 401 em 60s ou se `API_URL`/`ANON_KEY` vierem vazios + `REQUIRE_SUPABASE_LIVE=true` no CI.
+  - `TransactionsViewModel`: payload de classificação em lote alinhado ao contrato `0017` (`records[]`, `economicType`, `categoryId`, `operatorId`).
+  - `TransactionsRepository`: agregação de contagens em `previewStatementImport` (>200 linhas) e `statement` obrigatório em `commitStatementImport`.
+  - `MainActivity` + `AuthRepository`: `signOut()` fail-closed se `refreshMembershipGate()` falhar no callback OAuth por fragmento + `removeOnSessionWipedListener` no `onDispose`.
+  - Edge Functions: erros 500 registram detalhe apenas no log do servidor e retornam mensagem genérica localizada.
+  - `SupabaseDockerIntegrationTest`: ampliado com provas live para bloqueio HTTP `/auth/v1/signup`, HTTP 401 sem JWT nas 3 Edge Functions, ataque IDOR cross-household em `evidence-gateway`, replay de `PREPARE` pós-`CONFIRM`, `exportCsv` com `categoryId = null` (13 colunas), `readMonthlyPlan`, `listTargets`, `readCandidates` e `listFundingPending`.
+- **Verificação final pós-correções (`REQUIRE_SUPABASE_LIVE=true`):** `BUILD SUCCESSFUL` (`45/45` testes PASS, `0` falhas, `0` pulados, `0` erros Lint, `app-debug.apk` e `app-release-unsigned.apk` gerados).

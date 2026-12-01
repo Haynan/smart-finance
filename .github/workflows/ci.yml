@@ -82,20 +82,31 @@ jobs:
           FN_PID=$!
           trap 'kill $FN_PID 2>/dev/null || true' EXIT
 
-          for i in $(seq 1 30); do
+          READY=0
+          for i in $(seq 1 60); do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:54321/functions/v1/export-gateway -H "Content-Type: application/json" -d '{}' || true)
             if [ "$STATUS" = "401" ]; then
               echo "Edge Functions prontas (HTTP 401 esperado sem JWT)."
+              READY=1
               break
             fi
             sleep 1
           done
+          if [ "$READY" != "1" ]; then
+            echo "Falha ao inicializar Supabase Edge Functions (último HTTP: $STATUS)."
+            cat /tmp/supabase-functions.log || true
+            exit 1
+          fi
 
           supabase status -o env > /tmp/supabase.env
           API_URL=$(grep -E '^API_URL=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')
           ANON_KEY=$(grep -E '^ANON_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '"')
+          if [ -z "$API_URL" ] || [ -z "$ANON_KEY" ]; then
+            echo "Falha ao extrair API_URL ou ANON_KEY de supabase status -o env."
+            exit 1
+          fi
 
-          SUPABASE_LIVE_URL="$API_URL" SUPABASE_LIVE_ANON_KEY="$ANON_KEY" \
+          REQUIRE_SUPABASE_LIVE="true" SUPABASE_LIVE_URL="$API_URL" SUPABASE_LIVE_ANON_KEY="$ANON_KEY" \
             ./gradlew testDebugUnitTest --tests "*SupabaseDockerIntegrationTest" --rerun --no-daemon
 
       - name: Encerrar Supabase Docker

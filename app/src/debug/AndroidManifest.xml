@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Apenas no build debug: permite HTTP local para o Supabase Docker no Emulador (10.0.2.2) e via adb reverse (127.0.0.1). -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

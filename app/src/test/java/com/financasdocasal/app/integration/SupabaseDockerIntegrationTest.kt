@@ -1,13 +1,14 @@
 package com.financasdocasal.app.integration
 
-import com.financasdocasal.app.data.remote.SupabaseClientFactory
 import com.financasdocasal.app.data.remote.SupabaseGateway
 import com.financasdocasal.app.data.remote.invokeFunction
 import com.financasdocasal.app.data.remote.rpc
 import com.financasdocasal.app.data.repository.AuthGateState
 import com.financasdocasal.app.data.repository.AuthRepository
+import com.financasdocasal.app.data.repository.DebtsRepository
 import com.financasdocasal.app.data.repository.HouseholdRepository
 import com.financasdocasal.app.data.repository.ReconciliationRepository
+import com.financasdocasal.app.data.repository.RecurrencesRepository
 import com.financasdocasal.app.data.repository.SettlementReportsRepository
 import com.financasdocasal.app.data.repository.TransactionsRepository
 import com.financasdocasal.app.domain.importexport.CsvParser
@@ -19,6 +20,11 @@ import com.financasdocasal.app.domain.money.Cents
 import com.financasdocasal.app.security.InMemorySessionStorage
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -30,7 +36,9 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.nio.charset.StandardCharsets
@@ -41,7 +49,7 @@ import java.util.UUID
  * Testes de integração end-to-end contra instância real do Supabase em Docker.
  *
  * Só executa quando `SUPABASE_LIVE_URL` e `SUPABASE_LIVE_ANON_KEY` estão definidos no ambiente.
- * Sem essas variáveis (ex.: `./gradlew testDebugUnitTest` offline), o teste é pulado com segurança.
+ * Se `REQUIRE_SUPABASE_LIVE=true` (ex.: job CI `supabase-integration`), falha em vez de pular.
  * Nenhum `service_role` entra no código Kotlin — todo acesso usa JWT `aal1` real + RLS + Edge Functions.
  */
 class SupabaseDockerIntegrationTest {
@@ -51,10 +59,16 @@ class SupabaseDockerIntegrationTest {
             ?: System.getProperty("supabase.live.url")
         val anonKey = System.getenv("SUPABASE_LIVE_ANON_KEY")
             ?: System.getProperty("supabase.live.anonKey")
-        assumeTrue(
-            "Defina SUPABASE_LIVE_URL e SUPABASE_LIVE_ANON_KEY para executar a integração real via Docker.",
-            !url.isNullOrBlank() && !anonKey.isNullOrBlank(),
-        )
+        val required = System.getenv("REQUIRE_SUPABASE_LIVE")?.equals("true", ignoreCase = true) == true
+        if (url.isNullOrBlank() || anonKey.isNullOrBlank()) {
+            if (required) {
+                fail("REQUIRE_SUPABASE_LIVE=true exige SUPABASE_LIVE_URL e SUPABASE_LIVE_ANON_KEY preenchidos.")
+            }
+            assumeTrue(
+                "Defina SUPABASE_LIVE_URL e SUPABASE_LIVE_ANON_KEY para executar a integração real via Docker.",
+                false,
+            )
+        }
         return url!!.trimEnd('/') to anonKey!!.trim()
     }
 
@@ -107,6 +121,31 @@ class SupabaseDockerIntegrationTest {
             val runTag = UUID.randomUUID().toString().take(8)
             val period = YearMonth.of(2026, 11)
 
+            // 0. Guardas de borda: cadastro público bloqueado no GoTrue + 401 sem JWT nas 3 Edge Functions
+            val signupRes = client.post("$baseUrl/auth/v1/signup") {
+                header("apikey", anonKey)
+                contentType(ContentType.Application.Json)
+                setBody("""{"email":"intruso-$runTag@example.test","password":"synthetic-local-only"}""")
+            }
+            assertTrue(
+                "Cadastro público /auth/v1/signup deve ser bloqueado (HTTP 4xx), recebido ${signupRes.status.value}",
+                signupRes.status.value in 400..499,
+            )
+
+            val anonGateway = SupabaseGateway(
+                baseUrl = baseUrl,
+                publishableKey = anonKey,
+                httpClient = client,
+                accessTokenProvider = { null },
+            )
+            for (fn in listOf("import-gateway", "evidence-gateway", "export-gateway")) {
+                val noAuth = anonGateway.invokeFunction<JsonObject>(fn, buildJsonObject {})
+                assertTrue(
+                    "Edge Function $fn deve exigir JWT (AUTH_REQUIRED): $noAuth",
+                    noAuth is CommandResult.Failure && noAuth.code == CommandErrorCode.AUTH_REQUIRED,
+                )
+            }
+
             // 1. Login real a@example.test (aal1, sem MFA TOTP) -> onboarding -> READY
             val (authA, gatewayA) = authenticateAndEnsureReady(
                 baseUrl = baseUrl,
@@ -123,6 +162,8 @@ class SupabaseDockerIntegrationTest {
             val householdRepo = HouseholdRepository(gatewayA)
             val txRepo = TransactionsRepository(gatewayA)
             val reconRepo = ReconciliationRepository(gatewayA)
+            val recurrencesRepo = RecurrencesRepository(gatewayA)
+            val debtsRepo = DebtsRepository(gatewayA)
             val reportsRepo = SettlementReportsRepository(gatewayA)
 
             // 2. Cadastros reais: conta individual + conta conjunta (ownerId: null) + categoria + renda
@@ -186,7 +227,7 @@ class SupabaseDockerIntegrationTest {
             assertTrue("listIncomes falhou: $incomesAfter", incomesAfter is CommandResult.Ok)
             assertTrue((incomesAfter as CommandResult.Ok).data.any { it.memberId == memberAId && it.cents == "750000" })
 
-            // 3. Lançamento manual + leitura em review_transactions_read
+            // 3. Lançamento manual categorizado + lançamento manual SEM categoria (testa NULL em exportCsv)
             val manualDesc = "Compra sintetica E01 $runTag"
             val manualRes = txRepo.recordManualEntry(
                 accountId = accountIndId!!,
@@ -200,6 +241,20 @@ class SupabaseDockerIntegrationTest {
                 reason = "Despesa manual sintética no teste live",
             )
             assertTrue("recordManualEntry falhou: $manualRes", manualRes is CommandResult.Ok)
+
+            val uncatDesc = "Lanche sem categoria $runTag"
+            val uncatRes = txRepo.recordManualEntry(
+                accountId = accountIndId,
+                civilDate = "2026-11-11",
+                description = uncatDesc,
+                cents = Cents(2_500L),
+                direction = "OUT",
+                economicType = "EXPENSE",
+                categoryId = null,
+                payerId = memberAId,
+                reason = "Despesa sem categoria para validar SQL NULL no export",
+            )
+            assertTrue("recordManualEntry sem categoria falhou: $uncatRes", uncatRes is CommandResult.Ok)
 
             val reviewTxRes = txRepo.listReviewTransactions(period)
             assertTrue("listReviewTransactions falhou: $reviewTxRes", reviewTxRes is CommandResult.Ok)
@@ -248,7 +303,7 @@ class SupabaseDockerIntegrationTest {
             )
             assertTrue("import-gateway UNDO falhou: $undoRes", undoRes is CommandResult.Ok)
 
-            // 5. Evidência financeira via Edge Function evidence-gateway (3 etapas válidas + rejeição EXE forjado)
+            // 5. Evidência financeira via evidence-gateway + segurança (IDOR, replay de PREPARE e EXE forjado)
             val commitmentPayload = buildJsonObject {
                 put("description", "Conta de Energia Sintetica $runTag")
                 put("total", "25000")
@@ -284,11 +339,13 @@ class SupabaseDockerIntegrationTest {
 
             val validPdfBytes = "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n".toByteArray(StandardCharsets.US_ASCII)
             val validatedPdf = EvidenceValidator.validate("comprovante-$runTag.pdf", validPdfBytes).getOrThrow()
+            val evidenceKey = UUID.randomUUID().toString()
             val uploadRes = reconRepo.uploadEvidence(
                 targetKind = "OBLIGATION",
                 targetId = obligationId!!,
                 evidence = validatedPdf,
                 bytes = validPdfBytes,
+                key = evidenceKey,
             )
             assertTrue("evidence-gateway upload 3 etapas falhou: $uploadRes", uploadRes is CommandResult.Ok)
 
@@ -299,20 +356,13 @@ class SupabaseDockerIntegrationTest {
             }
             assertNotNull("Comprovante ativo deve aparecer em list_financial_evidence", evidenceItem)
 
-            val downloadedRes = reconRepo.downloadEvidenceBytes(evidenceItem!!.id)
-            assertTrue("evidence-gateway DOWNLOAD_TICKET falhou: $downloadedRes", downloadedRes is CommandResult.Ok)
-            assertArrayEquals(
-                "Bytes baixados do Storage devem coincidir com o PDF enviado",
-                validPdfBytes,
-                (downloadedRes as CommandResult.Ok).data,
+            // 5a. Replay de PREPARE com mesmo p_key após CONFIRM não pode gerar uploadUrl (impede sobrescrita de ACTIVE)
+            val replayPrep = reconRepo.prepareEvidenceUpload("OBLIGATION", obligationId, validatedPdf, evidenceKey)
+            assertTrue("Replay idempotente de PREPARE deve retornar Ok: $replayPrep", replayPrep is CommandResult.Ok)
+            assertNull(
+                "PREPARE após CONFIRM não pode emitir uploadUrl para sobrescrever comprovante ACTIVE",
+                (replayPrep as CommandResult.Ok).data["uploadUrl"]?.jsonPrimitive?.contentOrNull,
             )
-
-            val deleteEvidenceRes = reconRepo.deleteEvidence(
-                evidenceId = evidenceItem.id,
-                version = evidenceItem.version,
-                reason = "Limpeza de comprovante sintético no teste live",
-            )
-            assertTrue("evidence-gateway DELETE falhou: $deleteEvidenceRes", deleteEvidenceRes is CommandResult.Ok)
 
             // 5b. Teste negativo de segurança: arquivo EXE forjado como .pdf enviado direto à URL assinada
             val forgedExeBytes = byteArrayOf(0x4D, 0x5A, 0x90.toByte(), 0x00, 0x03, 0x00, 0x00, 0x00)
@@ -328,7 +378,6 @@ class SupabaseDockerIntegrationTest {
             val prepForgedOk = prepForged as CommandResult.Ok
             val forgedUploadUrl = prepForgedOk.data["uploadUrl"]?.jsonPrimitive?.contentOrNull
             val forgedId = prepForgedOk.data["id"]?.jsonPrimitive?.contentOrNull
-            val forgedPath = prepForgedOk.data["storagePath"]?.jsonPrimitive?.contentOrNull
             assertNotNull("uploadUrl ausente", forgedUploadUrl)
             assertNotNull("id ausente", forgedId)
 
@@ -340,7 +389,6 @@ class SupabaseDockerIntegrationTest {
                 body = buildJsonObject {
                     put("action", "CONFIRM")
                     put("id", forgedId!!)
-                    forgedPath?.let { put("storagePath", it) }
                     put("sha256", fakeMeta.sha256Hex)
                     put("size", forgedExeBytes.size)
                     put("version", prepForgedOk.version)
@@ -352,7 +400,27 @@ class SupabaseDockerIntegrationTest {
                 forgedConfirm is CommandResult.Failure && forgedConfirm.code == CommandErrorCode.VALIDATION_ERROR,
             )
 
-            // 6. Relatórios, acerto mensal, fechamento, status operacional e export-gateway com SHA-256 live
+            // 6. Plano mensal, conciliação (targets + candidates), funding, relatórios e export CSV (com NULL!)
+            val monthlyPlanRes = recurrencesRepo.readMonthlyPlan(period)
+            assertTrue("readMonthlyPlan falhou: $monthlyPlanRes", monthlyPlanRes is CommandResult.Ok)
+            assertTrue(
+                "readMonthlyPlan deve retornar categorias reais do período",
+                (monthlyPlanRes as CommandResult.Ok).data.categories.isNotEmpty(),
+            )
+
+            val targetsRes = reconRepo.listTargets(period)
+            assertTrue("listTargets falhou: $targetsRes", targetsRes is CommandResult.Ok)
+            assertTrue(
+                "listTargets deve incluir a obrigação criada",
+                (targetsRes as CommandResult.Ok).data.any { it.obligationId == obligationId },
+            )
+
+            val candidatesRes = reconRepo.readCandidates(obligationId)
+            assertTrue("readCandidates falhou: $candidatesRes", candidatesRes is CommandResult.Ok)
+
+            val fundingPendingRes = debtsRepo.listFundingPending(period)
+            assertTrue("listFundingPending falhou: $fundingPendingRes", fundingPendingRes is CommandResult.Ok)
+
             val settlementRes = reportsRepo.readMonthlySettlement(period)
             assertTrue("readMonthlySettlement falhou: $settlementRes", settlementRes is CommandResult.Ok)
 
@@ -366,12 +434,14 @@ class SupabaseDockerIntegrationTest {
             assertTrue("readOperationalStatus falhou: $opsRes", opsRes is CommandResult.Ok)
 
             val exportRes = reportsRepo.exportCsv("transactions", period, period)
-            assertTrue("export-gateway CSV falhou: $exportRes", exportRes is CommandResult.Ok)
+            assertTrue("export-gateway CSV (com linha categoryId=null) falhou: $exportRes", exportRes is CommandResult.Ok)
             val csvOut = String((exportRes as CommandResult.Ok).data, StandardCharsets.UTF_8)
-            assertTrue("CSV exportado deve conter conteúdo não vazio", csvOut.isNotBlank())
-            assertTrue("CSV exportado deve incluir lançamento sintético da família A", csvOut.contains(manualDesc))
+            assertTrue("CSV exportado deve incluir lançamento categorizado", csvOut.contains(manualDesc))
+            assertTrue("CSV exportado deve incluir lançamento com categoryId=null", csvOut.contains(uncatDesc))
+            val headerCols = csvOut.lineSequence().first().removePrefix("\uFEFF").split(";")
+            assertEquals("Cabeçalho TRANSACTIONS deve ter 13 colunas conforme SQL 0048", 13, headerCols.size)
 
-            // 7. Isolamento real entre famílias: externo@example.test não enxerga dados da família A
+            // 7. Isolamento real entre famílias + proteção anti-IDOR em evidence-gateway
             val (authExt, gatewayExt) = authenticateAndEnsureReady(
                 baseUrl = baseUrl,
                 anonKey = anonKey,
@@ -399,6 +469,40 @@ class SupabaseDockerIntegrationTest {
                 "RLS violado: externo viu lançamento da família A!",
                 (extTxRes as CommandResult.Ok).data.any { it.description == manualDesc },
             )
+
+            // Tentativa de ataque cross-household IDOR: externo tenta destruir o PDF ativo da família A via CONFIRM!
+            val victimStoragePath = "11111111-1111-4111-8111-111111111111/${evidenceItem!!.id}"
+            val idorConfirm = gatewayExt.invokeFunction<JsonObject>(
+                functionName = "evidence-gateway",
+                body = buildJsonObject {
+                    put("action", "CONFIRM")
+                    put("id", evidenceItem.id)
+                    put("storagePath", victimStoragePath)
+                    put("sha256", "0".repeat(64))
+                    put("version", 1)
+                    put("key", UUID.randomUUID().toString())
+                },
+            )
+            assertTrue(
+                "Ataque cross-household IDOR em CONFIRM deve retornar FORBIDDEN: $idorConfirm",
+                idorConfirm is CommandResult.Failure && idorConfirm.code == CommandErrorCode.FORBIDDEN,
+            )
+
+            // Prova final de integridade: o arquivo da família A permanece intacto após a tentativa de IDOR!
+            val downloadedRes = reconRepo.downloadEvidenceBytes(evidenceItem.id)
+            assertTrue("Comprovante da família A deve continuar íntegro após tentativa de IDOR: $downloadedRes", downloadedRes is CommandResult.Ok)
+            assertArrayEquals(
+                "Bytes baixados do Storage devem coincidir com o PDF enviado",
+                validPdfBytes,
+                (downloadedRes as CommandResult.Ok).data,
+            )
+
+            val deleteEvidenceRes = reconRepo.deleteEvidence(
+                evidenceId = evidenceItem.id,
+                version = evidenceItem.version,
+                reason = "Limpeza de comprovante sintético no teste live",
+            )
+            assertTrue("evidence-gateway DELETE falhou: $deleteEvidenceRes", deleteEvidenceRes is CommandResult.Ok)
         } finally {
             client.close()
         }

@@ -108,7 +108,10 @@ Deno.serve(async (req: Request) => {
       p_session_aal: "aal1",
       p_payload: payload,
     });
-    if (error) return errorResponse("PROVIDER_UNAVAILABLE", error.message, 500);
+    if (error) {
+      console.error("[import-gateway] preview_file_import_batch error:", error.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível processar a importação do extrato.", 500);
+    }
     // Para lote novo (batch === null), commit_file_import_batch exige p_version = 0
     if (data && typeof data === "object" && data.ok === true && data.data && data.data.batch === null) {
       return jsonResponse({ ...data, version: 0 });
@@ -144,7 +147,10 @@ Deno.serve(async (req: Request) => {
       p_key: body.key,
       p_reason: String(body.reason ?? ""),
     });
-    if (error) return errorResponse("PROVIDER_UNAVAILABLE", error.message, 500);
+    if (error) {
+      console.error("[import-gateway] preview_file_import_batch error:", error.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível processar a importação do extrato.", 500);
+    }
     return jsonResponse(data);
   }
 
@@ -154,7 +160,10 @@ Deno.serve(async (req: Request) => {
       p_session_aal: "aal1",
       p_batch_id: body.batchId,
     });
-    if (error) return errorResponse("PROVIDER_UNAVAILABLE", error.message, 500);
+    if (error) {
+      console.error("[import-gateway] preview_file_import_batch error:", error.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível processar a importação do extrato.", 500);
+    }
     return jsonResponse(data);
   }
 
@@ -175,7 +184,10 @@ Deno.serve(async (req: Request) => {
       p_key: body.key,
       p_reason: String(body.reason ?? ""),
     });
-    if (error) return errorResponse("PROVIDER_UNAVAILABLE", error.message, 500);
+    if (error) {
+      console.error("[import-gateway] preview_file_import_batch error:", error.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível processar a importação do extrato.", 500);
+    }
     return jsonResponse(data);
   }
 

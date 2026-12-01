@@ -56,16 +56,37 @@ class RecurrencesRepository(private val gateway: RemoteGateway) {
                 val summary = if (o.containsKey("totalConsumptionCents")) {
                     json.decodeFromJsonElement(MonthlyPlanSummary.serializer(), o)
                 } else {
+                    val cash = o.obj("cash")
                     val totals = o.obj("totals", "summary") ?: o
-                    val catEl = o["categories"] ?: o["rows"] ?: JsonArray(emptyList())
-                    val cats = SupabaseJsonHelpers.decodeRowsOrArray(catEl, MonthlyBudgetCategoryItem.serializer(), json)
+                    val catEl = o["categories"] ?: o["rows"]
+                    val catRows: JsonArray = when (catEl) {
+                        is JsonArray -> catEl
+                        is JsonObject -> (catEl["rows"] as? JsonArray) ?: JsonArray(emptyList())
+                        else -> JsonArray(emptyList())
+                    }
+                    val cats = catRows.mapNotNull { el ->
+                        val row = el as? JsonObject ?: return@mapNotNull null
+                        MonthlyBudgetCategoryItem(
+                            categoryId = row.str("categoryId", "id") ?: "uncategorized",
+                            categoryName = row.str("categoryName", "name") ?: "Sem categoria",
+                            limitCents = row.longVal("limitCents", "limit_cents"),
+                            spentCents = row.longVal("spentCents", "knownCents", "estimatedCents") ?: 0L,
+                        )
+                    }
+                    val knownDue = cash?.longVal("knownDueCents") ?: 0L
+                    val estDue = cash?.longVal("estimatedDueCents") ?: 0L
                     MonthlyPlanSummary(
                         period = o.str("period") ?: CivilDateMath.periodToIsoDate(period),
-                        confirmedIncomeCents = totals.longVal("confirmedIncomeCents", "confirmed_income_cents"),
-                        plannedReceiptsCents = totals.longVal("plannedReceiptsCents", "planned_receipts_cents") ?: 0L,
-                        totalConsumptionCents = totals.longVal("totalConsumptionCents", "total_consumption_cents") ?: 0L,
-                        totalFinancingCents = totals.longVal("totalFinancingCents", "total_financing_cents") ?: 0L,
-                        knownCashBalanceCents = totals.longVal("knownCashBalanceCents", "known_cash_balance_cents"),
+                        confirmedIncomeCents = o.longVal("confirmedIncomeCents", "confirmed_income_cents")
+                            ?: totals.longVal("confirmedIncomeCents", "confirmed_income_cents"),
+                        plannedReceiptsCents = o.longVal("expectedIncomeCents", "plannedReceiptsCents", "planned_receipts_cents")
+                            ?: totals.longVal("plannedReceiptsCents", "planned_receipts_cents") ?: 0L,
+                        totalConsumptionCents = if (cash != null) knownDue + estDue
+                        else totals.longVal("totalConsumptionCents", "total_consumption_cents") ?: 0L,
+                        totalFinancingCents = cash?.longVal("financingDueCents")
+                            ?: totals.longVal("totalFinancingCents", "total_financing_cents") ?: 0L,
+                        knownCashBalanceCents = cash?.longVal("knownBalanceCents")
+                            ?: totals.longVal("knownCashBalanceCents", "known_cash_balance_cents"),
                         categories = cats,
                     )
                 }

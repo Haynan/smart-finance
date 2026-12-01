@@ -8,14 +8,14 @@ object CsvExporter {
     /**
      * US-10-05: UTF-8 com BOM, ponto e vírgula, aspas duplicadas e proteção OWASP CSV Injection.
      */
-    fun toCsvBytes(headers: List<String>, rows: List<List<String>>): ByteArray {
+    fun toCsvBytes(headers: List<String>, rows: List<List<String?>>): ByteArray {
         val out = ByteArrayOutputStream()
         // UTF-8 BOM
         out.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
         val sb = StringBuilder()
         sb.append(headers.joinToString(";") { escapeCell(it) }).append("\r\n")
         for (row in rows) {
-            sb.append(row.joinToString(";") { escapeCell(it) }).append("\r\n")
+            sb.append(row.joinToString(";") { escapeCell(it.orEmpty()) }).append("\r\n")
         }
         out.write(sb.toString().toByteArray(Charsets.UTF_8))
         return out.toByteArray()

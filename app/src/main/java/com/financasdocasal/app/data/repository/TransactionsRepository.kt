@@ -245,6 +245,10 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
         val chunks = statement.rows.chunked(STATEMENT_BATCH_SIZE)
         var lastResult: CommandResult.Ok<JsonObject>? = null
         var previewToken: String? = null
+        var totalInserted = 0
+        var totalUnchanged = 0
+        var totalReview = 0
+        var totalCandidates = 0
         for ((index, chunk) in chunks.withIndex()) {
             val res = gateway.invokeFunction<JsonObject>(
                 functionName = "import-gateway",
@@ -258,9 +262,27 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
             val ok = res as CommandResult.Ok<JsonObject>
             previewToken = (ok.data["previewId"] as? kotlinx.serialization.json.JsonPrimitive)?.content
                 ?: previewToken
+            val counts = ok.data["counts"] as? JsonObject ?: ok.data
+            totalInserted += (counts["inserted"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0
+            totalUnchanged += (counts["unchanged"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0
+            totalReview += (counts["review"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0
+            totalCandidates += (counts["candidates"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0
             lastResult = ok
         }
-        return lastResult ?: CommandResult.Failure(CommandErrorCode.VALIDATION_ERROR, "Extrato sem linhas para prévia.")
+        val finalOk = lastResult
+            ?: return CommandResult.Failure(CommandErrorCode.VALIDATION_ERROR, "Extrato sem linhas para prévia.")
+        if (chunks.size <= 1) return finalOk
+        val aggregated = buildJsonObject {
+            finalOk.data.forEach { (k, v) -> put(k, v) }
+            put("counts", buildJsonObject {
+                put("inserted", totalInserted)
+                put("unchanged", totalUnchanged)
+                put("review", totalReview)
+                put("candidates", totalCandidates)
+            })
+            put("totalBatches", chunks.size)
+        }
+        return CommandResult.Ok(aggregated, finalOk.version, finalOk.correlationId)
     }
 
     suspend fun commitStatementImport(
@@ -270,22 +292,8 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
         version: Int,
         reason: String,
         key: String = UUID.randomUUID().toString(),
-        statement: ParsedStatement? = null,
+        statement: ParsedStatement,
     ): CommandResult<JsonObject> {
-        if (statement == null) {
-            return gateway.invokeFunction(
-                functionName = "import-gateway",
-                body = buildJsonObject {
-                    put("action", "COMMIT")
-                    put("accountId", accountId)
-                    put("accountVersion", accountVersion)
-                    put("approved", approved)
-                    put("version", version)
-                    put("key", key)
-                    put("reason", reason.trim())
-                },
-            )
-        }
         val chunks = statement.rows.chunked(STATEMENT_BATCH_SIZE)
         var currentVersion = version
         var lastOk: CommandResult.Ok<JsonObject>? = null

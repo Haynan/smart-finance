@@ -395,7 +395,7 @@ data class FinancialReportSummary(
 @Serializable
 data class ExportPageDto(
     val columns: List<String> = emptyList(),
-    val rows: List<List<String>> = emptyList(),
+    val rows: List<List<String?>> = emptyList(),
     val nextCursor: JsonElement? = null,
     val totalRows: Int = 0,
     val sha256: String? = null,

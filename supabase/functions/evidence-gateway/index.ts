@@ -84,16 +84,35 @@ Deno.serve(async (req: Request) => {
       },
       p_key: body.key,
     });
-    if (error) return errorResponse("PROVIDER_UNAVAILABLE", error.message, 500);
+    if (error) {
+      console.error("[evidence-gateway] reserve_financial_evidence error:", error.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível reservar o comprovante.", 500);
+    }
     if (!reserveRes?.ok) return jsonResponse(reserveRes);
 
     const path = String(reserveRes.data?.path ?? "");
+    const uploadAllowed = reserveRes.data?.uploadAllowed === true;
+
+    // Nunca emite URL assinada com upsert se a reserva não permitir upload (ex.: já ACTIVE ou expirada)
+    if (!uploadAllowed || !path) {
+      return jsonResponse({
+        ...reserveRes,
+        data: {
+          ...reserveRes.data,
+          storagePath: path,
+          uploadUrl: null,
+          uploadToken: null,
+        },
+      });
+    }
+
     const { data: signed, error: signErr } = await auth.serviceClient.storage
       .from(BUCKET)
       .createSignedUploadUrl(path, { upsert: true });
 
     if (signErr || !signed?.signedUrl) {
-      return errorResponse("PROVIDER_UNAVAILABLE", signErr?.message ?? "Falha ao gerar URL de upload.", 500);
+      console.error("[evidence-gateway] createSignedUploadUrl error:", signErr?.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível gerar o endereço de envio.", 500);
     }
 
     return jsonResponse({
@@ -109,44 +128,86 @@ Deno.serve(async (req: Request) => {
 
   if (action === "CONFIRM") {
     const evidenceId = String(body.id ?? "");
-    const storagePath = String(body.storagePath ?? body.path ?? "");
     const expectedVersion = Number(body.version ?? 1);
     const expectedSha = typeof body.sha256 === "string" ? body.sha256.toLowerCase() : null;
-    if (!evidenceId || !storagePath) {
-      return errorResponse("VALIDATION_ERROR", "Informe id e storagePath do comprovante.", 400);
+    if (!evidenceId) {
+      return errorResponse("VALIDATION_ERROR", "Informe o id do comprovante.", 400);
     }
 
-    const { data: blob, error: dlErr } = await auth.serviceClient.storage.from(BUCKET).download(storagePath);
-    if (dlErr || !blob) {
-      return errorResponse("VERSION_CONFLICT", "Arquivo não encontrado no armazenamento privado.", 400);
+    // Autoriza estritamente via banco com JWT do usuário — ignora qualquer storagePath enviado pelo cliente
+    const { data: authRes, error: authErr } = await auth.userClient.rpc("authorize_financial_evidence", {
+      p_id: evidenceId,
+      p_purpose: "CONFIRM",
+    });
+    if (authErr) {
+      console.error("[evidence-gateway] authorize_financial_evidence error:", authErr.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível validar a autorização do comprovante.", 500);
+    }
+    if (!authRes?.ok) {
+      const status = authRes?.code === "FORBIDDEN" ? 403 : 400;
+      return jsonResponse(authRes, status);
     }
 
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const detectedMime = detectMagicMime(bytes);
-    if (bytes.length === 0 || bytes.length > MAX_BYTES || !detectedMime) {
-      await auth.serviceClient.storage.from(BUCKET).remove([storagePath]);
-      return errorResponse(
-        "VALIDATION_ERROR",
-        "Arquivo rejeitado no servidor: magic bytes ou tamanho inválido (aceitos PDF, JPEG e PNG até 5 MiB).",
-        400,
-      );
+    const dbPath = String(authRes.data?.path ?? "");
+    const expectedMime = String(authRes.data?.mimeType ?? "");
+    const expectedSize = Number(authRes.data?.sizeBytes ?? 0);
+    const state = String(authRes.data?.state ?? "");
+    const activeSha = typeof authRes.data?.sha256 === "string" ? authRes.data.sha256 : null;
+
+    if (!dbPath || !expectedMime || expectedSize <= 0) {
+      return errorResponse("VALIDATION_ERROR", "Reserva do comprovante inválida.", 400);
     }
 
-    const serverSha = await sha256Hex(bytes);
-    if (expectedSha && expectedSha !== serverSha) {
-      await auth.serviceClient.storage.from(BUCKET).remove([storagePath]);
-      return errorResponse("VALIDATION_ERROR", "SHA-256 do arquivo enviado diverge da validação.", 400);
+    // Para comprovante já ACTIVE, nunca apaga o objeto no Storage; apenas valida via finalize idempotente
+    let shaToFinalize: string;
+    if (state === "ACTIVE") {
+      if (!activeSha || (expectedSha && expectedSha !== activeSha)) {
+        return errorResponse("VERSION_CONFLICT", "O comprovante confirmado diverge da reserva.", 409);
+      }
+      shaToFinalize = activeSha;
+    } else {
+      const { data: blob, error: dlErr } = await auth.serviceClient.storage.from(BUCKET).download(dbPath);
+      if (dlErr || !blob) {
+        return errorResponse("VERSION_CONFLICT", "Arquivo não encontrado no armazenamento privado.", 400);
+      }
+
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const detectedMime = detectMagicMime(bytes);
+      if (
+        bytes.length === 0 ||
+        bytes.length > MAX_BYTES ||
+        bytes.length !== expectedSize ||
+        !detectedMime ||
+        detectedMime !== expectedMime
+      ) {
+        await auth.serviceClient.storage.from(BUCKET).remove([dbPath]);
+        return errorResponse(
+          "VALIDATION_ERROR",
+          "Arquivo rejeitado no servidor: tipo real (magic bytes) ou tamanho diverge da reserva.",
+          400,
+        );
+      }
+
+      const serverSha = await sha256Hex(bytes);
+      if (expectedSha && expectedSha !== serverSha) {
+        await auth.serviceClient.storage.from(BUCKET).remove([dbPath]);
+        return errorResponse("VALIDATION_ERROR", "SHA-256 do arquivo enviado diverge da validação.", 400);
+      }
+      shaToFinalize = serverSha;
     }
 
     const { data: finalRes, error: finErr } = await auth.serviceClient.rpc("finalize_financial_evidence", {
       p_id: evidenceId,
       p_version: expectedVersion,
-      p_sha256: serverSha,
+      p_sha256: shaToFinalize,
       p_actor_user_id: auth.user.id,
       p_session_aal: "aal1",
       p_key: body.key,
     });
-    if (finErr) return errorResponse("PROVIDER_UNAVAILABLE", finErr.message, 500);
+    if (finErr) {
+      console.error("[evidence-gateway] finalize_financial_evidence error:", finErr.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível finalizar o comprovante.", 500);
+    }
     return jsonResponse(finalRes);
   }
 
@@ -157,7 +218,10 @@ Deno.serve(async (req: Request) => {
     const { data: issueRes, error: issueErr } = await auth.userClient.rpc("issue_financial_evidence_download", {
       p_id: evidenceId,
     });
-    if (issueErr) return errorResponse("PROVIDER_UNAVAILABLE", issueErr.message, 500);
+    if (issueErr) {
+      console.error("[evidence-gateway] issue_financial_evidence_download error:", issueErr.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível emitir o ticket de download.", 500);
+    }
     if (!issueRes?.ok) return jsonResponse(issueRes, 403);
 
     const token = String(issueRes.data?.token ?? "");
@@ -165,13 +229,17 @@ Deno.serve(async (req: Request) => {
       p_id: evidenceId,
       p_token: token,
     });
-    if (consumeErr) return errorResponse("PROVIDER_UNAVAILABLE", consumeErr.message, 500);
+    if (consumeErr) {
+      console.error("[evidence-gateway] consume_financial_evidence_download error:", consumeErr.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível validar o ticket de download.", 500);
+    }
     if (!consumeRes?.ok) return jsonResponse(consumeRes, 403);
 
     const storagePath = String(consumeRes.data?.path ?? "");
     const mimeType = String(consumeRes.data?.mimeType ?? "application/octet-stream");
     const { data: blob, error: dlErr } = await auth.serviceClient.storage.from(BUCKET).download(storagePath);
     if (dlErr || !blob) {
+      console.error("[evidence-gateway] storage download error:", dlErr?.message);
       return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível ler o comprovante.", 500);
     }
     return new Response(await blob.arrayBuffer(), {
@@ -192,7 +260,10 @@ Deno.serve(async (req: Request) => {
       p_reason: String(body.reason ?? ""),
       p_confirmed: body.confirmed === true,
     });
-    if (delErr) return errorResponse("PROVIDER_UNAVAILABLE", delErr.message, 500);
+    if (delErr) {
+      console.error("[evidence-gateway] request_delete_financial_evidence error:", delErr.message);
+      return errorResponse("PROVIDER_UNAVAILABLE", "Não foi possível solicitar a exclusão do comprovante.", 500);
+    }
     if (!delRes?.ok) return jsonResponse(delRes);
 
     const path = delRes.data?.path;

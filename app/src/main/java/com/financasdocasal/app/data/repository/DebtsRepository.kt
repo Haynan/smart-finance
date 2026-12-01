@@ -1,7 +1,8 @@
 package com.financasdocasal.app.data.repository
 
 import com.financasdocasal.app.data.remote.RemoteGateway
-import com.financasdocasal.app.data.remote.SupabaseJsonHelpers
+import com.financasdocasal.app.data.remote.SupabaseJsonHelpers.longVal
+import com.financasdocasal.app.data.remote.SupabaseJsonHelpers.str
 import com.financasdocasal.app.data.remote.rpc
 import com.financasdocasal.app.data.remote.selectView
 import com.financasdocasal.app.domain.dates.CivilDateMath
@@ -11,6 +12,7 @@ import com.financasdocasal.app.domain.model.CommandResult
 import com.financasdocasal.app.domain.model.FundingPendingDto
 import com.financasdocasal.app.domain.model.ThirdPartyCardDto
 import com.financasdocasal.app.domain.model.ThirdPartyDto
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -36,7 +38,23 @@ class DebtsRepository(private val gateway: RemoteGateway) {
         )
         return when (res) {
             is CommandResult.Ok -> runCatching {
-                CommandResult.Ok(SupabaseJsonHelpers.decodeRowsOrArray(res.data, FundingPendingDto.serializer()), res.version, res.correlationId)
+                val rows: JsonArray = when (val el = res.data) {
+                    is JsonArray -> el
+                    is JsonObject -> (el["rows"] as? JsonArray) ?: JsonArray(emptyList())
+                    else -> JsonArray(emptyList())
+                }
+                val parsed = rows.mapNotNull { item ->
+                    val o = item as? JsonObject ?: return@mapNotNull null
+                    FundingPendingDto(
+                        obligationId = o.str("obligationId", "id") ?: return@mapNotNull null,
+                        description = o.str("description") ?: "",
+                        amountCents = o.longVal("amountCents", "totalCents") ?: 0L,
+                        debtId = o.str("debtId", "debt_id"),
+                        debtCreditor = o.str("debtCreditor", "creditorName", "creditor_name") ?: "",
+                        linkedCents = o.longVal("linkedCents", "fundedCents") ?: 0L,
+                    )
+                }
+                CommandResult.Ok(parsed, res.version, res.correlationId)
             }.getOrElse {
                 CommandResult.Failure(CommandErrorCode.PROVIDER_UNAVAILABLE, "Resposta inválida ao listar origens financiadas.")
             }
