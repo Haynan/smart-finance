@@ -57,6 +57,15 @@ enabled = false
 [edge_runtime]
 enabled = true
 
+[functions.import-gateway]
+verify_jwt = false
+
+[functions.evidence-gateway]
+verify_jwt = false
+
+[functions.export-gateway]
+verify_jwt = false
+
 [local_smtp]
 enabled = true
 port = 54324
