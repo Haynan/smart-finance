@@ -37,21 +37,19 @@ class SupabaseGatewayAndAuthTest {
                     status = HttpStatusCode.TooManyRequests,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
-                request.url.encodedPath.endsWith("/rpc/mfa_gated") -> respond(
-                    content = """{"ok":false,"code":"MFA_REQUIRED","message":"Confirme MFA.","correlationId":"33333333-3333-4333-8333-333333333333"}""",
+                request.url.encodedPath.endsWith("/rpc/forbidden_call") -> respond(
+                    content = """{"ok":false,"code":"FORBIDDEN","message":"Sem permissão.","correlationId":"33333333-3333-4333-8333-333333333333"}""",
                     status = HttpStatusCode.Forbidden,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
                 else -> throw IOException("No network")
             }
         }
-        var mfaTriggered = false
         val gateway = SupabaseGateway(
             baseUrl = "https://synthetic.supabase.co",
             publishableKey = "sb_publishable_test",
             httpClient = HttpClient(engine),
             accessTokenProvider = { "jwt-token" },
-            onMfaRequired = { mfaTriggered = true },
         )
 
         val conflict = gateway.rpc<JsonObject>("update_household_name", buildJsonObject { put("p_name", "Casa") })
@@ -60,34 +58,42 @@ class SupabaseGatewayAndAuthTest {
         val limited = gateway.rpc<JsonObject>("reserve_financial_export", buildJsonObject {})
         assertTrue(limited is CommandResult.Failure && limited.code == CommandErrorCode.RATE_LIMITED && limited.retryAfterSeconds == 45)
 
-        val mfa = gateway.rpc<JsonObject>("mfa_gated", buildJsonObject {})
-        assertTrue(mfa is CommandResult.Failure && mfa.code == CommandErrorCode.MFA_REQUIRED)
-        assertTrue(mfaTriggered)
+        val forbidden = gateway.rpc<JsonObject>("forbidden_call", buildJsonObject {})
+        assertTrue(forbidden is CommandResult.Failure && forbidden.code == CommandErrorCode.FORBIDDEN)
 
         val offline = gateway.rpc<JsonObject>("offline_call", buildJsonObject {})
         assertTrue(offline is CommandResult.Failure && offline.code == CommandErrorCode.OFFLINE)
     }
 
     @Test
-    fun authRepositoryEnforcesAal2GateAndClearsSessionOnLogout() = runTest {
+    fun authRepositoryGoesDirectToReadyOrOnboardingWithoutMfaAndClearsSessionOnLogout() = runTest {
         val storage = InMemorySessionStorage()
         val auth = AuthRepository(
             baseUrl = "https://synthetic.supabase.co",
             publishableKey = "sb_publishable_test",
-            httpClient = HttpClient(MockEngine {
-                respond(
-                    content = """{"access_token":"jwt-aal1","refresh_token":"ref-1","user":{"id":"u1","email":"a@example.test","factors":[{"id":"f1","factor_type":"totp","status":"verified"}]}}""",
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-                )
+            httpClient = HttpClient(MockEngine { req ->
+                val h = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                when {
+                    req.url.encodedPath.endsWith("/auth/v1/token") -> respond(
+                        content = """{"access_token":"jwt-aal1","refresh_token":"ref-1","user":{"id":"u1","email":"a@example.test"}}""",
+                        status = HttpStatusCode.OK,
+                        headers = h,
+                    )
+                    req.url.encodedPath.endsWith("/rest/v1/my_membership") -> respond(
+                        content = """[{"household_id":"hh1","member_id":"m1","display_name":"Integrante A","shared_policy_version":"1","accepted_policy_version":"1","shared_policy_accepted_at":"2026-12-01T10:00:00Z","version":2}]""",
+                        status = HttpStatusCode.OK,
+                        headers = h,
+                    )
+                    else -> respond("[]", HttpStatusCode.OK, h)
+                }
             }),
             sessionStorage = storage,
         )
 
         val login = auth.signInWithEmail("a@example.test", "senha-sintetica")
         assertTrue(login is CommandResult.Ok<*>)
-        // AAL1 com fator verificado NUNCA libera finanças — exige MFA_CHALLENGE_REQUIRED
-        assertEquals(AuthGateState.MFA_CHALLENGE_REQUIRED, auth.sessionState.value.gate)
+        // Sem MFA TOTP: usuário com política aceita entra direto em READY
+        assertEquals(AuthGateState.READY, auth.sessionState.value.gate)
 
         auth.enterDemoMode()
         assertEquals(AuthGateState.DEMO_MODE, auth.sessionState.value.gate)

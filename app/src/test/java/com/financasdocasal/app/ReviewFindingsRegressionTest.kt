@@ -57,7 +57,7 @@ class ReviewFindingsRegressionTest {
         assertTrue("URL OAuth deve conter state", oauthUrl.contains("state="))
 
         // SQL null em shared_policy_accepted_at NÃO pode virar string "null" e aprovar política
-        auth.handleOAuthCallback("jwt", "ref", "u1", hasVerifiedFactor = true, factorId = "f1")
+        auth.handleOAuthCallback("jwt", "ref", "u1")
         auth.refreshMembershipGate()
         assertEquals(AuthGateState.ONBOARDING_REQUIRED, auth.sessionState.value.gate)
     }
@@ -73,10 +73,10 @@ class ReviewFindingsRegressionTest {
             httpClient = HttpClient(engine),
             sessionStorage = InMemorySessionStorage(),
         )
-        auth.handleOAuthCallback("jwt", "ref", "u1", hasVerifiedFactor = true, factorId = "f1")
+        auth.handleOAuthCallback("jwt", "ref", "u1")
         val ok = auth.refreshMembershipGate()
-        assertFalse("Membership vazio nunca pode liberar READY_AAL2", ok)
-        assertNotEquals(AuthGateState.READY_AAL2, auth.sessionState.value.gate)
+        assertFalse("Membership vazio nunca pode liberar READY", ok)
+        assertNotEquals(AuthGateState.READY, auth.sessionState.value.gate)
     }
 
     // Finding #3: HTTP 204 void RPC (accept_shared_policy) succeeds; export SHA-256 uses newline-joined row arrays
@@ -111,10 +111,9 @@ class ReviewFindingsRegressionTest {
         assertTrue("Cabeçalho CSV não pode ficar vazio", csvText.lines().first().contains("Data"))
     }
 
-    // Finding #6: Regular HTTP 403 FORBIDDEN must NOT trigger onMfaRequired()
+    // Finding #6: Regular HTTP 403 FORBIDDEN maps cleanly to CommandErrorCode.FORBIDDEN
     @Test
-    fun finding6Http403ForbiddenDoesNotTriggerMfaChallenge() = runTest {
-        var mfaTriggered = false
+    fun finding6Http403ForbiddenReturnsForbiddenCleanly() = runTest {
         val engine = MockEngine {
             respond(
                 content = """{"ok":false,"code":"FORBIDDEN","message":"Sem permissão.","correlationId":"11111111-1111-4111-8111-111111111111"}""",
@@ -127,11 +126,9 @@ class ReviewFindingsRegressionTest {
             publishableKey = "sb_pub",
             httpClient = HttpClient(engine),
             accessTokenProvider = { "jwt" },
-            onMfaRequired = { mfaTriggered = true },
         )
         val res = gw.selectViewRaw("accounts_read", emptyMap(), 50, 0, kotlinx.serialization.builtins.ListSerializer(JsonObject.serializer()))
         assertTrue(res is CommandResult.Failure && res.code == CommandErrorCode.FORBIDDEN)
-        assertFalse("FORBIDDEN comum não deve acionar MFA challenge", mfaTriggered)
     }
 
     // Finding #7: Strict UTF-8 fails on Windows-1252 bytes; unclosed CSV quote rejected; OWASP escapes leading-space/newline formulas

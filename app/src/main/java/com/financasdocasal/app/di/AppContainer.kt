@@ -47,7 +47,6 @@ class AppContainer(context: Context) {
         publishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY,
         httpClient = httpClient,
         accessTokenProvider = { authRepository.currentAccessToken() },
-        onMfaRequired = { authRepository.requireMfaChallenge() },
         onAuthRequired = { authRepository.signOut() },
     )
 

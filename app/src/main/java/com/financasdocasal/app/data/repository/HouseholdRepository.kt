@@ -34,8 +34,8 @@ class HouseholdRepository(private val gateway: RemoteGateway) {
         cutoff: String? = null,
         incomeCents: Cents? = null,
         period: YearMonth? = null,
-        step: String = "DONE",
-        version: Int = 1,
+        step: String = "ready",
+        version: Int = 0,
         key: String = UUID.randomUUID().toString(),
     ): CommandResult<JsonObject> = gateway.rpc(
         "save_onboarding",

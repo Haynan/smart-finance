@@ -92,7 +92,6 @@ class SupabaseGateway(
     private val publishableKey: String,
     private val httpClient: HttpClient,
     private val accessTokenProvider: () -> String?,
-    private val onMfaRequired: () -> Unit = {},
     private val onAuthRequired: () -> Unit = {},
     private val json: Json = SupabaseClientFactory.strictJson,
 ) : RemoteGateway {
@@ -291,7 +290,6 @@ class SupabaseGateway(
             val rawCode = obj["code"]?.jsonPrimitive?.contentOrNull ?: "PROVIDER_UNAVAILABLE"
             val errorCode = CommandErrorCode.entries.firstOrNull { it.name == rawCode }
                 ?: CommandErrorCode.PROVIDER_UNAVAILABLE
-            if (errorCode == CommandErrorCode.MFA_REQUIRED) onMfaRequired()
             if (errorCode == CommandErrorCode.AUTH_REQUIRED) onAuthRequired()
             val message = obj["message"]?.jsonPrimitive?.contentOrNull ?: "Não foi possível concluir a operação."
             val corrId = obj["correlationId"]?.jsonPrimitive?.contentOrNull ?: UUID.randomUUID().toString()
@@ -308,23 +306,12 @@ class SupabaseGateway(
         }
 
         val postgrestMsg = obj?.get("message")?.jsonPrimitive?.contentOrNull.orEmpty()
-        val postgrestCode = obj?.get("code")?.jsonPrimitive?.contentOrNull.orEmpty()
         val fallbackCode = when (httpStatus) {
             401 -> {
                 onAuthRequired()
                 CommandErrorCode.AUTH_REQUIRED
             }
-            403 -> {
-                val isExplicitMfa = postgrestCode == "MFA_REQUIRED" ||
-                    postgrestMsg.contains("MFA_REQUIRED", ignoreCase = true) ||
-                    postgrestMsg.contains("aal2", ignoreCase = true)
-                if (isExplicitMfa) {
-                    onMfaRequired()
-                    CommandErrorCode.MFA_REQUIRED
-                } else {
-                    CommandErrorCode.FORBIDDEN
-                }
-            }
+            403 -> CommandErrorCode.FORBIDDEN
             409 -> CommandErrorCode.VERSION_CONFLICT
             429 -> CommandErrorCode.RATE_LIMITED
             else -> CommandErrorCode.PROVIDER_UNAVAILABLE

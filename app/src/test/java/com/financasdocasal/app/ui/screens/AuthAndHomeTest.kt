@@ -11,7 +11,7 @@ import com.financasdocasal.app.data.repository.RecurrencesRepository
 import com.financasdocasal.app.data.repository.SettlementReportsRepository
 import com.financasdocasal.app.security.InMemorySessionStorage
 import com.financasdocasal.app.ui.screens.auth.AuthViewModel
-import com.financasdocasal.app.ui.screens.auth.MfaScreen
+import com.financasdocasal.app.ui.screens.auth.BiometricGateScreen
 import com.financasdocasal.app.ui.screens.home.HomeScreen
 import com.financasdocasal.app.ui.screens.home.HomeViewModel
 import com.financasdocasal.app.ui.theme.FinancasTheme
@@ -40,16 +40,25 @@ class AuthAndHomeTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun aal1UserIsHeldAtMfaScreenAndLogoutClearsHomeState() = runTest {
+    fun loginRoutesToOnboardingWithoutMfaAndLogoutClearsHomeState() = runTest {
         val authRepo = AuthRepository(
             baseUrl = "https://synthetic.supabase.co",
             publishableKey = "sb_pub",
-            httpClient = HttpClient(MockEngine {
-                respond(
-                    content = """{"access_token":"aal1","refresh_token":"ref","user":{"id":"u1","factors":[{"id":"f1","factor_type":"totp","status":"verified"}]}}""",
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-                )
+            httpClient = HttpClient(MockEngine { req ->
+                val h = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                when {
+                    req.url.encodedPath.endsWith("/auth/v1/token") -> respond(
+                        content = """{"access_token":"aal1","refresh_token":"ref","user":{"id":"u1"}}""",
+                        status = HttpStatusCode.OK,
+                        headers = h,
+                    )
+                    req.url.encodedPath.endsWith("/rest/v1/my_membership") -> respond(
+                        content = """[{"household_id":"hh1","member_id":"m1","display_name":"Integrante A","shared_policy_version":"1","accepted_policy_version":null,"shared_policy_accepted_at":null,"version":1}]""",
+                        status = HttpStatusCode.OK,
+                        headers = h,
+                    )
+                    else -> respond("[]", HttpStatusCode.OK, h)
+                }
             }),
             sessionStorage = InMemorySessionStorage(),
         )
@@ -65,7 +74,7 @@ class AuthAndHomeTest {
         )
 
         authVm.signInWithEmail("casal@example.test", "senha-sintetica")
-        assertEquals(AuthGateState.MFA_CHALLENGE_REQUIRED, authRepo.sessionState.value.gate)
+        assertEquals(AuthGateState.ONBOARDING_REQUIRED, authRepo.sessionState.value.gate)
 
         homeVm.load(YearMonth.of(2026, 11))
         assertEquals(352500L, homeVm.uiState.value.report?.expectedCents)
@@ -77,22 +86,18 @@ class AuthAndHomeTest {
     }
 
     @Test
-    fun mfaScreenRenders6DigitChallengeWithoutLeakingSecret() {
+    fun biometricGateScreenRendersNativeAndroidLockWithoutMfa() {
         composeRule.setContent {
             FinancasTheme {
-                MfaScreen(
-                    isEnrollment = false,
-                    enrollment = null,
-                    isLoading = false,
+                BiometricGateScreen(
                     errorMessage = null,
-                    onVerifyCode = {},
-                    onStartEnroll = {},
+                    onRequestUnlock = {},
                     onSignOut = {},
                 )
             }
         }
-        composeRule.onNodeWithText("Verificação em duas etapas (MFA)").assertIsDisplayed()
-        composeRule.onNodeWithText("Confirmar código").assertIsDisplayed()
+        composeRule.onNodeWithText("Sessão protegida").assertIsDisplayed()
+        composeRule.onNodeWithText("Desbloquear").assertIsDisplayed()
     }
 
     @Test

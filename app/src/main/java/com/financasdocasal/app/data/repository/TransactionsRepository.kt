@@ -181,6 +181,62 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
     suspend fun listImportBatches(): CommandResult<List<ImportBatchDto>> =
         gateway.selectView("import_batches_read", mapOf("order" to "created_at.desc"))
 
+    private fun buildImportChunkBody(
+        action: String,
+        accountId: String,
+        accountVersion: Int,
+        statement: ParsedStatement,
+        chunk: List<com.financasdocasal.app.domain.importexport.ParsedStatementRow>,
+        extra: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {},
+    ): JsonObject = buildJsonObject {
+        put("action", action)
+        put("accountId", accountId)
+        put("accountVersion", accountVersion)
+        put("format", statement.format)
+        put("fileHash", statement.fileHash)
+        put("fileBytes", statement.fileBytes)
+        put("totalRows", statement.rows.size)
+        put("startOrdinal", chunk.first().ordinal)
+        put("currency", statement.currency)
+        put(
+            "sourceAccountReference",
+            statement.sourceAccountReference?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull,
+        )
+        put(
+            "sourceAccountType",
+            if (statement.format == "CSV") JsonNull
+            else statement.sourceAccountType?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull,
+        )
+        put("rows", JsonArray(chunk.map { row ->
+            val canonicalDir = when (row.direction.uppercase()) {
+                "DEBIT", "OUT" -> "OUT"
+                else -> "IN"
+            }
+            val signedOrig = if (canonicalDir == "OUT") "-${row.amountCents}" else "${row.amountCents}"
+            buildJsonObject {
+                put("ordinal", row.ordinal)
+                put("civilDate", row.civilDate)
+                put("sourceDateRaw", row.civilDate)
+                put("dateSemantic", "CIVIL")
+                put("description", row.description)
+                put("amountCents", row.amountCents.toString())
+                put("originalCents", signedOrig)
+                put("originalCurrency", row.currency)
+                put("cents", if (row.currency == "BRL") kotlinx.serialization.json.JsonPrimitive(row.amountCents.toString()) else JsonNull)
+                put("direction", canonicalDir)
+                put("currency", row.currency)
+                put("status", "POSTED")
+                put("instant", JsonNull)
+                put(
+                    "externalId",
+                    if (statement.format == "CSV") JsonNull
+                    else row.externalId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull,
+                )
+            }
+        }))
+        extra()
+    }
+
     suspend fun previewStatementImport(
         accountId: String,
         accountVersion: Int,
@@ -192,27 +248,10 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
         for ((index, chunk) in chunks.withIndex()) {
             val res = gateway.invokeFunction<JsonObject>(
                 functionName = "import-gateway",
-                body = buildJsonObject {
-                    put("action", "PREVIEW")
-                    put("accountId", accountId)
-                    put("accountVersion", accountVersion)
-                    put("format", statement.format)
-                    put("fileHash", statement.fileHash)
-                    put("fileBytes", statement.fileBytes)
+                body = buildImportChunkBody("PREVIEW", accountId, accountVersion, statement, chunk) {
                     put("batchIndex", index)
                     put("totalBatches", chunks.size)
                     previewToken?.let { put("previewId", it) }
-                    put("rows", JsonArray(chunk.map { row ->
-                        buildJsonObject {
-                            put("ordinal", row.ordinal)
-                            put("civilDate", row.civilDate)
-                            put("description", row.description)
-                            put("amountCents", row.amountCents.toString())
-                            put("direction", row.direction)
-                            put("currency", row.currency)
-                            row.externalId?.let { put("externalId", it) }
-                        }
-                    }))
                 },
             )
             if (res is CommandResult.Failure) return res
@@ -224,10 +263,6 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
         return lastResult ?: CommandResult.Failure(CommandErrorCode.VALIDATION_ERROR, "Extrato sem linhas para prévia.")
     }
 
-    companion object {
-        const val STATEMENT_BATCH_SIZE = 200
-    }
-
     suspend fun commitStatementImport(
         accountId: String,
         accountVersion: Int,
@@ -235,18 +270,62 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
         version: Int,
         reason: String,
         key: String = UUID.randomUUID().toString(),
-    ): CommandResult<JsonObject> = gateway.invokeFunction(
-        functionName = "import-gateway",
-        body = buildJsonObject {
-            put("action", "COMMIT")
-            put("accountId", accountId)
-            put("accountVersion", accountVersion)
-            put("approved", approved)
-            put("version", version)
-            put("key", key)
-            put("reason", reason.trim())
-        },
-    )
+        statement: ParsedStatement? = null,
+    ): CommandResult<JsonObject> {
+        if (statement == null) {
+            return gateway.invokeFunction(
+                functionName = "import-gateway",
+                body = buildJsonObject {
+                    put("action", "COMMIT")
+                    put("accountId", accountId)
+                    put("accountVersion", accountVersion)
+                    put("approved", approved)
+                    put("version", version)
+                    put("key", key)
+                    put("reason", reason.trim())
+                },
+            )
+        }
+        val chunks = statement.rows.chunked(STATEMENT_BATCH_SIZE)
+        var currentVersion = version
+        var lastOk: CommandResult.Ok<JsonObject>? = null
+        for ((index, chunk) in chunks.withIndex()) {
+            val chunkKey = if (index == 0) key else UUID.nameUUIDFromBytes("$key:$index".toByteArray()).toString()
+            val chunkPreview = if (index == 0 && chunks.size == 1) {
+                approved
+            } else {
+                val p = gateway.invokeFunction<JsonObject>(
+                    functionName = "import-gateway",
+                    body = buildImportChunkBody("PREVIEW", accountId, accountVersion, statement, chunk),
+                )
+                if (p is CommandResult.Failure) return p
+                (p as CommandResult.Ok).data
+            }
+            val commitRes = gateway.invokeFunction<JsonObject>(
+                functionName = "import-gateway",
+                body = buildImportChunkBody("COMMIT", accountId, accountVersion, statement, chunk) {
+                    put("approved", chunkPreview)
+                    put("version", currentVersion)
+                    put("key", chunkKey)
+                    put("reason", reason.trim())
+                },
+            )
+            if (commitRes is CommandResult.Failure) return commitRes
+            val ok = commitRes as CommandResult.Ok<JsonObject>
+            currentVersion = ok.version
+            lastOk = ok
+        }
+        return lastOk ?: CommandResult.Failure(CommandErrorCode.VALIDATION_ERROR, "Extrato sem linhas para gravar.")
+    }
+
+    suspend fun previewUndoImportBatch(batchId: String): CommandResult<JsonObject> =
+        gateway.invokeFunction(
+            functionName = "import-gateway",
+            body = buildJsonObject {
+                put("action", "PREVIEW_UNDO")
+                put("batchId", batchId)
+            },
+        )
 
     suspend fun undoImportBatch(
         batchId: String,
@@ -265,4 +344,8 @@ class TransactionsRepository(private val gateway: RemoteGateway) {
             put("reason", reason.trim())
         },
     )
+
+    companion object {
+        const val STATEMENT_BATCH_SIZE = 200
+    }
 }

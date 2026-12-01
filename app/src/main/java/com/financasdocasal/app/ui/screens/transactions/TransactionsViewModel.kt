@@ -369,6 +369,7 @@ class TransactionsViewModel(
             version = _uiState.value.statementServerPreviewVersion,
             reason = reason,
             key = _uiState.value.currentIdempotencyKey,
+            statement = stmt,
         )) {
             is CommandResult.Ok -> {
                 _uiState.value = _uiState.value.copy(
@@ -389,9 +390,16 @@ class TransactionsViewModel(
 
     suspend fun undoImportBatch(batch: ImportBatchDto, reason: String): Boolean {
         _uiState.value = _uiState.value.copy(isSubmitting = true, formError = null, versionConflictMessage = null)
+        val approved = when (val previewRes = transactionsRepo.previewUndoImportBatch(batch.id)) {
+            is CommandResult.Ok -> previewRes.data
+            is CommandResult.Failure -> {
+                handleWriteFailure(previewRes)
+                return false
+            }
+        }
         return when (val res = transactionsRepo.undoImportBatch(
             batchId = batch.id,
-            approved = buildJsonObject { put("batchId", batch.id) },
+            approved = approved,
             version = batch.version,
             reason = reason,
             key = _uiState.value.currentIdempotencyKey,

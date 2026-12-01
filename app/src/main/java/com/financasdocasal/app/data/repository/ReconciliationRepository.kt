@@ -194,6 +194,15 @@ class ReconciliationRepository(private val gateway: RemoteGateway) {
         },
     )
 
+    suspend fun downloadEvidenceBytes(evidenceId: String): CommandResult<ByteArray> =
+        gateway.invokeFunctionBytes(
+            functionName = "evidence-gateway",
+            body = buildJsonObject {
+                put("action", "DOWNLOAD_TICKET")
+                put("id", evidenceId)
+            },
+        )
+
     suspend fun deleteEvidence(
         evidenceId: String,
         version: Int,

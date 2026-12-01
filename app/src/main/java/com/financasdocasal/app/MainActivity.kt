@@ -101,7 +101,7 @@ class MainActivity : FragmentActivity() {
                 val restored = container.authRepository.restorePersistedSession(
                     requireBiometricLock = realPrefs.biometricEnabled,
                 )
-                if (restored && container.authRepository.sessionState.value.gate == AuthGateState.READY_AAL2) {
+                if (restored && container.authRepository.sessionState.value.gate == AuthGateState.READY) {
                     container.authRepository.refreshMembershipGate()
                 }
             }
@@ -173,7 +173,7 @@ class MainActivity : FragmentActivity() {
                 pendingCsvBytes = null
             }
 
-            val isAuthenticated = session.gate == AuthGateState.READY_AAL2 || session.gate == AuthGateState.DEMO_MODE
+            val isAuthenticated = session.gate == AuthGateState.READY || session.gate == AuthGateState.DEMO_MODE
             LaunchedEffect(isAuthenticated, preferences.selectedPeriod) {
                 if (isAuthenticated) {
                     homeVm.load(preferences.selectedPeriod)
@@ -215,17 +215,6 @@ class MainActivity : FragmentActivity() {
                         },
                         onEmailSignIn = { email, pass -> scope.launch { authVm.signInWithEmail(email, pass) } },
                         onEnterDemoMode = { authVm.enterDemoMode() },
-                    )
-
-                    session.gate == AuthGateState.MFA_ENROLL_REQUIRED ||
-                        session.gate == AuthGateState.MFA_CHALLENGE_REQUIRED -> MfaScreen(
-                        isEnrollment = session.gate == AuthGateState.MFA_ENROLL_REQUIRED,
-                        enrollment = authUi.enrollment,
-                        isLoading = authUi.isLoading,
-                        errorMessage = authUi.errorMessage,
-                        onVerifyCode = { code -> scope.launch { authVm.verifyTotp(code) } },
-                        onStartEnroll = { scope.launch { authVm.startTotpEnroll() } },
-                        onSignOut = { scope.launch { authVm.signOut() } },
                     )
 
                     session.gate == AuthGateState.ONBOARDING_REQUIRED -> OnboardingScreen(
@@ -482,11 +471,12 @@ class MainActivity : FragmentActivity() {
             val access = params["access_token"] ?: return
             val refresh = params["refresh_token"].orEmpty()
             lifecycleScope.launch {
-                container.authRepository.resolveFactorsForCallback(
+                container.authRepository.handleOAuthCallback(
                     accessToken = access,
                     refreshToken = refresh,
                     userId = params["user_id"].orEmpty(),
                 )
+                container.authRepository.refreshMembershipGate()
             }
         }
     }
